@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oc-clubs-Q">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <linearGradient id="nk-oc-bg-clubs-Q" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="50%" stop-color="#1A1C22"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="nk-oc-metal-clubs-Q" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#8A92A0"/>
+      <stop offset="68%" stop-color="#1E2129"/>
+      <stop offset="100%" stop-color="#BFC6D2"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#nk-oc-clubs-Q)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-oc-bg-clubs-Q)" stroke="#515663" stroke-width="1"/>
+    <g>
+    <circle cx="125" cy="181" r="58" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.5"/>
+    <path d="M 99 104 L 107 84 L 118 94 L 125 78 L 132 94 L 143 84 L 151 104 Z" fill="none" stroke="#E5E8EE" stroke-width="1.6"/>
+         <circle cx="125" cy="75" r="3" fill="#E5E8EE"/>
+    <g transform="translate(125, 187) scale(1.1500000000000001)">
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="url(#nk-oc-metal-clubs-Q)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+  </g>
+    <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#E5E8EE"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="url(#nk-oc-metal-clubs-Q)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#E5E8EE"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="url(#nk-oc-metal-clubs-Q)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    </g>
+  </g>
+</svg>

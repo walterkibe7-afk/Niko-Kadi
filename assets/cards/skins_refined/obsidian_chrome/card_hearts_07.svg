@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oc-hearts-7">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <linearGradient id="nk-oc-bg-hearts-7" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="50%" stop-color="#1A1C22"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="nk-oc-metal-hearts-7" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#8A92A0"/>
+      <stop offset="68%" stop-color="#1E2129"/>
+      <stop offset="100%" stop-color="#BFC6D2"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#nk-oc-hearts-7)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-oc-bg-hearts-7)" stroke="#515663" stroke-width="1"/>
+    
+        <polygon points="125.0,151.0 145.8,163.0 145.8,187.0 125.0,199.0 104.2,187.0 104.2,163.0" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/>
+        <polygon points="157.0,95.6 177.8,107.6 177.8,131.6 157.0,143.6 136.2,131.6 136.2,107.6" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/><polygon points="189.0,151.0 209.8,163.0 209.8,187.0 189.0,199.0 168.2,187.0 168.2,163.0" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/><polygon points="157.0,206.4 177.8,218.4 177.8,242.4 157.0,254.4 136.2,242.4 136.2,218.4" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/><polygon points="93.0,206.4 113.8,218.4 113.8,242.4 93.0,254.4 72.2,242.4 72.2,218.4" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/><polygon points="61.0,151.0 81.8,163.0 81.8,187.0 61.0,199.0 40.2,187.0 40.2,163.0" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/><polygon points="93.0,95.6 113.8,107.6 113.8,131.6 93.0,143.6 72.2,131.6 72.2,107.6" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/>
+        <g transform="translate(125, 175) scale(0.42000000000000004)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+        <g transform="translate(157, 119.57437415779593) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g><g transform="translate(189, 175) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g><g transform="translate(157, 230.42562584220406) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g><g transform="translate(93.00000000000001, 230.42562584220408) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g><g transform="translate(61, 175) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g><g transform="translate(92.99999999999997, 119.57437415779594) scale(0.375)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+      
+    <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 1.6 1.0 H 14.4 V 2.8 L 6.8 21.0 H 4.5 L 12.1 2.9 H 3.5 V 5.4 H 1.6 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 1.6 1.0 H 14.4 V 2.8 L 6.8 21.0 H 4.5 L 12.1 2.9 H 3.5 V 5.4 H 1.6 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-7)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    </g>
+  </g>
+</svg>

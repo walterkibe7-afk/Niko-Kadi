@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oc-diamonds-K">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <linearGradient id="nk-oc-bg-diamonds-K" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="50%" stop-color="#1A1C22"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="nk-oc-metal-diamonds-K" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#8A92A0"/>
+      <stop offset="68%" stop-color="#1E2129"/>
+      <stop offset="100%" stop-color="#BFC6D2"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#nk-oc-diamonds-K)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-oc-bg-diamonds-K)" stroke="#515663" stroke-width="1"/>
+    <g>
+    <circle cx="125" cy="181" r="58" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.5"/>
+    <path d="M 96 104 L 103 82 L 116 93 L 125 76 L 134 93 L 147 82 L 154 104 Z" fill="url(#nk-oc-metal-diamonds-K)" stroke="#E5E8EE" stroke-width="1.4"/>
+    <g transform="translate(125, 187) scale(1.1500000000000001)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-K)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+  </g>
+    <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 0.8 1.0 H 6.6 V 2.5 H 4.7 V 10.6 L 11.5 2.5 H 9.5 V 1.0 H 15.3 V 2.5 H 13.7 L 7.7 9.7 L 13.9 19.5 H 15.5 V 21.0 H 9.5 V 19.5 H 11.4 L 6.0 11.1 L 4.7 12.6 V 19.5 H 6.6 V 21.0 H 0.8 V 19.5 H 2.5 V 2.5 H 0.8 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-K)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.64, 17.00) scale(1.1500000000000001)"><path d="M 0.8 1.0 H 6.6 V 2.5 H 4.7 V 10.6 L 11.5 2.5 H 9.5 V 1.0 H 15.3 V 2.5 H 13.7 L 7.7 9.7 L 13.9 19.5 H 15.5 V 21.0 H 9.5 V 19.5 H 11.4 L 6.0 11.1 L 4.7 12.6 V 19.5 H 6.6 V 21.0 H 0.8 V 19.5 H 2.5 V 2.5 H 0.8 Z" fill="#E5E8EE"/></g><g transform="translate(25, 54) scale(0.30000000000000004)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-K)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(1.05)"/>
+  </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-card-clip-hearts-K">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-card-clip-hearts-K)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#FAF7F0" stroke="#D6CCB6" stroke-width="1"/>
+    <rect x="8" y="8" width="234" height="334" rx="11" fill="none" stroke="#C4923B" stroke-width="0.65" stroke-opacity="0.45"/>
+    <polygon points="227,21 230,25 227,29 224,25" fill="#C4923B" fill-opacity="0.55"/><polygon points="23,321 26,325 23,329 20,325" fill="#C4923B" fill-opacity="0.55"/>
+    <defs>
+    <clipPath id="nk-hearts-K-clip">
+      <rect x="45" y="39" width="160" height="272" rx="6"/>
+    </clipPath>
+    <pattern id="nk-hearts-K-robe" width="14" height="12" patternUnits="userSpaceOnUse">
+      <rect width="14" height="12" fill="#C42032"/>
+      <path d="M 0 12 Q 7 2 14 12" fill="none" stroke="#E6C67D" stroke-width="1.1"/>
+      <circle cx="7" cy="4" r="1.4" fill="#E6C67D"/>
+    </pattern>
+  </defs><g clip-path="url(#nk-hearts-K-clip)"><g>
+    <!-- Subtle architectural arch backdrop -->
+    <path d="M 54 168 L 54 90 C 54 58 84 44 125 44 C 166 44 196 58 196 90 L 196 168 Z" fill="#F8EAEB" fill-opacity="0.55" stroke="#C4923B" stroke-width="0.8"/>
+    <circle cx="125" cy="96" r="46" fill="none" stroke="#C4923B" stroke-width="0.6" stroke-dasharray="3 3" stroke-opacity="0.7"/>
+    <!-- Corner suit emblem inside court frame -->
+    <g transform="translate(185, 59) scale(0.21)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/><path d="M 0 -17 L 11 -26 C 19 -26 26 -19 25 -10 C 23 5 6 21 0 28 C -6 21 -23 5 -25 -10 C -26 -19 -19 -26 -11 -26 Z" fill="none" stroke="#E6C67D" stroke-width="2.2" stroke-opacity="0.65"/></g>
+    <g>
+    <path d="M 85 168 C 87 131 101 117 129 117 C 157 117 171 131 173 168 Z" fill="url(#nk-hearts-K-robe)" stroke="#181A20" stroke-width="1.3"/>
+    <!-- Ermine / kanga geometric shoulder cape -->
+    <path d="M 97 126 Q 129 145 161 126 L 151 117 Q 129 132 107 117 Z" fill="#FAF7F0" stroke="#181A20" stroke-width="1.1"/>
+    <circle cx="113" cy="125" r="1.7" fill="#181A20"/>
+    <circle cx="145" cy="125" r="1.7" fill="#181A20"/>
+    <!-- Chain of office -->
+    <path d="M 105 129 Q 129 150 153 129" fill="none" stroke="#C4923B" stroke-width="3.2"/>
+    <circle cx="129" cy="144" r="6.2" fill="#E6C67D" stroke="#181A20" stroke-width="1.1"/>
+    <g transform="translate(129, 144) scale(0.1)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/></g>
+  </g>
+    <g>
+    <!-- Royal hair & beard backdrop -->
+    <path d="M 112 78 C 108 92 110 110 117 118 L 141 118 C 148 110 150 92 146 78 Z" fill="#181A20"/>
+
+    <!-- Five-point architectural crown -->
+    <path d="M 112 74 L 109 57 L 119 65 L 123 53 L 129 63 L 135 53 L 139 65 L 149 57 L 146 74 Z" fill="#C4923B" stroke="#181A20" stroke-width="1.1"/>
+    <rect x="111.5" y="72" width="35" height="6" rx="1.8" fill="#E6C67D" stroke="#181A20" stroke-width="1"/>
+    <polygon points="129,72.5 132,75 129,77.5 126,75" fill="#C42032"/>
+
+    <!-- Face -->
+    <path d="M 118 79 L 140 79 L 140 98 C 140 107 134 114 129 115 C 124 114 118 107 118 98 Z" fill="#F2E0C9" stroke="#181A20" stroke-width="1.1"/>
+    <path d="M 129.5 79 L 140 79 L 140 98 C 140 107 134 114 129 115 Z" fill="#DEC2A2" fill-opacity="0.5"/>
+
+    <!-- Sculpted geometric beard & curled mustache -->
+    <path d="M 118 97 C 118 110 124 118 129 120 C 134 118 140 110 140 97 C 136 102 132 103 129 103 C 126 103 122 102 118 97 Z" fill="#181A20"/>
+    <path d="M 121 100 Q 126 97 129 100 Q 132 97 137 100" fill="none" stroke="#E6C67D" stroke-width="1.1" stroke-linecap="round"/>
+
+    <!-- Eyes & brow -->
+    <path d="M 120.5 86.5 L 127 87.8 M 131 87.8 L 137.5 86.5" stroke="#181A20" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="124.2" cy="90.5" r="1.4" fill="#181A20"/>
+    <circle cx="133.8" cy="90.5" r="1.4" fill="#181A20"/>
+    <path d="M 129 88 L 127.8 96.5 L 130 97.5" fill="none" stroke="#181A20" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+    <g>
+      <rect x="68.5" y="95" width="3.5" height="75" fill="#C4923B"/>
+      <circle cx="70.2" cy="84" r="11" fill="#C42032" stroke="#C4923B" stroke-width="1.8"/>
+      <path d="M 59.5 84 H 81 M 70.2 73 V 95" stroke="#E6C67D" stroke-width="1.5"/>
+      <path d="M 70.2 61 L 73 68 L 70.2 73 L 67.4 68 Z" fill="#C4923B" stroke="#C42032" stroke-width="0.9"/>
+    </g>
+  </g><g transform="rotate(180 125 175)"><g>
+    <!-- Subtle architectural arch backdrop -->
+    <path d="M 54 168 L 54 90 C 54 58 84 44 125 44 C 166 44 196 58 196 90 L 196 168 Z" fill="#F8EAEB" fill-opacity="0.55" stroke="#C4923B" stroke-width="0.8"/>
+    <circle cx="125" cy="96" r="46" fill="none" stroke="#C4923B" stroke-width="0.6" stroke-dasharray="3 3" stroke-opacity="0.7"/>
+    <!-- Corner suit emblem inside court frame -->
+    <g transform="translate(185, 59) scale(0.21)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/><path d="M 0 -17 L 11 -26 C 19 -26 26 -19 25 -10 C 23 5 6 21 0 28 C -6 21 -23 5 -25 -10 C -26 -19 -19 -26 -11 -26 Z" fill="none" stroke="#E6C67D" stroke-width="2.2" stroke-opacity="0.65"/></g>
+    <g>
+    <path d="M 85 168 C 87 131 101 117 129 117 C 157 117 171 131 173 168 Z" fill="url(#nk-hearts-K-robe)" stroke="#181A20" stroke-width="1.3"/>
+    <!-- Ermine / kanga geometric shoulder cape -->
+    <path d="M 97 126 Q 129 145 161 126 L 151 117 Q 129 132 107 117 Z" fill="#FAF7F0" stroke="#181A20" stroke-width="1.1"/>
+    <circle cx="113" cy="125" r="1.7" fill="#181A20"/>
+    <circle cx="145" cy="125" r="1.7" fill="#181A20"/>
+    <!-- Chain of office -->
+    <path d="M 105 129 Q 129 150 153 129" fill="none" stroke="#C4923B" stroke-width="3.2"/>
+    <circle cx="129" cy="144" r="6.2" fill="#E6C67D" stroke="#181A20" stroke-width="1.1"/>
+    <g transform="translate(129, 144) scale(0.1)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/></g>
+  </g>
+    <g>
+    <!-- Royal hair & beard backdrop -->
+    <path d="M 112 78 C 108 92 110 110 117 118 L 141 118 C 148 110 150 92 146 78 Z" fill="#181A20"/>
+
+    <!-- Five-point architectural crown -->
+    <path d="M 112 74 L 109 57 L 119 65 L 123 53 L 129 63 L 135 53 L 139 65 L 149 57 L 146 74 Z" fill="#C4923B" stroke="#181A20" stroke-width="1.1"/>
+    <rect x="111.5" y="72" width="35" height="6" rx="1.8" fill="#E6C67D" stroke="#181A20" stroke-width="1"/>
+    <polygon points="129,72.5 132,75 129,77.5 126,75" fill="#C42032"/>
+
+    <!-- Face -->
+    <path d="M 118 79 L 140 79 L 140 98 C 140 107 134 114 129 115 C 124 114 118 107 118 98 Z" fill="#F2E0C9" stroke="#181A20" stroke-width="1.1"/>
+    <path d="M 129.5 79 L 140 79 L 140 98 C 140 107 134 114 129 115 Z" fill="#DEC2A2" fill-opacity="0.5"/>
+
+    <!-- Sculpted geometric beard & curled mustache -->
+    <path d="M 118 97 C 118 110 124 118 129 120 C 134 118 140 110 140 97 C 136 102 132 103 129 103 C 126 103 122 102 118 97 Z" fill="#181A20"/>
+    <path d="M 121 100 Q 126 97 129 100 Q 132 97 137 100" fill="none" stroke="#E6C67D" stroke-width="1.1" stroke-linecap="round"/>
+
+    <!-- Eyes & brow -->
+    <path d="M 120.5 86.5 L 127 87.8 M 131 87.8 L 137.5 86.5" stroke="#181A20" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="124.2" cy="90.5" r="1.4" fill="#181A20"/>
+    <circle cx="133.8" cy="90.5" r="1.4" fill="#181A20"/>
+    <path d="M 129 88 L 127.8 96.5 L 130 97.5" fill="none" stroke="#181A20" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+    <g>
+      <rect x="68.5" y="95" width="3.5" height="75" fill="#C4923B"/>
+      <circle cx="70.2" cy="84" r="11" fill="#C42032" stroke="#C4923B" stroke-width="1.8"/>
+      <path d="M 59.5 84 H 81 M 70.2 73 V 95" stroke="#E6C67D" stroke-width="1.5"/>
+      <path d="M 70.2 61 L 73 68 L 70.2 73 L 67.4 68 Z" fill="#C4923B" stroke="#C42032" stroke-width="0.9"/>
+    </g>
+  </g></g><g>
+    <rect x="45" y="167.5" width="160" height="15" fill="#181A20"/>
+    <line x1="45" y1="168.5" x2="205" y2="168.5" stroke="#C4923B" stroke-width="1.2"/>
+    <line x1="45" y1="181.5" x2="205" y2="181.5" stroke="#C4923B" stroke-width="1.2"/>
+    <path d="M 55 175 L 63 170 L 71 175 L 63 180 Z M 79 175 L 87 170 L 95 175 L 87 180 Z M 155 175 L 163 170 L 171 175 L 163 180 Z M 179 175 L 187 170 L 195 175 L 187 180 Z" fill="#C4923B"/>
+    <polygon points="125,165 137,175 125,185 113,175" fill="#C42032" stroke="#E6C67D" stroke-width="1.3"/>
+    <circle cx="125" cy="175" r="2.6" fill="#E6C67D"/>
+  </g></g><rect x="44" y="38" width="162" height="274" rx="7" fill="none" stroke="#C4923B" stroke-width="1.4"/>
+    <rect x="47" y="41" width="156" height="268" rx="5" fill="none" stroke="#C42032" stroke-width="0.7" stroke-opacity="0.5"/>
+    <g transform="translate(12.32, 12.50) scale(1.307)"><path d="M1.2 1.0 H6.0 V2.4 H4.9 V9.8 L11.3 2.4 H9.9 V1.0 H15.2 V2.4 H14.1 L8.5 9.1 L14.5 19.6 H15.7 V21.0 H10.0 V19.6 H11.0 L6.4 11.5 L4.9 13.2 V19.6 H6.0 V21.0 H1.2 V19.6 H2.1 V2.4 H1.2 Z" fill="#C42032"/></g><g transform="translate(23.00, 57.50) scale(0.225)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(12.32, 12.50) scale(1.307)"><path d="M1.2 1.0 H6.0 V2.4 H4.9 V9.8 L11.3 2.4 H9.9 V1.0 H15.2 V2.4 H14.1 L8.5 9.1 L14.5 19.6 H15.7 V21.0 H10.0 V19.6 H11.0 L6.4 11.5 L4.9 13.2 V19.6 H6.0 V21.0 H1.2 V19.6 H2.1 V2.4 H1.2 Z" fill="#C42032"/></g><g transform="translate(23.00, 57.50) scale(0.225)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#C42032"/></g>
+    </g>
+  </g>
+</svg>

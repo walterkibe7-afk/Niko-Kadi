@@ -11,24 +11,48 @@ const SAVE_PATH := "user://kadi_player_progress.cfg"
 const XP_PER_TIER := 100
 
 var player_name: String = "Player"
+var avatar_id: String = "ace"
 var onboarding_completed: bool = false
 var tutorial_completed: bool = false
 var coins: int = 250
 var season_xp: int = 0
 var season_level: int = 1
 var claimed_pass_tiers: PackedInt32Array = PackedInt32Array()
+var premium_pass_active: bool = false
 
 var matches_played: int = 0
 var matches_won: int = 0
+var rank_points: int = 1180
+var ranked_matches: int = 0
+var ranked_wins: int = 0
+var current_win_streak: int = 0
+var best_win_streak: int = 0
 
-var selected_deck_id: String = "royal_emerald"
+var selected_deck_id: String = "niko_kadi_classic"
 var selected_arena_id: String = "emerald_lounge"
-var unlocked_deck_ids: PackedStringArray = PackedStringArray(["royal_emerald"])
+var selected_frame_id: String = "classic_ink"
+var selected_effect_id: String = "parchment_glow"
+var unlocked_deck_ids: PackedStringArray = PackedStringArray(["niko_kadi_classic"])
 var unlocked_arena_ids: PackedStringArray = PackedStringArray(["emerald_lounge"])
+var unlocked_frame_ids: PackedStringArray = PackedStringArray(["classic_ink"])
+var unlocked_effect_ids: PackedStringArray = PackedStringArray(["parchment_glow"])
+
+var daily_streak_day: int = 0
+var last_daily_claim_date: String = ""
+
+var music_volume: int = 70
+var sfx_volume: int = 85
+var graphics_quality: String = "High"
+var language_name: String = "English"
+var tap_to_play: bool = true
+var highlight_kadi_reminder: bool = true
 
 
 func _ready() -> void:
 	load_progress()
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null and audio.has_method("apply_volumes"):
+		audio.apply_volumes(music_volume, sfx_volume)
 
 
 func load_progress() -> void:
@@ -36,35 +60,101 @@ func load_progress() -> void:
 	if cfg.load(SAVE_PATH) != OK:
 		return
 	player_name = str(cfg.get_value("profile", "player_name", "Player"))
+	avatar_id = str(cfg.get_value("profile", "avatar_id", "ace"))
 	onboarding_completed = bool(cfg.get_value("onboarding", "welcome_completed", false))
 	tutorial_completed = bool(cfg.get_value("onboarding", "tutorial_completed", false))
 	coins = int(cfg.get_value("economy", "coins", 250))
+	daily_streak_day = int(cfg.get_value("economy", "daily_streak_day", 0))
+	last_daily_claim_date = str(cfg.get_value("economy", "last_daily_claim_date", ""))
 	season_xp = int(cfg.get_value("pass", "season_xp", 0))
 	season_level = int(cfg.get_value("pass", "season_level", 1))
 	claimed_pass_tiers = cfg.get_value("pass", "claimed_tiers", PackedInt32Array())
+	premium_pass_active = bool(cfg.get_value("pass", "premium_active", false))
+
 	matches_played = int(cfg.get_value("stats", "matches_played", 0))
 	matches_won = int(cfg.get_value("stats", "matches_won", 0))
-	selected_deck_id = str(cfg.get_value("cosmetics", "selected_deck_id", "royal_emerald"))
+	rank_points = int(cfg.get_value("ranked", "rank_points", 1180))
+	ranked_matches = int(cfg.get_value("ranked", "ranked_matches", 0))
+	ranked_wins = int(cfg.get_value("ranked", "ranked_wins", 0))
+	current_win_streak = int(cfg.get_value("ranked", "current_streak", 0))
+	best_win_streak = int(cfg.get_value("ranked", "best_streak", 0))
+
+	selected_deck_id = CosmeticsCatalog.normalize_deck_id(str(cfg.get_value("cosmetics", "selected_deck_id", "niko_kadi_classic")))
 	selected_arena_id = str(cfg.get_value("cosmetics", "selected_arena_id", "emerald_lounge"))
-	unlocked_deck_ids = cfg.get_value("cosmetics", "unlocked_deck_ids", PackedStringArray(["royal_emerald"]))
+	selected_frame_id = str(cfg.get_value("cosmetics", "selected_frame_id", "classic_ink"))
+	selected_effect_id = str(cfg.get_value("cosmetics", "selected_effect_id", "parchment_glow"))
+	unlocked_deck_ids = _migrate_unlocked_decks(cfg.get_value("cosmetics", "unlocked_deck_ids", PackedStringArray(["niko_kadi_classic"])))
 	unlocked_arena_ids = cfg.get_value("cosmetics", "unlocked_arena_ids", PackedStringArray(["emerald_lounge"]))
+	unlocked_frame_ids = _ensure_default(cfg.get_value("cosmetics", "unlocked_frame_ids", PackedStringArray(["classic_ink"])), "classic_ink")
+	unlocked_effect_ids = _ensure_default(cfg.get_value("cosmetics", "unlocked_effect_ids", PackedStringArray(["parchment_glow"])), "parchment_glow")
+
+	music_volume = int(cfg.get_value("settings", "music_volume", 70))
+	sfx_volume = int(cfg.get_value("settings", "sfx_volume", 85))
+	graphics_quality = str(cfg.get_value("settings", "graphics_quality", "High"))
+	language_name = str(cfg.get_value("settings", "language_name", "English"))
+	tap_to_play = bool(cfg.get_value("settings", "tap_to_play", true))
+	highlight_kadi_reminder = bool(cfg.get_value("settings", "highlight_kadi_reminder", true))
+
+
+func _ensure_default(raw_ids, default_id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if typeof(raw_ids) == TYPE_PACKED_STRING_ARRAY or typeof(raw_ids) == TYPE_ARRAY:
+		for item in raw_ids:
+			var s := str(item)
+			if not (s in out):
+				out.append(s)
+	if not (default_id in out):
+		out.append(default_id)
+	return out
+
+
+func _migrate_unlocked_decks(raw_ids) -> PackedStringArray:
+	var migrated := PackedStringArray()
+	var raw_type := typeof(raw_ids)
+	if raw_type == TYPE_PACKED_STRING_ARRAY or raw_type == TYPE_ARRAY:
+		for saved_id in raw_ids:
+			var deck_id := CosmeticsCatalog.normalize_deck_id(str(saved_id))
+			if not (deck_id in migrated):
+				migrated.append(deck_id)
+	if not (CosmeticsCatalog.DEFAULT_DECK_ID in migrated):
+		migrated.append(CosmeticsCatalog.DEFAULT_DECK_ID)
+	return migrated
 
 
 func save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("profile", "player_name", player_name)
+	cfg.set_value("profile", "avatar_id", avatar_id)
 	cfg.set_value("onboarding", "welcome_completed", onboarding_completed)
 	cfg.set_value("onboarding", "tutorial_completed", tutorial_completed)
 	cfg.set_value("economy", "coins", coins)
+	cfg.set_value("economy", "daily_streak_day", daily_streak_day)
+	cfg.set_value("economy", "last_daily_claim_date", last_daily_claim_date)
 	cfg.set_value("pass", "season_xp", season_xp)
 	cfg.set_value("pass", "season_level", season_level)
 	cfg.set_value("pass", "claimed_tiers", claimed_pass_tiers)
+	cfg.set_value("pass", "premium_active", premium_pass_active)
 	cfg.set_value("stats", "matches_played", matches_played)
 	cfg.set_value("stats", "matches_won", matches_won)
+	cfg.set_value("ranked", "rank_points", rank_points)
+	cfg.set_value("ranked", "ranked_matches", ranked_matches)
+	cfg.set_value("ranked", "ranked_wins", ranked_wins)
+	cfg.set_value("ranked", "current_streak", current_win_streak)
+	cfg.set_value("ranked", "best_streak", best_win_streak)
 	cfg.set_value("cosmetics", "selected_deck_id", selected_deck_id)
 	cfg.set_value("cosmetics", "selected_arena_id", selected_arena_id)
+	cfg.set_value("cosmetics", "selected_frame_id", selected_frame_id)
+	cfg.set_value("cosmetics", "selected_effect_id", selected_effect_id)
 	cfg.set_value("cosmetics", "unlocked_deck_ids", unlocked_deck_ids)
 	cfg.set_value("cosmetics", "unlocked_arena_ids", unlocked_arena_ids)
+	cfg.set_value("cosmetics", "unlocked_frame_ids", unlocked_frame_ids)
+	cfg.set_value("cosmetics", "unlocked_effect_ids", unlocked_effect_ids)
+	cfg.set_value("settings", "music_volume", music_volume)
+	cfg.set_value("settings", "sfx_volume", sfx_volume)
+	cfg.set_value("settings", "graphics_quality", graphics_quality)
+	cfg.set_value("settings", "language_name", language_name)
+	cfg.set_value("settings", "tap_to_play", tap_to_play)
+	cfg.set_value("settings", "highlight_kadi_reminder", highlight_kadi_reminder)
 	cfg.save(SAVE_PATH)
 
 
@@ -73,6 +163,12 @@ func set_player_name(new_name: String) -> void:
 	if trimmed.is_empty():
 		return
 	player_name = trimmed
+	save_progress()
+	profile_changed.emit()
+
+
+func set_avatar_id(new_id: String) -> void:
+	avatar_id = new_id
 	save_progress()
 	profile_changed.emit()
 
@@ -95,10 +191,47 @@ func add_coins(amount: int) -> void:
 	coins_changed.emit(coins)
 
 
+func can_claim_daily_reward() -> bool:
+	var today := Time.get_date_string_from_system()
+	return last_daily_claim_date != today
+
+
+func next_daily_reward_coins() -> int:
+	var day := (daily_streak_day % 7) + 1
+	return 75 + day * 25
+
+
+func claim_daily_reward() -> bool:
+	if not can_claim_daily_reward():
+		return false
+	var reward := next_daily_reward_coins()
+	daily_streak_day = (daily_streak_day % 7) + 1
+	last_daily_claim_date = Time.get_date_string_from_system()
+	coins += reward
+	save_progress()
+	coins_changed.emit(coins)
+	profile_changed.emit()
+	return true
+
+
+func add_season_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	season_xp += amount
+	season_level = 1 + int(season_xp / XP_PER_TIER)
+	save_progress()
+	pass_changed.emit()
+	profile_changed.emit()
+
+
 func record_match_result(player_won: bool) -> void:
 	matches_played += 1
 	if player_won:
 		matches_won += 1
+		current_win_streak += 1
+		best_win_streak = maxi(best_win_streak, current_win_streak)
+	else:
+		current_win_streak = 0
 	coins += 50 if player_won else 15
 	season_xp += 45 if player_won else 20
 	season_level = 1 + int(season_xp / XP_PER_TIER)
@@ -108,12 +241,30 @@ func record_match_result(player_won: bool) -> void:
 	profile_changed.emit()
 
 
+func record_ranked_result(player_won: bool) -> void:
+	ranked_matches += 1
+	if player_won:
+		ranked_wins += 1
+		rank_points += 28
+	else:
+		rank_points = maxi(0, rank_points - 14)
+	record_match_result(player_won)
+
+
 func is_deck_unlocked(deck_id: String) -> bool:
 	return deck_id in unlocked_deck_ids
 
 
 func is_arena_unlocked(arena_id: String) -> bool:
 	return arena_id in unlocked_arena_ids
+
+
+func is_frame_unlocked(frame_id: String) -> bool:
+	return frame_id in unlocked_frame_ids
+
+
+func is_effect_unlocked(effect_id: String) -> bool:
+	return effect_id in unlocked_effect_ids
 
 
 func unlock_and_select_deck(deck: DeckSkinData) -> bool:
@@ -154,6 +305,48 @@ func unlock_and_select_arena(arena: ArenaThemeData) -> bool:
 	return true
 
 
+func unlock_and_select_frame(frame: Dictionary) -> bool:
+	var fid := str(frame["id"])
+	var cost := int(frame["unlock_cost"])
+	if is_frame_unlocked(fid):
+		selected_frame_id = fid
+		save_progress()
+		cosmetics_changed.emit()
+		profile_changed.emit()
+		return true
+	if coins < cost:
+		return false
+	coins -= cost
+	unlocked_frame_ids.append(fid)
+	selected_frame_id = fid
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	profile_changed.emit()
+	return true
+
+
+func unlock_and_select_effect(effect: Dictionary) -> bool:
+	var eid := str(effect["id"])
+	var cost := int(effect["unlock_cost"])
+	if is_effect_unlocked(eid):
+		selected_effect_id = eid
+		save_progress()
+		cosmetics_changed.emit()
+		profile_changed.emit()
+		return true
+	if coins < cost:
+		return false
+	coins -= cost
+	unlocked_effect_ids.append(eid)
+	selected_effect_id = eid
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	profile_changed.emit()
+	return true
+
+
 func is_tier_claimed(tier: int) -> bool:
 	return tier in claimed_pass_tiers
 
@@ -171,3 +364,10 @@ func claim_pass_tier(tier: int, reward_coins: int) -> bool:
 	coins_changed.emit(coins)
 	pass_changed.emit()
 	return true
+
+
+func reset_session() -> void:
+	onboarding_completed = false
+	tutorial_completed = false
+	save_progress()
+	onboarding_changed.emit(false)

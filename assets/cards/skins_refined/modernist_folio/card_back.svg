@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-mf-back-clip">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-mf-back-clip)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#F1EDE1" stroke="#D6CEBC" stroke-width="1"/>
+    <rect x="18" y="18" width="214" height="314" fill="none" stroke="#121212" stroke-width="1.5"/>
+    <rect x="26" y="26" width="198" height="298" fill="#121212"/>
+    <!-- Cubist diamond and flame wing symmetry -->
+    <polygon points="125,40 212,175 125,310 38,175" fill="#F1EDE1"/>
+    <polygon points="125,64 192,175 125,286 58,175" fill="#B91C22"/>
+    <polygon points="125,92 170,175 125,258 80,175" fill="#121212"/>
+    <path d="M 58 175 L 125 120 L 125 230 Z" fill="#F1EDE1" fill-opacity="0.92"/>
+    <path d="M 192 175 L 125 120 L 125 230 Z" fill="#B91C22"/>
+    <polygon points="125,132 155,175 125,218 95,175" fill="#121212"/>
+    <polygon points="125,150 141,175 125,200 109,175" fill="#F1EDE1"/>
+    <circle cx="125" cy="175" r="9" fill="#B91C22"/>
+  </g>
+</svg>

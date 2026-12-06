@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-card-clip-diamonds-5">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-card-clip-diamonds-5)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#FAF7F0" stroke="#D6CCB6" stroke-width="1"/>
+    <rect x="8" y="8" width="234" height="334" rx="11" fill="none" stroke="#C4923B" stroke-width="0.65" stroke-opacity="0.45"/>
+    <polygon points="227,21 230,25 227,29 224,25" fill="#C4923B" fill-opacity="0.55"/><polygon points="23,321 26,325 23,329 20,325" fill="#C4923B" fill-opacity="0.55"/>
+    <rect x="44" y="38" width="162" height="274" rx="8" fill="#F8EFEA" fill-opacity="0.22" stroke="#C4923B" stroke-width="0.8"/>
+      <circle cx="125" cy="175" r="74" fill="none" stroke="#C4923B" stroke-width="0.9" stroke-dasharray="4 4"/>
+      <line x1="125" y1="175" x2="82" y2="92" stroke="#C4923B" stroke-width="0.95" stroke-opacity="0.7"/><line x1="125" y1="175" x2="168" y2="92" stroke="#C4923B" stroke-width="0.95" stroke-opacity="0.7"/><line x1="125" y1="175" x2="82" y2="258" stroke="#C4923B" stroke-width="0.95" stroke-opacity="0.7"/><line x1="125" y1="175" x2="168" y2="258" stroke="#C4923B" stroke-width="0.95" stroke-opacity="0.7"/>
+      <g transform="translate(82, 92) scale(0.42000000000000004)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/><path d="M 0 -28 L 19 0 L 0 28 L -19 0 Z M 0 -28 L 0 28 M -19 0 L 19 0" fill="none" stroke="#E6C67D" stroke-width="2.1" stroke-opacity="0.72"/></g><g transform="translate(168, 92) scale(0.42000000000000004)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/><path d="M 0 -28 L 19 0 L 0 28 L -19 0 Z M 0 -28 L 0 28 M -19 0 L 19 0" fill="none" stroke="#E6C67D" stroke-width="2.1" stroke-opacity="0.72"/></g><g transform="translate(82, 258) rotate(180) scale(0.42000000000000004)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/><path d="M 0 -28 L 19 0 L 0 28 L -19 0 Z M 0 -28 L 0 28 M -19 0 L 19 0" fill="none" stroke="#E6C67D" stroke-width="2.1" stroke-opacity="0.72"/></g><g transform="translate(168, 258) rotate(180) scale(0.42000000000000004)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/><path d="M 0 -28 L 19 0 L 0 28 L -19 0 Z M 0 -28 L 0 28 M -19 0 L 19 0" fill="none" stroke="#E6C67D" stroke-width="2.1" stroke-opacity="0.72"/></g>
+      <circle cx="125.0" cy="175.0" r="22.3" fill="#F8EFEA" fill-opacity="0.6" stroke="#C4923B" stroke-width="0.9"/><g transform="translate(125, 175) scale(0.504)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/><path d="M 0 -28 L 19 0 L 0 28 L -19 0 Z M 0 -28 L 0 28 M -19 0 L 19 0" fill="none" stroke="#E6C67D" stroke-width="2.1" stroke-opacity="0.72"/></g>
+    <g transform="translate(16.12, 16.00) scale(1.075)"><path d="M3.1 1.0 H13.9 V3.9 H5.9 L5.5 8.7 C6.4 8.0 7.5 7.7 8.8 7.7 C12.4 7.7 14.7 10.2 14.7 14.2 C14.7 18.6 11.8 21.4 7.7 21.4 C4.4 21.4 2.0 19.6 1.5 16.6 L4.7 15.9 C5.1 17.6 6.2 18.6 7.8 18.6 C9.9 18.6 11.3 17.0 11.3 14.4 C11.3 11.8 10.0 10.4 7.8 10.4 C6.4 10.4 5.4 11.0 4.8 11.9 L2.2 11.4 Z" fill="#C42032"/></g><g transform="translate(23, 48) scale(0.21749999999999997)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(16.12, 16.00) scale(1.075)"><path d="M3.1 1.0 H13.9 V3.9 H5.9 L5.5 8.7 C6.4 8.0 7.5 7.7 8.8 7.7 C12.4 7.7 14.7 10.2 14.7 14.2 C14.7 18.6 11.8 21.4 7.7 21.4 C4.4 21.4 2.0 19.6 1.5 16.6 L4.7 15.9 C5.1 17.6 6.2 18.6 7.8 18.6 C9.9 18.6 11.3 17.0 11.3 14.4 C11.3 11.8 10.0 10.4 7.8 10.4 C6.4 10.4 5.4 11.0 4.8 11.9 L2.2 11.4 Z" fill="#C42032"/></g><g transform="translate(23, 48) scale(0.21749999999999997)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#C42032"/></g>
+    </g>
+  </g>
+</svg>

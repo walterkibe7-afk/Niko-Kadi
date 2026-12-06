@@ -1,19 +1,29 @@
-
 class_name ChessClock
 extends RefCounted
 
-const START_MS := 600_000
-
-var remaining_ms: Array[int] = [START_MS, START_MS]
+var remaining_ms: Array[int] = []
+var retired: Array[bool] = []
 var running_player := -1
 var _started_at_ms := 0
 var _paused := false
 
 
+func _init(player_count: int, start_ms: int) -> void:
+	assert(player_count >= 2 and player_count <= 4, "2 to 4 players supported")
+	assert(start_ms > 0, "start_ms must be positive")
+	for i in player_count:
+		remaining_ms.append(start_ms)
+		retired.append(false)
+
+
+func retire(player: int) -> void:
+	retired[player] = true
+
+
 func start(player: int, now_ms: int) -> void:
 	assert(running_player == -1, "clock is already running")
-	assert(player == 0 or player == 1, "bad player index")
-
+	assert(player >= 0 and player < remaining_ms.size(), "bad player index")
+	assert(not retired[player], "a retired player cannot be on the clock")
 	running_player = player
 	_started_at_ms = now_ms
 	_paused = false
@@ -40,10 +50,9 @@ func time_left(player: int, now_ms: int) -> int:
 
 
 func flagged_player(now_ms: int) -> int:
-	for p in 2:
-		if time_left(p, now_ms) <= 0:
+	for p in remaining_ms.size():
+		if not retired[p] and time_left(p, now_ms) <= 0:
 			return p
-
 	return -1
 
 

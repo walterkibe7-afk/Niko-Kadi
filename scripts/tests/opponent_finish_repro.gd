@@ -116,7 +116,7 @@ func _report(game: TracedGame, heading: String) -> void:
 
 
 func _scenario_normal_route() -> bool:
-	var game := TracedGame.new()
+	var game := TracedGame.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, Card.Suit.CLUBS)]
 	game.current_suit = Card.Suit.CLUBS
@@ -146,7 +146,7 @@ func _scenario_normal_route() -> bool:
 
 
 func _scenario_jump_route() -> bool:
-	var game := TracedGame.new()
+	var game := TracedGame.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, Card.Suit.CLUBS)]
 	game.current_suit = Card.Suit.CLUBS
@@ -184,7 +184,7 @@ func _scenario_jump_route() -> bool:
 func _scenario_random_game() -> bool:
 	for seed_value in range(1, 41):
 		seed(seed_value)
-		var game := TracedGame.new()
+		var game := TracedGame.new(ClassicMode.new(), 2)
 		game.start_game()
 		var bot := SimpleBot.new()
 		game.trace.append("BOT TURN START hand=%s declared[1]=%s unlocked[1]=%s" % [

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-fs-hearts-Q">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-fs-hearts-Q)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#EAE6DD" stroke="#C9C3B4" stroke-width="1"/>
+    <g>
+    <path d="M 103 78 Q 125 56 147 78 Z" fill="none" stroke="#8E1D23" stroke-width="2.4"/>
+         <circle cx="125" cy="60" r="3" fill="#8E1D23"/>
+    <g transform="translate(125, 148) scale(1.3)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#8E1D23"/>
+    </g>
+    <path d="M 55 182 C 42 174 44 158 58 160 M 55 182 C 62 198 78 206 94 206" fill="none" stroke="#8E1D23" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 195 182 C 208 174 206 158 192 160 M 195 182 C 188 198 172 206 156 206" fill="none" stroke="#8E1D23" stroke-width="3.2" stroke-linecap="round"/>
+    <g>
+    <g>
+    <!-- Barrel, frame, cylinder & grip -->
+    <polygon points="104,137 16,74 12,80 28,92 31,90 77,123 73,130 96,146" fill="#8E1D23"/>
+    <rect x="77" y="121" width="20" height="14" rx="2" transform="rotate(35 87 128)" fill="#EAE6DD" stroke="#8E1D23" stroke-width="2"/>
+    <circle cx="96" cy="144" r="9" fill="none" stroke="#8E1D23" stroke-width="2"/>
+    <path d="M 98 139 L 116 154 C 118 164 114 176 106 184 L 91 174 C 97 166 100 154 98 139 Z" fill="#EAE6DD" stroke="#8E1D23" stroke-width="2.2"/>
+  </g>
+    <g transform="translate(250, 0) scale(-1, 1)">
+      <g>
+    <!-- Barrel, frame, cylinder & grip -->
+    <polygon points="104,137 16,74 12,80 28,92 31,90 77,123 73,130 96,146" fill="#8E1D23"/>
+    <rect x="77" y="121" width="20" height="14" rx="2" transform="rotate(35 87 128)" fill="#EAE6DD" stroke="#8E1D23" stroke-width="2"/>
+    <circle cx="96" cy="144" r="9" fill="none" stroke="#8E1D23" stroke-width="2"/>
+    <path d="M 98 139 L 116 154 C 118 164 114 176 106 184 L 91 174 C 97 166 100 154 98 139 Z" fill="#EAE6DD" stroke="#8E1D23" stroke-width="2.2"/>
+  </g>
+    </g>
+  </g>
+    <g>
+    <polygon points="125.00,226.00 132.28,239.39 147.52,239.00 139.56,252.00 147.52,265.00 132.28,264.61 125.00,278.00 117.72,264.61 102.48,265.00 110.44,252.00 102.48,239.00 117.72,239.39" fill="#8E1D23"/>
+    <circle cx="125.00" cy="226.00" r="2.6" fill="#8E1D23"/><circle cx="147.52" cy="239.00" r="2.6" fill="#8E1D23"/><circle cx="147.52" cy="265.00" r="2.6" fill="#8E1D23"/><circle cx="125.00" cy="278.00" r="2.6" fill="#8E1D23"/><circle cx="102.48" cy="265.00" r="2.6" fill="#8E1D23"/><circle cx="102.48" cy="239.00" r="2.6" fill="#8E1D23"/>
+    <circle cx="125" cy="252" r="9.4" fill="none" stroke="#EAE6DD" stroke-width="1.3"/>
+  </g>
+    <g transform="translate(119.24, 242.00) scale(1.008)"><path d="M8.0 0.8 C12.5 0.8 15.2 4.8 15.2 11.1 C15.2 17.4 12.5 21.4 8.0 21.4 C3.5 21.4 0.8 17.4 0.8 11.1 C0.8 4.8 3.5 0.8 8.0 0.8 Z M8.0 3.7 C5.5 3.7 4.2 6.6 4.2 11.1 C4.2 15.6 5.5 18.5 8.0 18.5 C10.5 18.5 11.8 15.6 11.8 11.1 C11.8 6.6 10.5 3.7 8.0 3.7 Z" fill="#EAE6DD"/><path d="M8.9 15.6 L11.5 15.6 L15.5 21.8 L12.4 22.3 Z" fill="#EAE6DD"/></g>
+  </g>
+    <g transform="translate(16.32, 15.00) scale(1.2)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#8E1D23"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#8E1D23"/></g><g transform="translate(24, 52) scale(0.30000000000000004)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#8E1D23"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(16.32, 15.00) scale(1.2)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#8E1D23"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#8E1D23"/></g><g transform="translate(24, 52) scale(0.30000000000000004)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#8E1D23"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-wc-clubs-J">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-wc-clubs-J)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#EAECED" stroke="#C9CDD2" stroke-width="1"/>
+    <g>
+    <!-- Suit-shaped outer shield silhouette -->
+    <g transform="translate(125, 235) scale(1.18, 1.38)">
+      <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#181A1F"/>
+    </g>
+    <!-- Carved baroque inner scrolls & dots in BG ink -->
+    <path d="M 74 222 C 62 212 68 195 85 202 C 94 206 94 220 84 224" fill="none" stroke="#EAECED" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 176 222 C 188 212 182 195 165 202 C 156 206 156 220 166 224" fill="none" stroke="#EAECED" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 86 246 C 95 232 106 238 102 252 M 164 246 C 155 232 144 238 148 252" fill="none" stroke="#EAECED" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="92" cy="222" r="4.2" fill="none" stroke="#EAECED" stroke-width="2.2"/>
+    <circle cx="158" cy="222" r="4.2" fill="none" stroke="#EAECED" stroke-width="2.2"/>
+    <circle cx="105" cy="260" r="3.4" fill="none" stroke="#EAECED" stroke-width="2"/>
+    <circle cx="145" cy="260" r="3.4" fill="none" stroke="#EAECED" stroke-width="2"/>
+
+    <!-- Central vertical pillar of micro suit & diamond cutouts -->
+    <line x1="115" y1="210" x2="115" y2="274" stroke="#EAECED" stroke-width="2.2"/>
+    <line x1="135" y1="210" x2="135" y2="274" stroke="#EAECED" stroke-width="2.2"/>
+    <g transform="translate(125, 222) scale(0.1)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#EAECED"/></g>
+    <g transform="translate(125, 242) scale(0.11)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#EAECED"/></g>
+    <g transform="translate(125, 262) scale(0.09)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#EAECED"/></g>
+    <g transform="translate(79, 210) scale(0.08)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#EAECED"/></g>
+    <g transform="translate(171, 210) scale(0.08)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#EAECED"/></g>
+  </g><g>
+    <!-- Long carved side hair -->
+    <path d="M 76 132 L 58 194 L 84 192 L 88 140 Z M 174 132 L 192 194 L 166 192 L 162 140 Z" fill="#181A1F"/>
+    <line x1="72" y1="145" x2="64" y2="180" stroke="#EAECED" stroke-width="2"/>
+    <line x1="178" y1="145" x2="186" y2="180" stroke="#EAECED" stroke-width="2"/>
+
+    <!-- Face silhouette -->
+    <path d="M 85 132 C 84 162 93 184 125 190 C 157 184 166 162 165 132 Q 125 124 85 132 Z" fill="#EAECED" stroke="#181A1F" stroke-width="3"/>
+
+    <!-- Carved brow & nose bridge -->
+    <path d="M 94 143 Q 108 136 120 144 M 156 143 Q 142 136 130 144" fill="none" stroke="#181A1F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 93 150 Q 106 146 118 152 Q 106 159 93 150 Z" fill="#181A1F"/>
+    <path d="M 157 150 Q 144 146 132 152 Q 144 159 157 150 Z" fill="#181A1F"/>
+    <path d="M 125 142 L 123 166 Q 125 170 128 166" fill="none" stroke="#181A1F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 116 165 Q 114 170 119 171 M 134 165 Q 136 170 131 171" fill="none" stroke="#181A1F" stroke-width="2.4" stroke-linecap="round"/>
+
+    <path d="M 115 176 H 135" stroke="#181A1F" stroke-width="2.8" stroke-linecap="round"/>
+           <path d="M 103 184 Q 125 192 147 184" fill="none" stroke="#181A1F" stroke-width="2.4"/>
+  </g><g>
+      <path d="M 72 130 C 72 102 92 84 125 84 C 158 84 178 102 178 130 Z" fill="#181A1F"/>
+      <g transform="translate(125, 74) scale(0.22)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#181A1F"/></g>
+      <path d="M 86 116 Q 125 104 164 116" fill="none" stroke="#EAECED" stroke-width="2.8"/>
+      <circle cx="125" cy="100" r="3.4" fill="#EAECED"/>
+    </g>
+    <g>
+    <g transform="translate(31.50, 36.00) scale(0.621)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#181A1F"/></g>
+    <g transform="translate(22.74, 25.50) scale(0.994)"><path d="M 6.2 1.0 H 14.5 V 2.5 H 11.6 V 14.8 C 11.6 19.0 9.3 21.3 5.8 21.3 C 3.4 21.3 1.7 20.1 1.2 17.8 L 3.2 17.1 C 3.6 18.7 4.5 19.4 5.9 19.4 C 8.2 19.4 9.5 17.9 9.5 14.7 V 2.5 H 6.2 Z" fill="#EAECED"/></g>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g>
+    <g transform="translate(31.50, 36.00) scale(0.621)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#181A1F"/></g>
+    <g transform="translate(22.74, 25.50) scale(0.994)"><path d="M 6.2 1.0 H 14.5 V 2.5 H 11.6 V 14.8 C 11.6 19.0 9.3 21.3 5.8 21.3 C 3.4 21.3 1.7 20.1 1.2 17.8 L 3.2 17.1 C 3.6 18.7 4.5 19.4 5.9 19.4 C 8.2 19.4 9.5 17.9 9.5 14.7 V 2.5 H 6.2 Z" fill="#EAECED"/></g>
+  </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-nm-hearts-A">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-nm-hearts-A)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#0B0B0C" stroke="#2A2B30" stroke-width="1"/>
+    <g>
+      <g>
+      <path d="M 124 146 C 116 126 98 118 85 128 C 72 138 72 162 84 184 C 95 204 111 216 123 224 C 102 225 82 216 74 195 C 65 170 67 136 82 120 C 96 106 116 114 124 134 Z" fill="#F4F1E4"/>
+      <!-- Finger separation lines on outer palm -->
+      <path d="M 76 134 L 84 142 M 71 149 L 80 155 M 71 166 L 81 170" stroke="#0B0B0C" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="121" cy="140" r="2.2" fill="#F4F1E4"/>
+    </g>
+      <g transform="translate(250, 0) scale(-1, 1)">
+        <g>
+      <path d="M 124 146 C 116 126 98 118 85 128 C 72 138 72 162 84 184 C 95 204 111 216 123 224 C 102 225 82 216 74 195 C 65 170 67 136 82 120 C 96 106 116 114 124 134 Z" fill="#F4F1E4"/>
+      <!-- Finger separation lines on outer palm -->
+      <path d="M 76 134 L 84 142 M 71 149 L 80 155 M 71 166 L 81 170" stroke="#0B0B0C" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="121" cy="140" r="2.2" fill="#F4F1E4"/>
+    </g>
+      </g>
+      <circle cx="125" cy="175" r="56" fill="none" stroke="#F4F1E4" stroke-width="0.9" stroke-opacity="0.35"/>
+    </g>
+    <g transform="translate(15.84, 15.50) scale(1.398)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#F4F1E4"/></g><g transform="translate(27.00, 64.50) scale(0.295)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#F4F1E4"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(15.84, 15.50) scale(1.398)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#F4F1E4"/></g><g transform="translate(27.00, 64.50) scale(0.295)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#F4F1E4"/></g>
+    </g>
+  </g>
+</svg>

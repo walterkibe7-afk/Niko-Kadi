@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-adg-hearts-A">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-adg-hearts-A)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#060608" stroke="#3B311B" stroke-width="1"/>
+    <rect x="10" y="10" width="230" height="330" rx="10" fill="none" stroke="#9E7B34" stroke-width="0.65" stroke-opacity="0.55"/>
+    <g>
+    <polygon points="125,88 188,175 125,262 62,175" fill="none" stroke="#E2B45A" stroke-width="1.1"/>
+    <polygon points="125,100 178,175 125,250 72,175" fill="none" stroke="#9E7B34" stroke-width="0.8"/>
+    <g transform="translate(125, 175) scale(0.9)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#E2B45A" stroke-width="2.4"/>
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E2B45A" fill-opacity="0.16"/>
+    </g>
+    <g transform="translate(125, 175) scale(0.45)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E2B45A"/>
+    </g>
+  </g>
+    <g transform="translate(13.32, 13.50) scale(1.307)"><path d="M6.6 1 L9.4 1 L15.2 21 L11.7 21 L10.3 15.8 L5.7 15.8 L4.3 21 L0.8 21 Z M6.4 13.1 L9.6 13.1 L8 6.4 Z" fill="#E2B45A"/><path d="M0.2 20.1 H5.2 V21.5 H0.2 Z M10.8 20.1 H15.8 V21.5 H10.8 Z" fill="#E2B45A"/></g><g transform="translate(24.00, 58.50) scale(0.225)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E2B45A"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.32, 13.50) scale(1.307)"><path d="M6.6 1 L9.4 1 L15.2 21 L11.7 21 L10.3 15.8 L5.7 15.8 L4.3 21 L0.8 21 Z M6.4 13.1 L9.6 13.1 L8 6.4 Z" fill="#E2B45A"/><path d="M0.2 20.1 H5.2 V21.5 H0.2 Z M10.8 20.1 H15.8 V21.5 H10.8 Z" fill="#E2B45A"/></g><g transform="translate(24.00, 58.50) scale(0.225)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E2B45A"/></g>
+    </g>
+  </g>
+</svg>

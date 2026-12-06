@@ -71,11 +71,7 @@ theme_override_constants/margin_bottom = 8
 [node name="VBoxContainer" type="VBoxContainer" parent="AspectRatioContainer/CardRoot/FacePanel/MarginContainer"]
 layout_mode = 2
 
-[node name="TopRank" type="Label" parent="AspectRatioContainer/CardRoot/FacePanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "A
-♠"
+
 
 [node name="CenterSuit" type="Label" parent="AspectRatioContainer/CardRoot/FacePanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -85,12 +81,7 @@ text = "♠"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BottomRank" type="Label" parent="AspectRatioContainer/CardRoot/FacePanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "♠
-A"
-horizontal_alignment = 2
+
 
 [node name="BackPanel" type="PanelContainer" parent="AspectRatioContainer/CardRoot"]
 visible = false
@@ -115,3 +106,24 @@ theme_override_font_sizes/font_size = 24
 text = "KADI"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="FaceTexture" type="TextureRect" parent="AspectRatioContainer/CardRoot/FacePanel"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TopRank" type="Label" parent="AspectRatioContainer/CardRoot/FacePanel"]
+layout_mode = 0
+offset_left = 10
+offset_top = 8
+theme_override_font_sizes/font_size = 18
+text = "A\n♠"
+
+[node name="BottomRank" type="Label" parent="AspectRatioContainer/CardRoot/FacePanel"]
+layout_mode = 0
+rotation = 3.14159265
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+text = "♠\nA"

@@ -20,6 +20,8 @@ const EVENTS := [
 ]
 
 
+const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
+
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var games: int = int(args[0]) if args.size() > 0 else GAMES
@@ -43,7 +45,7 @@ func _matchup(title: String, smart0: bool, smart1: bool, games: int) -> void:
 
 	for g in games:
 		seed(BASE_SEED + g)  # a failing game g is reproducible by its seed
-		var game := GameState.new()
+		var game := GameState.new(ClassicMode.new(), 2)
 		game.print_log = false
 		game.start_game()
 		var expected_cards: int = game.draw_pile.cards.size() + game.discard_pile.size() + game.hands[0].size() + game.hands[1].size()

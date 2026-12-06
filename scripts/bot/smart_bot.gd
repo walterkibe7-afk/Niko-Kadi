@@ -227,7 +227,11 @@ func _score_play(game: GameState, player: int, cards: Array) -> Array:
 			_: key += 80.0
 		return [key, cards.size() * 2.0, rem_scores[end_suit]]
 
-	var opp_low: bool = game.hands[1 - player].size() <= 2
+	var opp_low: bool = false
+	for opp in game.opponents_of(player):
+		if game.hands[opp].size() <= 2:
+			opp_low = true
+			break
 	if cards[0].is_plain():
 		key += 80.0
 	elif rank == 12 or rank == 8:

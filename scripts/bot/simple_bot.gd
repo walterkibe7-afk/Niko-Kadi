@@ -75,11 +75,11 @@ func step(game: GameState, player: int) -> void:
 
 func take_turn(game: GameState, tree: SceneTree, on_step: Callable) -> void:
 	assert(on_step.is_valid(), "take_turn requires a step callback")
-	while game.current_player == 1 and game.is_game_over() == 0:
+	while game.current_player != 0 and game.is_game_over() == 0:
 		await tree.create_timer(1.0).timeout
-		if game.current_player != 1 or game.is_game_over() != 0:
+		if game.current_player == 0 or game.is_game_over() != 0:
 			break
-		step(game, 1)
+		step(game, game.current_player)
 		on_step.call()
 
 

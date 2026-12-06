@@ -1,50 +1,171 @@
 class_name CosmeticsCatalog
 extends RefCounted
 
+const DEFAULT_DECK_ID := "niko_kadi_classic"
+
+# Saves written before the original artwork decks existed point at the old
+# procedural skins. Map them onto the deck that replaces each one so existing
+# selections and unlocks survive the transition.
+const LEGACY_DECK_ID_MAP := {
+	"royal_emerald": "niko_kadi_classic",
+	"obsidian_gold": "obsidian_chrome",
+	"crimson_velvet": "crimson_filigree",
+	"sapphire_mirage": "silver_tribal",
+}
+
+
+# Adding a new deck = drop its folder under assets/cards/skins/ and append
+# one entry here. Nothing else needs to know about it.
+static func _deck_definitions() -> Array[Dictionary]:
+	return [
+		{
+			"id": "niko_kadi_classic",
+			"display_name": "Niko Kadi Classic",
+			"description": "The signature Kadi deck: ivory faces, bold suit pips and deep emerald backs.",
+			"face_bg_color": Color(0.97, 0.95, 0.89, 1.0),
+			"face_accent_color": Color(0.85, 0.70, 0.35, 1.0),
+			"back_primary_color": Color(0.03, 0.18, 0.11, 1.0),
+			"unlock_cost": 0,
+		},
+		{
+			"id": "art_deco_gold",
+			"display_name": "Art Deco Gold",
+			"description": "Gilded geometric frames and sunburst tracery in champagne gold.",
+			"face_bg_color": Color(0.98, 0.95, 0.86, 1.0),
+			"face_accent_color": Color(0.85, 0.66, 0.24, 1.0),
+			"back_primary_color": Color(0.10, 0.07, 0.02, 1.0),
+			"unlock_cost": 100,
+		},
+		{
+			"id": "crimson_filigree",
+			"display_name": "Crimson Filigree",
+			"description": "Deep crimson lace-work with ornate hairline scroll borders.",
+			"face_bg_color": Color(0.98, 0.94, 0.92, 1.0),
+			"face_accent_color": Color(0.72, 0.16, 0.22, 1.0),
+			"back_primary_color": Color(0.30, 0.03, 0.07, 1.0),
+			"unlock_cost": 150,
+		},
+		{
+			"id": "noir_minimalist",
+			"display_name": "Noir Minimalist",
+			"description": "High-contrast monochrome faces drawn with a single-weight line.",
+			"face_bg_color": Color(0.95, 0.95, 0.95, 1.0),
+			"face_accent_color": Color(0.12, 0.12, 0.13, 1.0),
+			"back_primary_color": Color(0.05, 0.05, 0.06, 1.0),
+			"unlock_cost": 200,
+		},
+		{
+			"id": "geometric_quilt",
+			"display_name": "Geometric Quilt",
+			"description": "Pieced colour-block panels with stitched seam borders.",
+			"face_bg_color": Color(0.97, 0.96, 0.92, 1.0),
+			"face_accent_color": Color(0.30, 0.45, 0.62, 1.0),
+			"back_primary_color": Color(0.14, 0.24, 0.34, 1.0),
+			"unlock_cost": 250,
+		},
+		{
+			"id": "silver_tribal",
+			"display_name": "Silver Tribal",
+			"description": "Engraved silver talismans and angular tribal ornament.",
+			"face_bg_color": Color(0.94, 0.95, 0.96, 1.0),
+			"face_accent_color": Color(0.55, 0.58, 0.62, 1.0),
+			"back_primary_color": Color(0.10, 0.11, 0.13, 1.0),
+			"unlock_cost": 300,
+		},
+		{
+			"id": "woodcut_crest",
+			"display_name": "Woodcut Crest",
+			"description": "Hand-cut relief printing with heraldic crest motifs.",
+			"face_bg_color": Color(0.95, 0.91, 0.82, 1.0),
+			"face_accent_color": Color(0.35, 0.24, 0.13, 1.0),
+			"back_primary_color": Color(0.22, 0.15, 0.08, 1.0),
+			"unlock_cost": 400,
+		},
+		{
+			"id": "frontier_sheriff",
+			"display_name": "Frontier Sheriff",
+			"description": "Weathered badge woodcut and wanted-poster ink.",
+			"face_bg_color": Color(0.96, 0.92, 0.80, 1.0),
+			"face_accent_color": Color(0.45, 0.30, 0.12, 1.0),
+			"back_primary_color": Color(0.28, 0.20, 0.10, 1.0),
+			"unlock_cost": 500,
+		},
+		{
+			"id": "modernist_folio",
+			"display_name": "Modernist Folio",
+			"description": "Swiss-grid editorial faces with generous white space.",
+			"face_bg_color": Color(0.98, 0.98, 0.97, 1.0),
+			"face_accent_color": Color(0.20, 0.35, 0.60, 1.0),
+			"back_primary_color": Color(0.90, 0.90, 0.88, 1.0),
+			"unlock_cost": 600,
+		},
+		{
+			"id": "obsidian_chrome",
+			"display_name": "Obsidian Chrome",
+			"description": "Black glass faces edged in polished chrome highlights.",
+			"face_bg_color": Color(0.93, 0.93, 0.94, 1.0),
+			"face_accent_color": Color(0.70, 0.73, 0.78, 1.0),
+			"back_primary_color": Color(0.04, 0.04, 0.05, 1.0),
+			"unlock_cost": 750,
+		},
+		{
+			"id": "outlaw_hat",
+			"display_name": "Outlaw Hat",
+			"description": "Wild West silhouettes, hat brims and dusty sepia ink.",
+			"face_bg_color": Color(0.95, 0.90, 0.78, 1.0),
+			"face_accent_color": Color(0.40, 0.26, 0.14, 1.0),
+			"back_primary_color": Color(0.24, 0.16, 0.09, 1.0),
+			"unlock_cost": 900,
+		},
+		{
+			"id": "feline_pips",
+			"display_name": "Feline Pips",
+			"description": "Suit pips redrawn as cats, whiskers and all, on warm parchment.",
+			"face_bg_color": Color(0.98, 0.95, 0.88, 1.0),
+			"face_accent_color": Color(0.70, 0.45, 0.25, 1.0),
+			"back_primary_color": Color(0.20, 0.13, 0.20, 1.0),
+			"unlock_cost": 1100,
+		},
+		{
+			"id": "zipper_cut",
+			"display_name": "Zipper Cut",
+			"description": "Interlocking zipper teeth and split-panel geometry.",
+			"face_bg_color": Color(0.95, 0.95, 0.96, 1.0),
+			"face_accent_color": Color(0.35, 0.36, 0.40, 1.0),
+			"back_primary_color": Color(0.10, 0.11, 0.13, 1.0),
+			"unlock_cost": 1400,
+		},
+	]
+
+
+static func _standard_face_mapping() -> Dictionary:
+	var mapping := {}
+	var suit_names := CardArt.SUIT_NAMES
+	var rank_names := ["02", "03", "04", "05", "06", "07", "08", "09", "10", "J", "Q", "K", "A"]
+	for suit in suit_names:
+		for rank_name in rank_names:
+			var key := "%s_%s" % [suit, rank_name]
+			mapping[key] = "card_%s_%s.svg" % [suit, rank_name]
+	return mapping
+
 
 static func get_decks() -> Array[DeckSkinData]:
 	var decks: Array[DeckSkinData] = []
-
-	var royal := DeckSkinData.new()
-	royal.id = "royal_emerald"
-	royal.display_name = "Royal Emerald"
-	royal.description = "Ivory card faces framed in brushed gold with deep emerald backs."
-	royal.face_bg_color = Color(0.97, 0.95, 0.89, 1.0)
-	royal.face_accent_color = Color(0.85, 0.70, 0.35, 1.0)
-	royal.back_primary_color = Color(0.03, 0.18, 0.11, 1.0)
-	royal.unlock_cost = 0
-	decks.append(royal)
-
-	var obsidian := DeckSkinData.new()
-	obsidian.id = "obsidian_gold"
-	obsidian.display_name = "Obsidian Gold"
-	obsidian.description = "Midnight onyx backs paired with warm champagne card faces."
-	obsidian.face_bg_color = Color(0.95, 0.92, 0.84, 1.0)
-	obsidian.face_accent_color = Color(0.96, 0.80, 0.34, 1.0)
-	obsidian.back_primary_color = Color(0.06, 0.07, 0.09, 1.0)
-	obsidian.unlock_cost = 150
-	decks.append(obsidian)
-
-	var velvet := DeckSkinData.new()
-	velvet.id = "crimson_velvet"
-	velvet.display_name = "Crimson Velvet"
-	velvet.description = "Rich burgundy backs with antique brass face trim."
-	velvet.face_bg_color = Color(0.98, 0.95, 0.91, 1.0)
-	velvet.face_accent_color = Color(0.88, 0.64, 0.30, 1.0)
-	velvet.back_primary_color = Color(0.28, 0.04, 0.07, 1.0)
-	velvet.unlock_cost = 300
-	decks.append(velvet)
-
-	var sapphire := DeckSkinData.new()
-	sapphire.id = "sapphire_mirage"
-	sapphire.display_name = "Sapphire Mirage"
-	sapphire.description = "Deep indigo backs with gilded silver-gold borders."
-	sapphire.face_bg_color = Color(0.95, 0.96, 0.98, 1.0)
-	sapphire.face_accent_color = Color(0.82, 0.74, 0.44, 1.0)
-	sapphire.back_primary_color = Color(0.05, 0.12, 0.28, 1.0)
-	sapphire.unlock_cost = 450
-	decks.append(sapphire)
-
+	for def in _deck_definitions():
+		var deck := DeckSkinData.new()
+		deck.id = str(def["id"])
+		deck.display_name = str(def["display_name"])
+		deck.description = str(def["description"])
+		deck.asset_dir = CardArt.SKINS_DIR.path_join(deck.id)
+		deck.face_bg_color = def["face_bg_color"]
+		deck.face_accent_color = def["face_accent_color"]
+		deck.back_primary_color = def["back_primary_color"]
+		deck.unlock_cost = int(def["unlock_cost"])
+		if def.has("face_art_mapping"):
+			deck.face_art_mapping = def["face_art_mapping"]
+		elif deck.asset_dir != "":
+			deck.face_art_mapping = _standard_face_mapping()
+		decks.append(deck)
 	return decks
 
 
@@ -56,46 +177,58 @@ static func get_deck(deck_id: String) -> DeckSkinData:
 	return list[0]
 
 
+static func normalize_deck_id(deck_id: String) -> String:
+	var id := str(LEGACY_DECK_ID_MAP.get(deck_id, deck_id))
+	for def in _deck_definitions():
+		if str(def["id"]) == id:
+			return id
+	return DEFAULT_DECK_ID
+
+
+static func is_known_deck(deck_id: String) -> bool:
+	return normalize_deck_id(deck_id) == deck_id
+
+
 static func get_arenas() -> Array[ArenaThemeData]:
 	var arenas: Array[ArenaThemeData] = []
 
 	var lounge := ArenaThemeData.new()
 	lounge.id = "emerald_lounge"
-	lounge.display_name = "Emerald Lounge"
-	lounge.description = "Signature deep emerald felt with refined gold trim."
+	lounge.display_name = "Parlor Cream"
+	lounge.description = "Signature warm cream cloth with crisp espresso ink borders."
 	lounge.primary_tint = Color(1.0, 1.0, 1.0, 1.0)
-	lounge.vignette_color = Color(0.01, 0.05, 0.03, 0.56)
-	lounge.accent_gold = Color(0.93, 0.78, 0.32, 1.0)
+	lounge.vignette_color = Color(0.10, 0.08, 0.07, 0.16)
+	lounge.accent_gold = Color(0.78, 0.35, 0.09, 1.0)
 	lounge.unlock_cost = 0
 	arenas.append(lounge)
 
 	var midnight := ArenaThemeData.new()
 	midnight.id = "midnight_parlor"
-	midnight.display_name = "Midnight Parlor"
-	midnight.description = "Moody slate-teal felt built for high-stakes late-night Kadi."
-	midnight.primary_tint = Color(0.62, 0.85, 0.92, 1.0)
-	midnight.vignette_color = Color(0.02, 0.04, 0.08, 0.64)
-	midnight.accent_gold = Color(0.95, 0.82, 0.44, 1.0)
+	midnight.display_name = "Midnight Slate"
+	midnight.description = "Deep ink-slate felt built for late-night high-stakes Kadi."
+	midnight.primary_tint = Color(0.62, 0.78, 0.88, 1.0)
+	midnight.vignette_color = Color(0.05, 0.07, 0.12, 0.24)
+	midnight.accent_gold = Color(0.85, 0.72, 0.44, 1.0)
 	midnight.unlock_cost = 200
 	arenas.append(midnight)
 
 	var royal_hall := ArenaThemeData.new()
 	royal_hall.id = "crimson_club"
-	royal_hall.display_name = "Crimson Club"
-	royal_hall.description = "Warm mahogany-crimson felt with gilded brass highlights."
-	royal_hall.primary_tint = Color(1.0, 0.56, 0.52, 1.0)
-	royal_hall.vignette_color = Color(0.08, 0.02, 0.02, 0.60)
-	royal_hall.accent_gold = Color(0.96, 0.78, 0.34, 1.0)
+	royal_hall.display_name = "Oxblood Study"
+	royal_hall.description = "Warm mahogany-oxblood study cloth with archival ivory cards."
+	royal_hall.primary_tint = Color(0.95, 0.72, 0.68, 1.0)
+	royal_hall.vignette_color = Color(0.16, 0.05, 0.05, 0.22)
+	royal_hall.accent_gold = Color(0.88, 0.44, 0.20, 1.0)
 	royal_hall.unlock_cost = 350
 	arenas.append(royal_hall)
 
 	var imperial := ArenaThemeData.new()
 	imperial.id = "imperial_jade"
-	imperial.display_name = "Imperial Jade"
-	imperial.description = "Luminous jade tournament baize reserved for seasoned players."
-	imperial.primary_tint = Color(0.75, 1.0, 0.82, 1.0)
-	imperial.vignette_color = Color(0.01, 0.06, 0.04, 0.50)
-	imperial.accent_gold = Color(0.98, 0.86, 0.42, 1.0)
+	imperial.display_name = "Atelier Linen"
+	imperial.description = "Sunlit woven tournament linen reserved for circuit veterans."
+	imperial.primary_tint = Color(0.88, 0.90, 0.84, 1.0)
+	imperial.vignette_color = Color(0.08, 0.10, 0.08, 0.18)
+	imperial.accent_gold = Color(0.56, 0.12, 0.15, 1.0)
 	imperial.unlock_cost = 500
 	arenas.append(imperial)
 
@@ -110,10 +243,87 @@ static func get_arena(arena_id: String) -> ArenaThemeData:
 	return list[0]
 
 
+static func get_frames() -> Array[Dictionary]:
+	return [
+		{
+			"id": "classic_ink",
+			"display_name": "Espresso Ink Border",
+			"description": "Crisp 2px espresso ink frame around your player crest.",
+			"border_color": Color("#1A1612"),
+			"bg_color": Color("#FAF6EE"),
+			"unlock_cost": 0,
+		},
+		{
+			"id": "oxblood_seal",
+			"display_name": "Oxblood Wax Seal",
+			"description": "Deep crimson seal ring reserved for bold Niko Kadi callers.",
+			"border_color": Color("#8E1F27"),
+			"bg_color": Color("#F6E9E7"),
+			"unlock_cost": 120,
+		},
+		{
+			"id": "terracotta_crest",
+			"display_name": "Terracotta Circuit",
+			"description": "Burnt terracotta accent trim for competitive seasonal grinders.",
+			"border_color": Color("#C85A17"),
+			"bg_color": Color("#FAF0E4"),
+			"unlock_cost": 220,
+		},
+		{
+			"id": "slate_archivist",
+			"display_name": "Slate Archivist",
+			"description": "Cool slate steel rim matching classic folio card backs.",
+			"border_color": Color("#2D3A4B"),
+			"bg_color": Color("#EAECEF"),
+			"unlock_cost": 320,
+		},
+	]
+
+
+static func get_frame(frame_id: String) -> Dictionary:
+	for f in get_frames():
+		if str(f["id"]) == frame_id:
+			return f
+	return get_frames()[0]
+
+
+static func get_table_effects() -> Array[Dictionary]:
+	return [
+		{
+			"id": "parchment_glow",
+			"display_name": "Clean Tactile Snap",
+			"description": "Default crisp card landing shadow and hover lift.",
+			"tint": Color("#1A1612"),
+			"unlock_cost": 0,
+		},
+		{
+			"id": "crimson_burst",
+			"display_name": "Oxblood Kadi Pulse",
+			"description": "Heightened oxblood highlight ring on turn & Niko Kadi declare.",
+			"tint": Color("#8E1F27"),
+			"unlock_cost": 180,
+		},
+		{
+			"id": "terracotta_trail",
+			"display_name": "Terracotta Warmth",
+			"description": "Warm amber-terracotta glow behind active staged chain cards.",
+			"tint": Color("#C85A17"),
+			"unlock_cost": 280,
+		},
+	]
+
+
+static func get_table_effect(effect_id: String) -> Dictionary:
+	for e in get_table_effects():
+		if str(e["id"]) == effect_id:
+			return e
+	return get_table_effects()[0]
+
+
 static func get_pass_tiers() -> Array[Dictionary]:
 	return [
 		{"tier": 1, "title": "Starter Pouch", "reward_type": "coins", "amount": 50, "label": "+50 Coins"},
-		{"tier": 2, "title": "Emerald Reserve", "reward_type": "coins", "amount": 75, "label": "+75 Coins"},
+		{"tier": 2, "title": "Parlor Reserve", "reward_type": "coins", "amount": 75, "label": "+75 Coins"},
 		{"tier": 3, "title": "Dealer's Cut", "reward_type": "coins", "amount": 100, "label": "+100 Coins"},
 		{"tier": 4, "title": "Niko Kadi Bonus", "reward_type": "coins", "amount": 150, "label": "+150 Coins"},
 		{"tier": 5, "title": "Grand Lounge Jackpot", "reward_type": "coins", "amount": 250, "label": "+250 Coins"},

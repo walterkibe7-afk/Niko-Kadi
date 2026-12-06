@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-st-hearts-Q">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-st-hearts-Q)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#09090B" stroke="#33353D" stroke-width="1"/>
+    <g>
+    <path d="M 97 96 Q 125 68 153 96" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+         <circle cx="125" cy="70" r="4" fill="#E4E6EB"/>
+         <circle cx="107" cy="80" r="2.8" fill="#E4E6EB"/>
+         <circle cx="143" cy="80" r="2.8" fill="#E4E6EB"/>
+    <g transform="translate(125, 187) scale(1.24)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.08)"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g>
+  </g>
+    <g transform="translate(13.68, 12.50) scale(1.429)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#E4E6EB"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#E4E6EB"/></g><g transform="translate(25.00, 61.50) scale(0.295)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E4E6EB"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.68, 12.50) scale(1.429)"><path d="M 8.0 0.9 C 12.4 0.9 14.9 4.8 14.9 11.1 C 14.9 17.4 12.4 21.3 8.0 21.3 C 3.6 21.3 1.1 17.4 1.1 11.1 C 1.1 4.8 3.6 0.9 8.0 0.9 Z M 8.0 2.7 C 4.8 2.7 3.3 5.9 3.3 11.1 C 3.3 16.3 4.8 19.5 8.0 19.5 C 11.2 19.5 12.7 16.3 12.7 11.1 C 12.7 5.9 11.2 2.7 8.0 2.7 Z" fill="#E4E6EB"/><path d="M 8.7 16.2 L 10.8 16.2 L 15.2 22.0 H 12.7 Z" fill="#E4E6EB"/></g><g transform="translate(25.00, 61.50) scale(0.295)"><path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#E4E6EB"/></g>
+    </g>
+  </g>
+</svg>

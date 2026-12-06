@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-st-spades-8">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-st-spades-8)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#09090B" stroke="#33353D" stroke-width="1"/>
+    
+        <circle cx="125" cy="114" r="48" fill="none" stroke="#E4E6EB" stroke-width="1.3" stroke-opacity="0.52" stroke-linecap="round"/>
+        <circle cx="125" cy="236" r="48" fill="none" stroke="#E4E6EB" stroke-width="1.3" stroke-opacity="0.52" stroke-linecap="round"/>
+        <g transform="translate(125, 66) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(173, 114) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(125, 162) rotate(180) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(77, 114) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g>
+        <g transform="translate(125, 188) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(173, 236) rotate(180) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(125, 284) rotate(180) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g><g transform="translate(77, 236) rotate(180) scale(0.36)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g>
+      
+    <g transform="translate(17.48, 16.00) scale(1.1749999999999998)"><path d="M 8.0 0.9 C 11.4 0.9 13.6 2.9 13.6 5.9 C 13.6 8.1 12.3 9.7 10.4 10.5 C 12.8 11.4 14.2 13.2 14.2 15.8 C 14.2 19.2 11.6 21.3 8.0 21.3 C 4.4 21.3 1.8 19.2 1.8 15.8 C 1.8 13.2 3.2 11.4 5.6 10.5 C 3.7 9.7 2.4 8.1 2.4 5.9 C 2.4 2.9 4.6 0.9 8.0 0.9 Z M 8.0 2.7 C 5.7 2.7 4.5 4.0 4.5 6.0 C 4.5 8.1 5.8 9.5 8.0 9.5 C 10.2 9.5 11.5 8.1 11.5 6.0 C 11.5 4.0 10.3 2.7 8.0 2.7 Z M 8.0 11.3 C 5.4 11.3 3.9 12.9 3.9 15.5 C 3.9 18.0 5.4 19.5 8.0 19.5 C 10.6 19.5 12.1 18.0 12.1 15.5 C 12.1 12.9 10.6 11.3 8.0 11.3 Z" fill="#E4E6EB"/></g><g transform="translate(25, 52) scale(0.28500000000000003)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#E4E6EB"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.48, 16.00) scale(1.1749999999999998)"><path d="M 8.0 0.9 C 11.4 0.9 13.6 2.9 13.6 5.9 C 13.6 8.1 12.3 9.7 10.4 10.5 C 12.8 11.4 14.2 13.2 14.2 15.8 C 14.2 19.2 11.6 21.3 8.0 21.3 C 4.4 21.3 1.8 19.2 1.8 15.8 C 1.8 13.2 3.2 11.4 5.6 10.5 C 3.7 9.7 2.4 8.1 2.4 5.9 C 2.4 2.9 4.6 0.9 8.0 0.9 Z M 8.0 2.7 C 5.7 2.7 4.5 4.0 4.5 6.0 C 4.5 8.1 5.8 9.5 8.0 9.5 C 10.2 9.5 11.5 8.1 11.5 6.0 C 11.5 4.0 10.3 2.7 8.0 2.7 Z M 8.0 11.3 C 5.4 11.3 3.9 12.9 3.9 15.5 C 3.9 18.0 5.4 19.5 8.0 19.5 C 10.6 19.5 12.1 18.0 12.1 15.5 C 12.1 12.9 10.6 11.3 8.0 11.3 Z" fill="#E4E6EB"/></g><g transform="translate(25, 52) scale(0.28500000000000003)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#E4E6EB"/></g>
+    </g>
+  </g>
+</svg>

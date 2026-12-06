@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-cf-hearts-K">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <radialGradient id="nk-cf-grad-hearts-K" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#B3151B"/>
+      <stop offset="100%" stop-color="#73090D"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#nk-cf-hearts-K)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-cf-grad-hearts-K)" stroke="#540609" stroke-width="1"/>
+    <g>
+      <!-- Grand King baroque filigree crest with sovereign crown flourish -->
+      <path d="M 98 92 L 106 72 L 118 82 L 125 62 L 132 82 L 144 72 L 152 92 Z" fill="#EDE8DC"/>
+      <path d="M 103 88 H 147" stroke="#73090D" stroke-width="2.2"/>
+      <g transform="translate(125, 185) scale(1.32)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#EDE8DC"/>
+      <path d="M -25 -14 C -24 -27 -10 -31 -4 -18 C -2 -10 -12 -2 -19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 25 -14 C 24 -27 10 -31 4 -18 C 2 -10 12 -2 19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 0 -22 L 0 28 M -13 6 Q 0 18 13 6" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="0" cy="-2" r="3" fill="#73090D"/>
+    </g>
+    </g>
+    <g transform="translate(17.32, 16.00) scale(1.2)"><path d="M 1.6 1.0 H 5.3 V 9.5 L 11.4 1.0 H 15.5 L 8.9 10.3 L 15.7 21.0 H 11.4 L 6.3 12.6 L 5.3 14.0 V 21.0 H 1.6 Z" fill="#EDE8DC"/></g><g transform="translate(25, 55) scale(0.33)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#EDE8DC"/>
+      <path d="M -25 -14 C -24 -27 -10 -31 -4 -18 C -2 -10 -12 -2 -19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 25 -14 C 24 -27 10 -31 4 -18 C 2 -10 12 -2 19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 0 -22 L 0 28 M -13 6 Q 0 18 13 6" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="0" cy="-2" r="3" fill="#73090D"/>
+    </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.32, 16.00) scale(1.2)"><path d="M 1.6 1.0 H 5.3 V 9.5 L 11.4 1.0 H 15.5 L 8.9 10.3 L 15.7 21.0 H 11.4 L 6.3 12.6 L 5.3 14.0 V 21.0 H 1.6 Z" fill="#EDE8DC"/></g><g transform="translate(25, 55) scale(0.33)">
+      <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="#EDE8DC"/>
+      <path d="M -25 -14 C -24 -27 -10 -31 -4 -18 C -2 -10 -12 -2 -19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 25 -14 C 24 -27 10 -31 4 -18 C 2 -10 12 -2 19 -7" fill="none" stroke="#73090D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 0 -22 L 0 28 M -13 6 Q 0 18 13 6" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="10" cy="-12" r="2.5" fill="#73090D"/>
+      <circle cx="0" cy="-2" r="3" fill="#73090D"/>
+    </g>
+    </g>
+  </g>
+</svg>

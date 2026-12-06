@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oh-spades-K">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-oh-spades-K)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#FFFFFF" stroke="#D8D8D8" stroke-width="1"/>
+    <g>
+    <g>
+    <!-- Underlying suit silhouette base -->
+    <g transform="translate(125, 190) scale(1.375)">
+      <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#1B1D20"/>
+    </g>
+    <!-- Expressive brows & squinting outlaw eyes -->
+    <path d="M 99 171 Q 108 176 116 171 M 134 171 Q 142 176 151 171" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M 125 169 V 181" stroke="#FFFFFF" stroke-width="2.4"/>
+    <!-- Bold sweeping handlebar mustache in ivory outline -->
+    <path d="M 125 185 C 118 179 102 184 85 198 C 98 206 117 202 125 193 C 133 202 152 206 165 198 C 148 184 132 179 125 185 Z" fill="#1B1D20" stroke="#FFFFFF" stroke-width="2.2"/>
+    <circle cx="151" cy="186" r="2.6" fill="#B89038"/>
+    <circle cx="157" cy="191" r="2.2" fill="#B89038"/>
+  </g>
+    <g>
+    <path d="M 96 146 L 106 104 C 110 96 116 96 121 103 C 125 108 128 108 131 102 C 136 95 142 96 146 105 L 154 146 Z" fill="#1B1D20"/>
+    <!-- Curved upturned brim -->
+    <path d="M 73 142 C 74 114 91 114 96 134 C 102 152 148 152 154 134 C 159 114 176 114 177 142 C 176 164 150 170 125 170 C 100 170 74 164 73 142 Z" fill="#1B1D20"/>
+    <path d="M 78 142 C 79 121 89 121 93 136 C 95 146 86 156 78 142 Z" fill="#2F9CAE"/>
+    <path d="M 172 142 C 171 121 161 121 157 136 C 155 146 164 156 172 142 Z" fill="#2F9CAE"/>
+    <!-- Gold brim contour & band -->
+    <path d="M 92 146 Q 125 164 158 146" fill="none" stroke="#B89038" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Hat emblem per rank -->
+    <polygon points="113,128 117,114 125,121 133,114 137,128" fill="#B89038"/>
+           <g transform="translate(125, 146) scale(0.21000000000000002)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#FFFFFF"/></g>
+  </g>
+  </g>
+    <g transform="translate(16.00, 16.00) scale(1.25)"><path d="M 1.6 1.0 H 4.0 V 10.6 L 8.2 1.0 H 10.8 L 6.3 11.3 L 11.0 23.0 H 8.3 L 4.7 13.7 L 4.0 15.2 V 23.0 H 1.6 Z" fill="#1B1D20"/></g><g transform="translate(22, 52) scale(0.24)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#1B1D20"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(16.00, 16.00) scale(1.25)"><path d="M 1.6 1.0 H 4.0 V 10.6 L 8.2 1.0 H 10.8 L 6.3 11.3 L 11.0 23.0 H 8.3 L 4.7 13.7 L 4.0 15.2 V 23.0 H 1.6 Z" fill="#1B1D20"/></g><g transform="translate(22, 52) scale(0.24)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#1B1D20"/></g>
+    </g>
+  </g>
+</svg>

@@ -21,7 +21,7 @@ func _run() -> void:
 	print("=== CLOCK TESTS (headless, fake now_ms) ===")
 
 	# ---- Normal turn: player 0 starts, time elapses, stops ----
-	var clock := ChessClock.new()
+	var clock := 	ChessClock.new(2, START_MS)
 	var t0 := 1_000_000  # fake now_ms when turn starts
 	clock.start(0, t0)
 	_ok(clock.running_player == 0, "start sets running_player")
@@ -39,7 +39,7 @@ func _run() -> void:
 	_ok(clock.time_left(0, t2 + 1000) == rem, "time_left after stop equals remaining_ms")
 
 	# ---- Lag credit: player 1 starts, stops with lag credit ----
-	clock = ChessClock.new()
+	clock = 	ChessClock.new(2, START_MS)
 	clock.start(1, 2_000_000)
 	var t3 := 2_003_000  # 3 seconds elapsed
 	clock.stop(t3, 500)  # 500ms lag credit
@@ -47,7 +47,7 @@ func _run() -> void:
 	_ok(clock.remaining_ms[1] == START_MS - 2_500, "lag credit reduces spend: expected %d, got %d" % [START_MS - 2_500, clock.remaining_ms[1]])
 
 	# ---- Flagging: player 0 with 0 time left ----
-	clock = ChessClock.new()
+	clock = 	ChessClock.new(2, START_MS)
 	clock.start(0, 3_000_000)
 	var t4 := 3_000_000 + START_MS  # exactly START_MS later -> 0 left
 	var flagged := clock.flagged_player(t4)
@@ -55,7 +55,7 @@ func _run() -> void:
 	clock.stop(t4, 0)  # stop player 0 before next test
 
 	# ---- Flagging: player 1 with negative time left (fresh clock) ----
-	clock = ChessClock.new()
+	clock = 	ChessClock.new(2, START_MS)
 	clock.start(1, 4_000_000)
 	var t5 := 4_000_000 + START_MS + 1  # 1 ms over -> negative
 	flagged = clock.flagged_player(t5)
@@ -63,7 +63,7 @@ func _run() -> void:
 	clock.stop(t5, 0)  # stop player 1 before next test
 
 	# ---- Credit never makes a turn negative (fresh clock) ----
-	clock = ChessClock.new()
+	clock = 	ChessClock.new(2, START_MS)
 	clock.start(0, 5_000_000)
 	# Spend almost all time, then stop with huge lag credit
 	var t6 := 5_000_000 + START_MS - 1  # 1 ms left
@@ -74,7 +74,7 @@ func _run() -> void:
 	_ok(clock.remaining_ms[0] == START_MS, "spend clamped to 0 when credit exceeds elapsed: got %d" % clock.remaining_ms[0])
 
 	# ---- time_left for non-running player returns remaining_ms ----
-	clock = ChessClock.new()
+	clock = 	ChessClock.new(2, START_MS)
 	clock.start(1, 6_000_000)
 	var t7 := 6_001_000
 	left = clock.time_left(0, t7)  # player 0 is not running

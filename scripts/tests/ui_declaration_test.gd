@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
+
 # Headless checks for the declaration banner, the jump-route pause, and the
 # final-card reveal. Drives the real Table scene so UI timing is exercised.
 
@@ -27,7 +29,7 @@ func _cards_for_ui(count: int) -> Array[Card]:
 
 
 func _fresh_game() -> GameState:
-	var g := GameState.new()
+	var g := GameState.new(ClassicMode.new(), 2)
 	g.start_game()
 	g.discard_pile = [Card.new(9, Card.Suit.CLUBS)]
 	g.current_suit = Card.Suit.CLUBS
@@ -159,13 +161,8 @@ func _run() -> void:
 	_ok(table.niko_kadi_button.visible and table.is_niko_kadi_declared,
 		"toggle stays visible and armed after staging the first card")
 	table._on_card_clicked(ten_h)
-	_ok(table.niko_kadi_button.visible and table.is_niko_kadi_declared,
-		"toggle stays visible and armed after staging the full chain")
-	var staged: Array[Card] = table.staged_chain.duplicate()
-	table.staged_chain.clear()
-	table._commit_cards(staged)
 	_ok(table.game.declared[0] and table.game.hands[0].size() == 1,
-		"chain play declares Niko Kadi when armed")
+		"chain play auto-commits and declares Niko Kadi when armed")
 
 	# --- Empty hand: prompt and draw pile tappable ---
 	table.queue_free()
@@ -180,7 +177,7 @@ func _run() -> void:
 	table._update_turn_label()
 	_ok(table.turn_label.text == "You have no cards: tap the draw pile",
 		"empty hand shows the draw-pile prompt")
-	var draw_rect := Rect2(table.draw_pile_view.position - Table.CARD_SIZE / 2.0, Table.CARD_SIZE)
+	var draw_rect := Rect2(table.draw_pile_view.position - Table.PILE_CARD_SIZE / 2.0, Table.PILE_CARD_SIZE)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

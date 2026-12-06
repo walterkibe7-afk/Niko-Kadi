@@ -356,6 +356,7 @@ size_flags_vertical = 4
 rank_text = "K"
 suit_symbol = "♥"
 is_red_suit = true
+show_rank_overlays = false
 
 [node name="CenterCard" parent="SafeMargin/MainVBox/CenterStage/StageMargin/StageVBox/DeckShowcase" instance=ExtResource("3_card_preview")]
 custom_minimum_size = Vector2(138, 198)
@@ -371,6 +372,7 @@ size_flags_vertical = 4
 rank_text = "J"
 suit_symbol = "♦"
 is_red_suit = true
+show_rank_overlays = false
 
 [node name="DeckNameLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/StageMargin/StageVBox"]
 layout_mode = 2

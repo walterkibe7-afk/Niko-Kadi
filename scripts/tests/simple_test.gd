@@ -1,1 +1,6 @@
-extends SceneTree`nfunc _init() -> void:`n    print("SIMPLE_TEST_OK")`n    quit(0)
+extends SceneTree
+
+
+func _init() -> void:
+	print("SIMPLE_TEST_OK")
+	quit(0)

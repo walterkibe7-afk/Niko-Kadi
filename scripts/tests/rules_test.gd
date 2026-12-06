@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
+
 func _init() -> void:
 	var all_passed := true
 	# Original tests
@@ -56,7 +58,7 @@ func _init() -> void:
 	quit(0 if all_passed else 1)
 
 func test_penalty_stacking_and_pickup() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 0)]
 	game.current_suit = 0
@@ -91,7 +93,7 @@ func test_penalty_stacking_and_pickup() -> bool:
 	return true
 
 func test_ace_blocks_stack() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 0)]
 	game.current_suit = 0
@@ -122,7 +124,7 @@ func test_ace_blocks_stack() -> bool:
 	return true
 
 func test_jump_counter_and_accept() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(7, 0)]
 	game.current_suit = 0
@@ -161,7 +163,7 @@ func test_jump_counter_and_accept() -> bool:
 	return true
 
 func test_queen_answered_same_suit() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(7, 1)]
 	game.current_suit = 1
@@ -197,7 +199,7 @@ func test_queen_answered_same_suit() -> bool:
 	return true
 
 func test_queen_then_pickup() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(7, 1)]
 	game.current_suit = 1
@@ -221,7 +223,7 @@ func test_queen_then_pickup() -> bool:
 	return true
 
 func test_declaration_lock_and_win() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -264,7 +266,7 @@ func test_declaration_lock_and_win() -> bool:
 	return true
 
 func test_jump_plus_seven_not_winning() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -289,7 +291,7 @@ func test_special_last_card_never_winning() -> bool:
 	# A special card may be a last card: it empties the hand without a win and
 	# without a forced draw.
 	for rank in [2, 3, 8, 11, 12, 13]:
-		var game := GameState.new()
+		var game := GameState.new(ClassicMode.new(), 2)
 		game.start_game()
 		game.discard_pile = [Card.new(9, 0)]
 		game.current_suit = 0
@@ -314,7 +316,7 @@ func test_special_last_card_never_winning() -> bool:
 # --- New tests requested ---
 
 func test_ace_on_pending_two() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 0)]
 	game.current_suit = 0
@@ -352,7 +354,7 @@ func test_ace_on_pending_two() -> bool:
 	return true
 
 func test_ace_on_no_penalty() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 0)]
 	game.current_suit = 0
@@ -372,7 +374,7 @@ func test_ace_on_no_penalty() -> bool:
 	return true
 
 func test_lone_ace_on_pending_penalty() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 0)]
 	game.current_suit = 0
@@ -406,7 +408,7 @@ func test_lone_ace_on_pending_penalty() -> bool:
 	return true
 
 func test_jump_finish_with_declare() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 1)] # 9 of Diamonds
 	game.current_suit = 1
@@ -449,7 +451,7 @@ func test_jump_finish_with_declare() -> bool:
 	return true
 
 func test_jump_finish_without_declare() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 1)]
 	game.current_suit = 1
@@ -482,7 +484,7 @@ func test_jump_finish_without_declare() -> bool:
 	return true
 
 func test_bot_counters_jump() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 3)]
 	game.current_suit = 3
@@ -512,7 +514,7 @@ func test_bot_counters_jump() -> bool:
 	return true
 
 func test_lone_ace_last_card_no_win() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 3)]
 	game.current_suit = 3
@@ -550,7 +552,7 @@ func test_lone_ace_last_card_no_win() -> bool:
 # --- Chain / question-card tests ---
 
 func test_chain_answer_after_queen() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	if not game.has_method("play_cards"):
 		print("FAIL: test_chain_answer_after_queen (GameState.play_cards is not implemented)")
@@ -588,7 +590,7 @@ func test_chain_answer_after_queen() -> bool:
 
 
 func test_queen_answers_eight_and_plain() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -624,7 +626,7 @@ func test_queen_answers_eight_and_plain() -> bool:
 
 
 func test_chain_queen_question_suit() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	if not game.has_method("play_cards"):
 		print("FAIL: test_chain_queen_question_suit (GameState.play_cards is not implemented)")
@@ -662,7 +664,7 @@ func test_chain_queen_question_suit() -> bool:
 
 
 func test_wrong_suit_answer_rejected() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -691,7 +693,7 @@ func test_wrong_suit_answer_rejected() -> bool:
 
 
 func test_ace_of_other_suit_answers() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -720,7 +722,7 @@ func test_ace_of_other_suit_answers() -> bool:
 
 
 func test_two_answer_adds_penalty() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(9, 0)]
 	game.current_suit = 0
@@ -751,7 +753,7 @@ func test_two_answer_adds_penalty() -> bool:
 # --- Last-card finish rule ---
 
 func test_lone_three_on_penalty_no_win() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -779,7 +781,7 @@ func test_lone_three_on_penalty_no_win() -> bool:
 
 
 func test_lone_plain_declared_wins() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -805,7 +807,7 @@ func test_lone_plain_declared_wins() -> bool:
 
 
 func test_declare_now_unlocks_and_wins() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -835,7 +837,7 @@ func test_declare_now_unlocks_and_wins() -> bool:
 
 
 func test_plain_last_card_locked_without_opponent() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -862,7 +864,7 @@ func test_plain_last_card_locked_without_opponent() -> bool:
 
 
 func test_empty_hand_no_legal_move_pickup() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -883,7 +885,7 @@ func test_empty_hand_no_legal_move_pickup() -> bool:
 
 
 func test_lone_queen_pickup_ends_turn() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -911,7 +913,7 @@ func test_lone_queen_pickup_ends_turn() -> bool:
 
 
 func test_lone_jump_accept_then_pickup() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -942,7 +944,7 @@ func test_lone_jump_accept_then_pickup() -> bool:
 
 
 func test_special_empty_hand_not_game_over() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -972,7 +974,7 @@ func _hand_with(count: int) -> Array[Card]:
 
 
 func test_over_limit_by_one_loses() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -993,7 +995,7 @@ func test_over_limit_by_one_loses() -> bool:
 
 
 func test_playing_from_ten_does_not_lose() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -1009,7 +1011,7 @@ func test_playing_from_ten_does_not_lose() -> bool:
 		print("FAIL: test_playing_from_ten_does_not_lose (10 -> 9 must be safe)")
 		return false
 
-	var g2 := GameState.new()
+	var g2 := GameState.new(ClassicMode.new(), 2)
 	g2.start_game()
 	g2.discard_pile = [Card.new(5, 3)]
 	g2.current_suit = 3
@@ -1030,7 +1032,7 @@ func test_playing_from_ten_does_not_lose() -> bool:
 
 
 func test_penalty_takes_eight_to_eleven_loses() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -1052,7 +1054,7 @@ func test_penalty_takes_eight_to_eleven_loses() -> bool:
 
 
 func test_ace_block_avoids_over_limit() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -1080,7 +1082,7 @@ func test_ace_block_avoids_over_limit() -> bool:
 
 
 func test_pickup_exactly_to_ten_no_loss() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3
@@ -1101,7 +1103,7 @@ func test_pickup_exactly_to_ten_no_loss() -> bool:
 
 
 func test_opponent_over_limit_makes_me_winner() -> bool:
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.start_game()
 	game.discard_pile = [Card.new(5, 3)]
 	game.current_suit = 3

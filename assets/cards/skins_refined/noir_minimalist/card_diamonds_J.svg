@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-nm-diamonds-J">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-nm-diamonds-J)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#0B0B0C" stroke="#2A2B30" stroke-width="1"/>
+    <g>
+      <g>
+      <!-- Outer wrist & palm + curled thumb forming bottom-left facet -->
+      <path d="M 123 116 L 90 162 L 106 186 C 113 196 121 206 122 215 C 122 223 114 227 104 227 C 84 227 72 212 72 184 L 72 146 L 78 146 L 78 174 L 82 174 L 84 128 L 91 128 L 90 166 L 94 166 L 102 120 L 109 120 L 101 161 L 120 113 Z" fill="#F4F1E4"/>
+      <!-- Thumb loop cutout -->
+      <path d="M 94 214 C 94 205 104 202 114 211 C 110 218 99 220 94 214 Z" fill="#0B0B0C"/>
+      <!-- Fingernail details -->
+      <path d="M 116 116 L 121 114 L 122 120 L 117 121 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 103 122 L 108 122 L 107 127 L 102 127 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 85 130 L 90 130 L 90 135 L 85 135 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 73 147 L 77 147 L 77 152 L 73 152 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 114 215 L 121 215 L 121 222 L 114 222 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+    </g>
+      <g transform="translate(250, 0) scale(-1, 1)">
+        <g>
+      <!-- Outer wrist & palm + curled thumb forming bottom-left facet -->
+      <path d="M 123 116 L 90 162 L 106 186 C 113 196 121 206 122 215 C 122 223 114 227 104 227 C 84 227 72 212 72 184 L 72 146 L 78 146 L 78 174 L 82 174 L 84 128 L 91 128 L 90 166 L 94 166 L 102 120 L 109 120 L 101 161 L 120 113 Z" fill="#F4F1E4"/>
+      <!-- Thumb loop cutout -->
+      <path d="M 94 214 C 94 205 104 202 114 211 C 110 218 99 220 94 214 Z" fill="#0B0B0C"/>
+      <!-- Fingernail details -->
+      <path d="M 116 116 L 121 114 L 122 120 L 117 121 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 103 122 L 108 122 L 107 127 L 102 127 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 85 130 L 90 130 L 90 135 L 85 135 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 73 147 L 77 147 L 77 152 L 73 152 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+      <path d="M 114 215 L 121 215 L 121 222 L 114 222 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+    </g>
+      </g>
+      <path d="M 103 236 L 125 244 L 147 236" fill="none" stroke="#F4F1E4" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(19.64, 19.00) scale(1.1500000000000001)"><path d="M 6.2 1.0 H 14.5 V 2.5 H 11.6 V 14.8 C 11.6 19.0 9.3 21.3 5.8 21.3 C 3.4 21.3 1.7 20.1 1.2 17.8 L 3.2 17.1 C 3.6 18.7 4.5 19.4 5.9 19.4 C 8.2 19.4 9.5 17.9 9.5 14.7 V 2.5 H 6.2 Z" fill="#F4F1E4"/></g><g transform="translate(27, 55) scale(0.28500000000000003)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#F4F1E4"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(19.64, 19.00) scale(1.1500000000000001)"><path d="M 6.2 1.0 H 14.5 V 2.5 H 11.6 V 14.8 C 11.6 19.0 9.3 21.3 5.8 21.3 C 3.4 21.3 1.7 20.1 1.2 17.8 L 3.2 17.1 C 3.6 18.7 4.5 19.4 5.9 19.4 C 8.2 19.4 9.5 17.9 9.5 14.7 V 2.5 H 6.2 Z" fill="#F4F1E4"/></g><g transform="translate(27, 55) scale(0.28500000000000003)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#F4F1E4"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-nm-spades-A">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-nm-spades-A)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#0B0B0C" stroke="#2A2B30" stroke-width="1"/>
+    <g>
+      <g>
+      <path d="M 124 112 L 94 158 C 86 172 86 188 97 197 C 105 203 114 201 118 193 L 122 224 L 106 226 C 108 216 108 210 105 208 C 87 208 74 192 75 168 C 76 146 92 126 118 109 Z" fill="#F4F1E4"/>
+      <!-- Outer splayed finger silhouettes -->
+      <path d="M 88 134 L 77 122 L 82 119 L 94 130 Z M 80 148 L 69 138 L 73 134 L 84 143 Z" fill="#F4F1E4"/>
+      <path d="M 115 113 L 121 111 L 121 118 L 116 119 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+    </g>
+      <g transform="translate(250, 0) scale(-1, 1)">
+        <g>
+      <path d="M 124 112 L 94 158 C 86 172 86 188 97 197 C 105 203 114 201 118 193 L 122 224 L 106 226 C 108 216 108 210 105 208 C 87 208 74 192 75 168 C 76 146 92 126 118 109 Z" fill="#F4F1E4"/>
+      <!-- Outer splayed finger silhouettes -->
+      <path d="M 88 134 L 77 122 L 82 119 L 94 130 Z M 80 148 L 69 138 L 73 134 L 84 143 Z" fill="#F4F1E4"/>
+      <path d="M 115 113 L 121 111 L 121 118 L 116 119 Z" fill="none" stroke="#0B0B0C" stroke-width="1"/>
+    </g>
+      </g>
+      <circle cx="125" cy="175" r="56" fill="none" stroke="#F4F1E4" stroke-width="0.9" stroke-opacity="0.35"/>
+    </g>
+    <g transform="translate(19.64, 19.00) scale(1.1500000000000001)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#F4F1E4"/></g><g transform="translate(27, 55) scale(0.28500000000000003)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#F4F1E4"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(19.64, 19.00) scale(1.1500000000000001)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#F4F1E4"/></g><g transform="translate(27, 55) scale(0.28500000000000003)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#F4F1E4"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-cf-diamonds-Q">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <radialGradient id="nk-cf-grad-diamonds-Q" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#B3151B"/>
+      <stop offset="100%" stop-color="#73090D"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#nk-cf-diamonds-Q)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-cf-grad-diamonds-Q)" stroke="#540609" stroke-width="1"/>
+    <g>
+      <!-- Queen floral diadem halo + filigree crest -->
+      <circle cx="107" cy="84" r="3.2" fill="#EDE8DC"/>
+      <circle cx="125" cy="76" r="4.2" fill="#EDE8DC"/>
+      <circle cx="143" cy="84" r="3.2" fill="#EDE8DC"/>
+      <path d="M 94 94 Q 125 80 156 94" fill="none" stroke="#EDE8DC" stroke-width="2"/>
+      <g transform="translate(125, 183) scale(1.24)">
+      <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#EDE8DC"/>
+      <path d="M 0 -33 L 22 0 L 0 33 L -22 0 Z" fill="none" stroke="#73090D" stroke-width="2.6"/>
+      <path d="M 0 -19 L 12 0 L 0 19 L -12 0 Z" fill="none" stroke="#73090D" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#73090D"/>
+      <circle cx="0" cy="-25" r="2.2" fill="#73090D"/>
+      <circle cx="0" cy="25" r="2.2" fill="#73090D"/>
+    </g>
+      <path d="M 88 258 Q 125 272 162 258" fill="none" stroke="#EDE8DC" stroke-width="1.5" stroke-opacity="0.7"/>
+    </g>
+    <g transform="translate(13.52, 12.50) scale(1.459)"><path d="M 8.0 0.8 C 12.6 0.8 15.4 4.8 15.4 11.1 C 15.4 17.4 12.6 21.4 8.0 21.4 C 3.4 21.4 0.6 17.4 0.6 11.1 C 0.6 4.8 3.4 0.8 8.0 0.8 Z M 8.0 4.0 C 5.6 4.0 4.3 6.8 4.3 11.1 C 4.3 15.4 5.6 18.2 8.0 18.2 C 10.4 18.2 11.7 15.4 11.7 11.1 C 11.7 6.8 10.4 4.0 8.0 4.0 Z" fill="#EDE8DC"/><path d="M 9.2 15.8 L 12.3 15.8 L 15.6 21.8 H 12.1 Z" fill="#EDE8DC"/></g><g transform="translate(25.00, 64.50) scale(0.3)">
+      <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#EDE8DC"/>
+      <path d="M 0 -33 L 22 0 L 0 33 L -22 0 Z" fill="none" stroke="#73090D" stroke-width="2.6"/>
+      <path d="M 0 -19 L 12 0 L 0 19 L -12 0 Z" fill="none" stroke="#73090D" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#73090D"/>
+      <circle cx="0" cy="-25" r="2.2" fill="#73090D"/>
+      <circle cx="0" cy="25" r="2.2" fill="#73090D"/>
+    </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.52, 12.50) scale(1.459)"><path d="M 8.0 0.8 C 12.6 0.8 15.4 4.8 15.4 11.1 C 15.4 17.4 12.6 21.4 8.0 21.4 C 3.4 21.4 0.6 17.4 0.6 11.1 C 0.6 4.8 3.4 0.8 8.0 0.8 Z M 8.0 4.0 C 5.6 4.0 4.3 6.8 4.3 11.1 C 4.3 15.4 5.6 18.2 8.0 18.2 C 10.4 18.2 11.7 15.4 11.7 11.1 C 11.7 6.8 10.4 4.0 8.0 4.0 Z" fill="#EDE8DC"/><path d="M 9.2 15.8 L 12.3 15.8 L 15.6 21.8 H 12.1 Z" fill="#EDE8DC"/></g><g transform="translate(25.00, 64.50) scale(0.3)">
+      <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#EDE8DC"/>
+      <path d="M 0 -33 L 22 0 L 0 33 L -22 0 Z" fill="none" stroke="#73090D" stroke-width="2.6"/>
+      <path d="M 0 -19 L 12 0 L 0 19 L -12 0 Z" fill="none" stroke="#73090D" stroke-width="2.2"/>
+      <circle cx="0" cy="0" r="3.4" fill="#73090D"/>
+      <circle cx="0" cy="-25" r="2.2" fill="#73090D"/>
+      <circle cx="0" cy="25" r="2.2" fill="#73090D"/>
+    </g>
+    </g>
+  </g>
+</svg>

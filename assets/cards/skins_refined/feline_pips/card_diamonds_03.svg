@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-fp-diamonds-3">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-fp-diamonds-3)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#FFFFFF" stroke="#6BC5C2" stroke-width="2.4"/>
+    
+        <path d="M 86 218 C 94 176 142 152 162 184 C 172 200 166 226 146 228 L 86 228 Z" fill="#DCE4E8" fill-opacity="0.7" stroke="#23262B" stroke-width="2.3"/>
+        <path d="M 160 184 C 180 164 184 128 164 114" fill="none" stroke="#23262B" stroke-width="4.2" stroke-linecap="round"/>
+        <g transform="translate(96, 152) scale(1.0625)">
+    <path d="M -32 -6 L -36 -36 L -12 -22 C -4 -25 4 -25 12 -22 L 36 -36 L 32 -6 C 37 10 24 27 0 27 C -24 27 -37 10 -32 -6 Z" fill="#FFFFFF" stroke="#23262B" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M -22 -4 Q -14 -12 -6 -4 M 6 -4 Q 14 -12 22 -4" fill="none" stroke="#23262B" stroke-width="2.1" stroke-linecap="round"/>
+    <polygon points="-3,3 3,3 0,7" fill="#23262B"/>
+    <path d="M -9 10 Q -4 15 0 8 Q 4 15 9 10" fill="none" stroke="#23262B" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M -42 3 L -22 6 M -43 11 L -23 11 M 42 3 L 22 6 M 43 11 L 23 11" stroke="#23262B" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+        <g>
+    <ellipse cx="78" cy="232" rx="18" ry="19" fill="#FFFFFF" stroke="#23262B" stroke-width="2.1"/>
+    <g transform="translate(78, 232) scale(0.34500000000000003)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#B91C22"/></g>
+  </g>
+        <g>
+    <ellipse cx="126" cy="234" rx="18" ry="19" fill="#FFFFFF" stroke="#23262B" stroke-width="2.1"/>
+    <g transform="translate(126, 234) scale(0.34500000000000003)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#B91C22"/></g>
+  </g>
+        <g transform="translate(162, 102) scale(0.42000000000000004)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#B91C22"/></g>
+      
+    <g transform="translate(16.96, 17.00) scale(1.1)"><path d="M 2.0 5.4 C 2.7 2.3 5.1 0.8 8.2 0.8 C 11.9 0.8 14.2 2.9 14.2 6.0 C 14.2 8.2 12.9 9.7 10.9 10.5 C 13.3 11.3 14.7 13.1 14.7 15.7 C 14.7 19.2 11.9 21.4 8.0 21.4 C 4.5 21.4 2.0 19.5 1.4 16.3 L 4.9 15.6 C 5.3 17.3 6.4 18.2 8.0 18.2 C 9.8 18.2 11.0 17.1 11.0 15.2 C 11.0 13.2 9.6 12.1 7.0 12.1 H 5.6 V 9.2 H 6.9 C 9.3 9.2 10.6 8.2 10.6 6.3 C 10.6 4.7 9.5 3.8 8.0 3.8 C 6.5 3.8 5.6 4.6 5.2 6.2 Z" fill="#B91C22"/></g><g transform="translate(24, 50) scale(0.24)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#B91C22"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(16.96, 17.00) scale(1.1)"><path d="M 2.0 5.4 C 2.7 2.3 5.1 0.8 8.2 0.8 C 11.9 0.8 14.2 2.9 14.2 6.0 C 14.2 8.2 12.9 9.7 10.9 10.5 C 13.3 11.3 14.7 13.1 14.7 15.7 C 14.7 19.2 11.9 21.4 8.0 21.4 C 4.5 21.4 2.0 19.5 1.4 16.3 L 4.9 15.6 C 5.3 17.3 6.4 18.2 8.0 18.2 C 9.8 18.2 11.0 17.1 11.0 15.2 C 11.0 13.2 9.6 12.1 7.0 12.1 H 5.6 V 9.2 H 6.9 C 9.3 9.2 10.6 8.2 10.6 6.3 C 10.6 4.7 9.5 3.8 8.0 3.8 C 6.5 3.8 5.6 4.6 5.2 6.2 Z" fill="#B91C22"/></g><g transform="translate(24, 50) scale(0.24)"><path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="#B91C22"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-fs-spades-A">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-fs-spades-A)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#EAE6DD" stroke="#C9C3B4" stroke-width="1"/>
+    <g>
+      <g transform="translate(125, 146) scale(1.12)">
+        <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#181818"/>
+      </g>
+      <path d="M 55 182 C 42 174 44 158 58 160 M 55 182 C 62 198 78 206 94 206" fill="none" stroke="#181818" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 195 182 C 208 174 206 158 192 160 M 195 182 C 188 198 172 206 156 206" fill="none" stroke="#181818" stroke-width="3.2" stroke-linecap="round"/>
+      <g>
+    <g>
+    <!-- Barrel, frame, cylinder & grip -->
+    <polygon points="104,137 16,74 12,80 28,92 31,90 77,123 73,130 96,146" fill="#181818"/>
+    <rect x="77" y="121" width="20" height="14" rx="2" transform="rotate(35 87 128)" fill="#EAE6DD" stroke="#181818" stroke-width="2"/>
+    <circle cx="96" cy="144" r="9" fill="none" stroke="#181818" stroke-width="2"/>
+    <path d="M 98 139 L 116 154 C 118 164 114 176 106 184 L 91 174 C 97 166 100 154 98 139 Z" fill="#EAE6DD" stroke="#181818" stroke-width="2.2"/>
+  </g>
+    <g transform="translate(250, 0) scale(-1, 1)">
+      <g>
+    <!-- Barrel, frame, cylinder & grip -->
+    <polygon points="104,137 16,74 12,80 28,92 31,90 77,123 73,130 96,146" fill="#181818"/>
+    <rect x="77" y="121" width="20" height="14" rx="2" transform="rotate(35 87 128)" fill="#EAE6DD" stroke="#181818" stroke-width="2"/>
+    <circle cx="96" cy="144" r="9" fill="none" stroke="#181818" stroke-width="2"/>
+    <path d="M 98 139 L 116 154 C 118 164 114 176 106 184 L 91 174 C 97 166 100 154 98 139 Z" fill="#EAE6DD" stroke="#181818" stroke-width="2.2"/>
+  </g>
+    </g>
+  </g>
+      <g>
+    <polygon points="125.00,222.00 132.84,236.42 149.25,236.00 140.68,250.00 149.25,264.00 132.84,263.58 125.00,278.00 117.16,263.58 100.75,264.00 109.32,250.00 100.75,236.00 117.16,236.42" fill="#181818"/>
+    <circle cx="125.00" cy="222.00" r="2.6" fill="#181818"/><circle cx="149.25" cy="236.00" r="2.6" fill="#181818"/><circle cx="149.25" cy="264.00" r="2.6" fill="#181818"/><circle cx="125.00" cy="278.00" r="2.6" fill="#181818"/><circle cx="100.75" cy="264.00" r="2.6" fill="#181818"/><circle cx="100.75" cy="236.00" r="2.6" fill="#181818"/>
+    <circle cx="125" cy="250" r="10.1" fill="none" stroke="#EAE6DD" stroke-width="1.3"/>
+  </g>
+      <g transform="translate(125, 250) scale(0.12)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#EAE6DD"/></g>
+    </g>
+    <g transform="translate(12.52, 11.50) scale(1.459)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#181818"/></g><g transform="translate(24.00, 61.50) scale(0.3)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#181818"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(12.52, 11.50) scale(1.459)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#181818"/></g><g transform="translate(24.00, 61.50) scale(0.3)"><path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#181818"/></g>
+    </g>
+  </g>
+</svg>

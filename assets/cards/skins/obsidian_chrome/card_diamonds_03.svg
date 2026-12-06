@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oc-diamonds-3">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <linearGradient id="nk-oc-bg-diamonds-3" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="50%" stop-color="#1A1C22"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="nk-oc-metal-diamonds-3" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#8A92A0"/>
+      <stop offset="68%" stop-color="#1E2129"/>
+      <stop offset="100%" stop-color="#BFC6D2"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#nk-oc-diamonds-3)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-oc-bg-diamonds-3)" stroke="#515663" stroke-width="1"/>
+    
+        <polygon points="125.0,93.0 196.0,134.0 196.0,216.0 125.0,257.0 54.0,216.0 54.0,134.0" fill="none" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.58"/>
+        <line x1="125" y1="175" x2="125" y2="96" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <line x1="125" y1="175" x2="78" y2="224" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <line x1="125" y1="175" x2="172" y2="224" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <g transform="translate(125, 96) scale(0.31)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-3)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+        <g transform="translate(78, 224) scale(0.31)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-3)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+        <g transform="translate(172, 224) scale(0.31)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-3)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+      
+    <g transform="translate(13.84, 13.50) scale(1.398)"><path d="M 2.5 4.9 C 3.1 2.3 5.3 0.9 8.1 0.9 C 11.3 0.9 13.5 2.7 13.5 5.6 C 13.5 7.9 12.1 9.6 10.1 10.3 C 12.6 11.0 14.1 12.9 14.1 15.6 C 14.1 19.1 11.5 21.3 7.8 21.3 C 4.6 21.3 2.3 19.7 1.8 16.9 L 3.7 16.3 C 4.2 18.2 5.7 19.4 7.8 19.4 C 10.4 19.4 12.0 17.9 12.0 15.6 C 12.0 13.0 10.2 11.5 7.1 11.5 H 5.8 V 9.7 H 7.0 C 9.8 9.7 11.4 8.3 11.4 5.9 C 11.4 4.0 10.0 2.7 8.0 2.7 C 6.0 2.7 4.7 3.7 4.4 5.4 Z" fill="#E5E8EE"/></g><g transform="translate(25.00, 63.50) scale(0.3)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-3)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.84, 13.50) scale(1.398)"><path d="M 2.5 4.9 C 3.1 2.3 5.3 0.9 8.1 0.9 C 11.3 0.9 13.5 2.7 13.5 5.6 C 13.5 7.9 12.1 9.6 10.1 10.3 C 12.6 11.0 14.1 12.9 14.1 15.6 C 14.1 19.1 11.5 21.3 7.8 21.3 C 4.6 21.3 2.3 19.7 1.8 16.9 L 3.7 16.3 C 4.2 18.2 5.7 19.4 7.8 19.4 C 10.4 19.4 12.0 17.9 12.0 15.6 C 12.0 13.0 10.2 11.5 7.1 11.5 H 5.8 V 9.7 H 7.0 C 9.8 9.7 11.4 8.3 11.4 5.9 C 11.4 4.0 10.0 2.7 8.0 2.7 C 6.0 2.7 4.7 3.7 4.4 5.4 Z" fill="#E5E8EE"/></g><g transform="translate(25.00, 63.50) scale(0.3)">
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="url(#nk-oc-metal-diamonds-3)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 -46 Q 15 -19 36 0 Q 15 19 0 46 Q -15 19 -36 0 Q -15 -19 0 -46 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+    </g>
+  </g>
+</svg>

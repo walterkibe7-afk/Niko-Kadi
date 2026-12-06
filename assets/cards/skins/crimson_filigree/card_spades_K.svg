@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-cf-spades-K">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <radialGradient id="nk-cf-grad-spades-K" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#B3151B"/>
+      <stop offset="100%" stop-color="#73090D"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#nk-cf-spades-K)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-cf-grad-spades-K)" stroke="#540609" stroke-width="1"/>
+    <g>
+      <!-- Grand King baroque filigree crest with sovereign crown flourish -->
+      <path d="M 98 92 L 106 72 L 118 82 L 125 62 L 132 82 L 144 72 L 152 92 Z" fill="#EDE8DC"/>
+      <path d="M 103 88 H 147" stroke="#73090D" stroke-width="2.2"/>
+      <g transform="translate(125, 185) scale(1.32)">
+      <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#EDE8DC"/>
+      <!-- Flame spire extension at apex -->
+      <path d="M 0 -58 C 7 -44 10 -34 0 -22 C -10 -34 -7 -44 0 -58 Z" fill="#EDE8DC" stroke="#73090D" stroke-width="2.4"/>
+      <path d="M -9 -38 C -15 -45 -13 -54 -7 -58 M 9 -38 C 15 -45 13 -54 7 -58" fill="none" stroke="#EDE8DC" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Carved inner baroque scrollwork -->
+      <path d="M -27 12 C -26 -4 -10 -12 -6 2 C -3 11 -13 18 -20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 27 12 C 26 -4 10 -12 6 2 C 3 11 13 18 20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 0 -18 L 0 20 M -14 2 C -6 -2 6 -2 14 2" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="-18" cy="1" r="2.1" fill="#73090D"/>
+      <circle cx="18" cy="1" r="2.1" fill="#73090D"/>
+      <path d="M 0 25 L 11 40 L -11 40 Z" fill="none" stroke="#73090D" stroke-width="2.4"/>
+    </g>
+    </g>
+    <g transform="translate(13.52, 12.50) scale(1.459)"><path d="M 1.6 1.0 H 5.3 V 9.5 L 11.4 1.0 H 15.5 L 8.9 10.3 L 15.7 21.0 H 11.4 L 6.3 12.6 L 5.3 14.0 V 21.0 H 1.6 Z" fill="#EDE8DC"/></g><g transform="translate(25.00, 64.50) scale(0.3)">
+      <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#EDE8DC"/>
+      <!-- Flame spire extension at apex -->
+      <path d="M 0 -58 C 7 -44 10 -34 0 -22 C -10 -34 -7 -44 0 -58 Z" fill="#EDE8DC" stroke="#73090D" stroke-width="2.4"/>
+      <path d="M -9 -38 C -15 -45 -13 -54 -7 -58 M 9 -38 C 15 -45 13 -54 7 -58" fill="none" stroke="#EDE8DC" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Carved inner baroque scrollwork -->
+      <path d="M -27 12 C -26 -4 -10 -12 -6 2 C -3 11 -13 18 -20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 27 12 C 26 -4 10 -12 6 2 C 3 11 13 18 20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 0 -18 L 0 20 M -14 2 C -6 -2 6 -2 14 2" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="-18" cy="1" r="2.1" fill="#73090D"/>
+      <circle cx="18" cy="1" r="2.1" fill="#73090D"/>
+      <path d="M 0 25 L 11 40 L -11 40 Z" fill="none" stroke="#73090D" stroke-width="2.4"/>
+    </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.52, 12.50) scale(1.459)"><path d="M 1.6 1.0 H 5.3 V 9.5 L 11.4 1.0 H 15.5 L 8.9 10.3 L 15.7 21.0 H 11.4 L 6.3 12.6 L 5.3 14.0 V 21.0 H 1.6 Z" fill="#EDE8DC"/></g><g transform="translate(25.00, 64.50) scale(0.3)">
+      <path d="M 0 -45 C 6 -34 39 -12 39 10 C 39 24 27 32 16 32 C 9 32 5 28 3 23 C 4 32 9 39 17 44 L -17 44 C -9 39 -4 32 -3 23 C -5 28 -9 32 -16 32 C -27 32 -39 24 -39 10 C -39 -12 -6 -34 0 -45 Z" fill="#EDE8DC"/>
+      <!-- Flame spire extension at apex -->
+      <path d="M 0 -58 C 7 -44 10 -34 0 -22 C -10 -34 -7 -44 0 -58 Z" fill="#EDE8DC" stroke="#73090D" stroke-width="2.4"/>
+      <path d="M -9 -38 C -15 -45 -13 -54 -7 -58 M 9 -38 C 15 -45 13 -54 7 -58" fill="none" stroke="#EDE8DC" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Carved inner baroque scrollwork -->
+      <path d="M -27 12 C -26 -4 -10 -12 -6 2 C -3 11 -13 18 -20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 27 12 C 26 -4 10 -12 6 2 C 3 11 13 18 20 12" fill="none" stroke="#73090D" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 0 -18 L 0 20 M -14 2 C -6 -2 6 -2 14 2" fill="none" stroke="#73090D" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="-11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="11" cy="7" r="2.6" fill="#73090D"/>
+      <circle cx="-18" cy="1" r="2.1" fill="#73090D"/>
+      <circle cx="18" cy="1" r="2.1" fill="#73090D"/>
+      <path d="M 0 25 L 11 40 L -11 40 Z" fill="none" stroke="#73090D" stroke-width="2.4"/>
+    </g>
+    </g>
+  </g>
+</svg>

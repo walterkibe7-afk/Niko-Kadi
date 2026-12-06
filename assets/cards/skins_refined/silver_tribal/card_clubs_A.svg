@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-st-clubs-A">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-st-clubs-A)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#09090B" stroke="#33353D" stroke-width="1"/>
+    <g transform="translate(125, 175) scale(1.38)">
+    <!-- Outer crisp silver rim + inner black gap -->
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="none" stroke="#E4E6EB" stroke-width="3.6" transform="scale(1.35)"/>
+    <path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="none" stroke="#E4E6EB" stroke-width="2.2"/>
+    <!-- Flowing organic flame/tribal filigree tendrils inside -->
+    <path d="M 0 -30 C 12 -18 14 -6 2 4 C -10 14 -20 4 -14 -10 C -10 -18 -2 -22 0 -30 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M -22 6 C -22 -4 -11 -10 -4 -2 C -11 2 -13 11 -6 17 C -16 18 -22 14 -22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 22 6 C 22 -4 11 -10 4 -2 C 11 2 13 11 6 17 C 16 18 22 14 22 6 Z" fill="#E4E6EB" fill-opacity="0.9"/>
+    <path d="M 0 12 L 8 36 L 0 30 L -8 36 Z" fill="#E4E6EB"/>
+  </g>
+    <g transform="translate(17.48, 16.00) scale(1.1749999999999998)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#E4E6EB"/></g><g transform="translate(25, 52) scale(0.28500000000000003)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#E4E6EB"/></g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(17.48, 16.00) scale(1.1749999999999998)"><path d="M 6.9 1.0 H 9.1 L 14.3 19.6 H 15.7 V 21.0 H 10.7 V 19.6 H 12.1 L 10.8 15.0 H 5.2 L 3.9 19.6 H 5.3 V 21.0 H 0.3 V 19.6 H 1.7 Z M 5.7 13.2 H 10.3 L 8.0 5.0 Z" fill="#E4E6EB"/></g><g transform="translate(25, 52) scale(0.28500000000000003)"><path d="M 0 -43 C 11 -43 19 -34 19 -23 C 19 -17 16 -12 12 -9 C 15 -10 18 -11 21 -11 C 32 -11 40 -2 40 9 C 40 20 31 28 20 28 C 13 28 7 24 4 19 C 5 29 9 38 17 44 L -17 44 C -9 38 -5 29 -4 19 C -7 24 -13 28 -20 28 C -31 28 -40 20 -40 9 C -40 -2 -32 -11 -21 -11 C -18 -11 -15 -10 -12 -9 C -16 -12 -19 -17 -19 -23 C -19 -34 -11 -43 0 -43 Z" fill="#E4E6EB"/></g>
+    </g>
+  </g>
+</svg>

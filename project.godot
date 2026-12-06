@@ -13,10 +13,13 @@ config_version=5
 config/name="Kadi"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.7")
+run/main_scene.dedicated_server="res://scenes/server/server_main.tscn"
 
 [autoload]
 
 Progression="*res://scripts/progression/player_progress.gd"
+Audio="*res://scripts/audio/audio_manager.gd"
+Net="*res://scripts/net/Net.gd"
 
 [display]
 
@@ -33,3 +36,4 @@ window/handheld/orientation=1
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

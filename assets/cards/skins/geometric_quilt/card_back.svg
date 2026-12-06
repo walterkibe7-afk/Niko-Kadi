@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-gq-back-clip">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <defs>
+    <pattern id="nk-gq-back-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#161616"/>
+      <rect width="4" height="8" fill="#F3EFE6"/>
+    </pattern>
+    <pattern id="nk-gq-back-chev" width="12" height="10" patternUnits="userSpaceOnUse">
+      <rect width="12" height="10" fill="#161616"/>
+      <path d="M 0 6 L 6 1 L 12 6" fill="none" stroke="#F3EFE6" stroke-width="2.4"/>
+    </pattern>
+    <pattern id="nk-gq-back-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#161616"/>
+      <circle cx="5" cy="5" r="2.2" fill="#F3EFE6"/>
+    </pattern>
+    <pattern id="nk-gq-back-rings" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#F3EFE6"/>
+      <circle cx="12" cy="12" r="10" fill="none" stroke="#161616" stroke-width="3"/>
+      <circle cx="12" cy="12" r="4" fill="#161616"/>
+    </pattern>
+    <pattern id="nk-gq-back-bars" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#161616"/>
+      <rect y="0" width="8" height="4" fill="#F3EFE6"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#nk-gq-back-clip)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#F3EFE6" stroke="#D6D0C2" stroke-width="1"/>
+    <rect x="16" y="16" width="218" height="318" rx="8" fill="none" stroke="#161616" stroke-width="2"/>
+    <rect x="24" y="24" width="101" height="151" fill="url(#nk-gq-back-diag)"/>
+    <rect x="125" y="24" width="101" height="151" fill="url(#nk-gq-back-chev)"/>
+    <rect x="24" y="175" width="101" height="151" fill="url(#nk-gq-back-dots)"/>
+    <rect x="125" y="175" width="101" height="151" fill="url(#nk-gq-back-rings)"/>
+    <polygon points="125,112 178,175 125,238 72,175" fill="#F3EFE6" stroke="#161616" stroke-width="2.6"/>
+    <polygon points="125,134 158,175 125,216 92,175" fill="#161616"/>
+    <circle cx="125" cy="175" r="11" fill="#F3EFE6"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-fp-back-clip">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nk-fp-back-clip)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="#FFFFFF" stroke="#6BC5C2" stroke-width="2.4"/>
+    <rect x="14" y="14" width="222" height="322" rx="10" fill="#6BC5C2"/>
+    <rect x="22" y="22" width="206" height="306" rx="6" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="125" cy="175" r="54" fill="#FFFFFF" stroke="#23262B" stroke-width="2.2"/>
+    <!-- Minimalist cat face silhouette in center -->
+    <path d="M 98 184 L 94 148 L 116 164 C 122 162 128 162 134 164 L 156 148 L 152 184 C 154 200 142 212 125 212 C 108 212 96 200 98 184 Z" fill="#23262B"/>
+    <circle cx="114" cy="182" r="3" fill="#FFFFFF"/>
+    <circle cx="136" cy="182" r="3" fill="#FFFFFF"/>
+    <polygon points="122,188 128,188 125,192" fill="#6BC5C2"/>
+  </g>
+</svg>

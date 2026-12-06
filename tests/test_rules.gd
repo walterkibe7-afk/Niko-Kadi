@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
+
 # Test helper - creates GameState using the same pattern as bot_sim.gd
 func make_game(hands: Array, discard: Array = [], draw: Array = [], 
 		current_player: int = 0, current_suit: int = 0,
@@ -25,7 +27,7 @@ func make_game(hands: Array, discard: Array = [], draw: Array = [],
 	if pickup_memory.size() == 0:
 		pickup_memory = [[0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
 	
-	var game := GameState.new()
+	var game := GameState.new(ClassicMode.new(), 2)
 	game.print_log = print_log
 	
 	# Create properly typed Array[Array] for hands (bypass default value issue in headless)
@@ -516,7 +518,562 @@ func _init() -> void:
 	run_test("Two Aces: answer with exact card", test_answer_call_with_exact_card)
 	run_test("Two Aces: answer with single Ace", test_answer_call_with_ace)
 	run_test("Two Aces: two Aces cancel call", test_answer_call_with_two_aces_cancels_call_and_chooses_suit)
-	
+
+	# Phase 1: N-player core
+	run_test("3p: next_player follows direction", test_3p_next_player_follows_direction)
+	run_test("3p: eliminate continues game", test_eliminate_3p_continues_game)
+	run_test("2p: eliminate sets winner", test_eliminate_2p_sets_winner)
+	run_test("3p: accept_jump skips to next", test_3p_accept_jump_skips_to_next)
+	run_test("3p: accept_jump after counter", test_3p_accept_jump_after_counter)
+	run_test("2p: J still skips", test_2p_j_still_skips)
+	run_test("2p: resolve_timeout", test_resolve_timeout_2p)
+
+	# Phase 2: Multiplayer rules
+	run_test("3p: K reverses direction", test_3p_k_reverses_direction)
+	run_test("2p: K still jump", test_2p_k_still_jump)
+	run_test("4p: K still reverses after elimination", test_4p_eliminate_two_k_still_reverses)
+	run_test("3p: Niko Kadi voided when opponent empty", test_3p_niko_kadi_voided_when_opponent_empty)
+	run_test("3p: Niko Kadi wins when opponent has card", test_3p_niko_kadi_wins_when_opponent_has_card)
+	run_test("Both players declared", test_declared_both_players)
+	run_test("TOP_CARD_ONLY penalty", test_penalty_top_card_only)
+	run_test("ADDITIVE penalty", test_penalty_additive)
+	run_test("Ace block clears penalty", test_ace_block_clears_penalty)
+	run_test("3p: timeout", test_timeout_3p)
+	run_test("3p: over-limit elimination", test_over_limit_elimination_3p)
+	run_test("Call: round1 no one has card", test_call_round1_no_one_has_card)
+	run_test("Call: round2 caller fails", test_call_round2_caller_fails)
+	run_test("Call: caller holds card", test_call_caller_holds_card)
+	run_test("Call: caller plays card after round1", test_call_caller_plays_card_after_round1)
+	run_test("Call: opponent holds card", test_call_opponent_holds_card)
+	run_test("Call: opponent draws card round2", test_call_opponent_draws_called_card_round2)
+	run_test("Call: caller cannot play Ace", test_call_caller_cannot_play_ace)
+	run_test("Call: single Ace ends call", test_call_single_ace_ends_call)
+	run_test("Call: 4-card penalty eliminates caller", test_call_4card_penalty_eliminates_caller)
+	run_test("Call: default NEXT_PLAYER scope", test_call_default_scope_next_player)
+
+# ============================================================
+# Phase 1: N-player core tests
+# ============================================================
+
+func test_3p_next_player_follows_direction() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	assert(g.next_player(0) == 1, "3p: next_player(0) should be 1")
+	assert(g.next_player(1) == 2, "3p: next_player(1) should be 2")
+	assert(g.next_player(2) == 0, "3p: next_player(2) should be 0")
+	g.active[1] = false
+	assert(g.next_player(0) == 2, "3p: next_player(0) should skip inactive player 1")
+	g.direction = -1
+	assert(g.next_player(0) == 2, "3p: next_player(0) with direction -1 should be 2")
+	assert(g.next_player(2) == 0, "3p: next_player(2) with direction -1 should be 0")
+
+
+func test_eliminate_3p_continues_game() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(6, 0)]
+	g.hands[2] = [c(7, 0)]
+	g.eliminate(1, GameState.OutReason.OVER_LIMIT)
+	assert(g.winner == 0, "3p: winner should still be 0 after eliminating one")
+	assert(not g.active[1], "3p: player 1 should be out")
+	assert(g.out_reason[1] == GameState.OutReason.OVER_LIMIT, "3p: out_reason should be OVER_LIMIT")
+	assert(g.hands[1].is_empty(), "3p: eliminated player's hand should be cleared")
+	var found := false
+	for card in g.draw_pile.cards:
+		if card.rank == 6 and card.suit == 0:
+			found = true
+	assert(found, "3p: eliminated player's cards should go to draw pile")
+
+
+func test_eliminate_2p_sets_winner() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(6, 0)]
+	g.eliminate(1, GameState.OutReason.OVER_LIMIT)
+	assert(g.winner == 1, "2p: winner should be player 0 (winner=1) when opponent is out")
+	assert(not g.active[1], "2p: player 1 should be out")
+
+
+func test_3p_accept_jump_skips_to_next() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(11, 0)]
+	g.hands[1] = [c(5, 0)]
+	g.hands[2] = [c(7, 0)]
+	g.current_player = 0
+	g.pending_jump_rank = 11
+	g.pending_jump_by = 0
+	g.current_player = g.next_player(0)
+	assert(g.current_player == 1, "3p: P0 played J, current should be 1")
+	g.accept_jump(1)
+	assert(g.current_player == 2, "3p: accept_jump(1) should skip to player 2")
+	assert(g.pending_jump_rank == 0, "3p: jump should be cleared")
+
+
+func test_3p_accept_jump_after_counter() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	var c_j0 := c(11, 0)
+	var c_j1 := c(11, 1)
+	g.hands[0] = [c_j0]
+	g.hands[1] = [c_j1]
+	g.hands[2] = [c(7, 0)]
+	g.current_player = 0
+	g.pending_jump_rank = 11
+	g.pending_jump_by = 0
+	g.current_player = g.next_player(0)
+	assert(g.current_player == 1, "3p: P0 played J, current should be 1")
+	g.play_cards(1, [c_j1], false)
+	assert(g.current_player == 2, "3p: after P1 counters J, current should be 2")
+	assert(g.pending_jump_by == 1, "3p: pending_jump_by should be 1")
+	g.accept_jump(2)
+	assert(g.current_player == 0, "3p: accept_jump(2) should skip to player 0")
+	assert(g.pending_jump_rank == 0, "3p: jump should be cleared")
+
+
+func test_2p_j_still_skips() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	var c_j := c(11, 0)
+	g.hands[0] = [c_j]
+	g.hands[1] = [c(5, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c_j], false)
+	assert(g.current_player == 1, "2p: J passes to opponent")
+	g.accept_jump(1)
+	assert(g.current_player == 0, "2p: accept_jump passes back to jumper")
+
+
+func test_resolve_timeout_2p() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(6, 0)]
+	g.current_player = 0
+	g.resolve_timeout(0)
+	assert(g.winner == 2, "2p: player 0 timed out, player 1 wins (winner=2)")
+	assert(g.timed_out_player == 0, "2p: timed_out_player should be 0")
+	assert(g.out_reason[0] == GameState.OutReason.TIMEOUT, "2p: out_reason should be TIMEOUT")
+	assert(not g.active[0], "2p: player 0 should be out")
+
+# ============================================================
+# Phase 2: Multiplayer rules tests
+# ============================================================
+
+func test_3p_k_reverses_direction() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(13, 0)]
+	g.hands[1] = [c(5, 0)]
+	g.hands[2] = [c(7, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(13, 0)], false)
+	assert(g.direction == -1, "3p: K should flip direction to anticlockwise")
+	assert(g.current_player == 2, "3p: K should pass to previous player (2)")
+	# Second K flips back
+	g.pending_jump_rank = 0
+	g.play_cards(2, [c(13, 1)], false)
+	assert(g.direction == 1, "3p: second K should flip direction back to clockwise")
+	assert(g.current_player == 0, "3p: after direction flip, next is player 0")
+
+
+func test_2p_k_still_jump() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(13, 0)]
+	g.hands[1] = [c(5, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(13, 0)], false)
+	assert(g.pending_jump_rank == 13, "2p: K should still set pending_jump_rank")
+	assert(g.current_player == 1, "2p: K passes to opponent in 2-player")
+
+
+func test_4p_eliminate_two_k_still_reverses() -> void:
+	var g := GameState.new(ClassicMode.new(), 4)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(6, 0)]
+	g.hands[2] = [c(7, 0)]
+	g.hands[3] = [c(8, 0)]
+	# Eliminate players 1 and 2, leaving 0 and 3
+	g.eliminate(1, GameState.OutReason.OVER_LIMIT)
+	g.eliminate(2, GameState.OutReason.TIMEOUT)
+	assert(g.active_count() == 2, "4p: two eliminated leaves 2 active")
+	assert(g.direction == 1, "4p: direction starts as clockwise")
+	g.hands[0] = [c(13, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(13, 0)], false)
+	assert(g.direction == -1, "4p: K still flips direction even with 2 active players")
+
+
+func test_3p_niko_kadi_voided_when_opponent_empty() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(7, 0)]
+	g.hands[1] = []  # opponent has no cards
+	g.hands[2] = [c(9, 0)]
+	g.declared[0] = true
+	g.unlocked[0] = true
+	g.current_player = 0
+	assert(not g.can_win_with_last_card(0), "3p: declaration void when opponent has no cards")
+	g.play_cards(0, [c(7, 0)], false)
+	assert(g.winner == 0, "3p: no winner when declaration is void")
+	assert(g.hands[0].is_empty(), "3p: player is out of cards but didn't win")
+
+
+func test_3p_niko_kadi_wins_when_opponent_has_card() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(7, 0)]
+	g.hands[1] = [c(5, 0)]
+	g.hands[2] = [c(9, 0)]
+	g.declared[0] = true
+	g.unlocked[0] = true
+	g.current_player = 0
+	assert(g.can_win_with_last_card(0), "3p: declaration valid when opponents have cards")
+	g.play_cards(0, [c(7, 0)], false)
+	assert(g.winner == 1, "3p: player 0 wins (winner=1)")
+
+
+func test_declared_both_players() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.declared[0] = true
+	g.declared[1] = true
+	assert(g.declared[0] and g.declared[1], "both players can be declared at once")
+
+
+func test_penalty_top_card_only() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.mode.rules.penalty_mode = RuleSet.PenaltyMode.TOP_CARD_ONLY
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(3, 0)]
+	g.hands[1] = [c(2, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(3, 0)], false)
+	assert(g.pending_penalty == 3, "TOP_CARD_ONLY: penalty is 3 after playing 3")
+	g.current_player = 1
+	g.play_cards(1, [c(2, 0)], false)
+	assert(g.pending_penalty == 2, "TOP_CARD_ONLY: penalty becomes 2 (top card only), not 5")
+
+
+func test_penalty_additive() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.mode.rules.penalty_mode = RuleSet.PenaltyMode.ADDITIVE
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(3, 0)]
+	g.hands[1] = [c(2, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(3, 0)], false)
+	assert(g.pending_penalty == 3, "ADDITIVE: penalty is 3 after playing 3")
+	g.current_player = 1
+	g.play_cards(1, [c(2, 0)], false)
+	assert(g.pending_penalty == 5, "ADDITIVE: penalty stacks to 5")
+
+
+func test_ace_block_clears_penalty() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	g.mode.rules.penalty_mode = RuleSet.PenaltyMode.ADDITIVE
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(3, 0)]
+	g.hands[1] = [c(14, 0)]
+	g.current_player = 0
+	g.play_cards(0, [c(3, 0)], false)
+	assert(g.pending_penalty == 3, "penalty is 3 after playing 3")
+	g.current_player = 1
+	g.play_cards(1, [c(14, 0)], false)
+	assert(g.pending_penalty == 0, "Ace block clears penalty to 0")
+	# Penalty does not move on - next player plays normally
+	g.current_player = 2  # wraps to 0 in 2p
+	assert(g.can_play(c(7, 0)), "after Ace block, normal play resumes")
+
+
+func test_timeout_3p() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(6, 0)]
+	g.hands[2] = [c(7, 0)]
+	g.current_player = 1
+	g.pending_penalty = 5
+	g.pending_jump_rank = 11
+	g.resolve_timeout(1)
+	assert(not g.active[1], "3p: timed out player is out")
+	assert(g.out_reason[1] == GameState.OutReason.TIMEOUT, "3p: out_reason is TIMEOUT")
+	assert(g.winner == 0, "3p: game continues, winner still 0")
+	assert(g.pending_penalty == 0, "3p: pending state cleared")
+	assert(g.pending_jump_rank == 0, "3p: pending jump cleared")
+	assert(g.current_player == 2, "3p: turn moves to next active player")
+
+
+func test_over_limit_elimination_3p() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	g.hands[0] = [c(5, 0)]
+	g.hands[1] = [c(2, 0), c(3, 0), c(4, 0), c(5, 0), c(6, 0), c(7, 0), c(8, 0), c(9, 0), c(10, 0), c(2, 1)]
+	g.hands[2] = [c(7, 0)]
+	g.current_player = 1
+	g.pending_penalty = 10
+	g.pick_up(1)
+	assert(not g.active[1], "3p: eliminated player is out")
+	assert(g.out_reason[1] == GameState.OutReason.OVER_LIMIT, "3p: out_reason is OVER_LIMIT")
+	assert(g.winner == 0, "3p: game continues, winner still 0")
+
+
+# --- Call tests (ALL_PLAYERS scope, 4 players) ---
+
+func _setup_call_game() -> GameState:
+	var g := GameState.new(ClassicMode.new(), 4)
+	g.mode.rules.call_scope = RuleSet.CallScope.ALL_PLAYERS
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	var ace1 := c(14, 0)
+	var ace2 := c(14, 1)
+	g.hands[0] = [ace1, ace2, c(5, 2)]
+	g.hands[1] = [c(3, 0)]
+	g.hands[2] = [c(4, 1)]
+	g.hands[3] = [c(5, 0)]
+	g.current_player = 0
+	g.play_cards(0, [ace1, ace2], false)
+	assert(g.awaiting_call == true, "call: two Aces set awaiting_call")
+	g.choose_call(0, 7, 0, false)
+	assert(g.call_rank == 7, "call: call_rank is 7")
+	assert(g.call_suit == 0, "call: call_suit is 0 (♥)")
+	assert(g.call_by == 0, "call: call_by is 0")
+	assert(g.call_round == 1, "call: call_round is 1")
+	assert(g.current_player == 1, "call: current_player is 1")
+	return g
+
+
+func test_call_round1_no_one_has_card() -> void:
+	var g := _setup_call_game()
+	# P1, P2, P3 don't have 7♥, each picks up +1
+	var s1 := g.hands[1].size()
+	g.pick_up(1)
+	assert(g.hands[1].size() == s1 + 1, "call: P1 picks up 1 in round 1")
+	assert(g.call_round == 1, "call: round still 1 after P1")
+	var s2 := g.hands[2].size()
+	g.pick_up(2)
+	assert(g.hands[2].size() == s2 + 1, "call: P2 picks up 1 in round 1")
+	var s3 := g.hands[3].size()
+	g.pick_up(3)
+	assert(g.hands[3].size() == s3 + 1, "call: P3 picks up 1 in round 1")
+	# P0 (caller) doesn't have 7♥, picks up +2 (caller_pass_penalty)
+	var s0 := g.hands[0].size()
+	assert(g.can_pick_up(0), "call: caller can pick up in round 1")
+	g.pick_up(0)
+	assert(g.hands[0].size() == s0 + 2, "call: caller picks up 2 in round 1")
+	assert(g.call_round == 2, "call: round advances to 2")
+	assert(g.current_player == 1, "call: current_player is 1 after caller's penalty")
+
+
+func test_call_round2_caller_fails() -> void:
+	var g := _setup_call_game()
+	# Round 1: everyone picks up
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	var s0 := g.hands[0].size()
+	g.pick_up(0)  # caller +2, round advances to 2
+	assert(g.call_round == 2, "call: round is 2")
+	# Round 2: P1, P2, P3 don't have 7♥, pick up +1 each
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	# P0 (caller) doesn't have 7♥, picks up +4 (caller_failed_penalty), call ends
+	s0 = g.hands[0].size()
+	assert(g.can_pick_up(0), "call: caller can pick up in round 2 without the card")
+	g.pick_up(0)
+	assert(g.hands[0].size() == s0 + 4, "call: caller picks up 4 in round 2")
+	assert(g.call_by == -1, "call: call ends after failed caller penalty")
+	assert(g.call_rank == 0, "call: call_rank cleared")
+	assert(g.current_suit == g.call_prev_suit, "call: suit returns to pre-call suit")
+	assert(g.current_player == 1, "call: current_player is 1 after call ends")
+
+
+func test_call_caller_holds_card() -> void:
+	var g := _setup_call_game()
+	# Give P0 the 7♥
+	var c7 := c(7, 0)
+	g.hands[0].append(c7)
+	# Round 1: everyone else picks up
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	# P0 (caller) has 7♥, can still pick up in round 1 (+2)
+	var s0 := g.hands[0].size()
+	assert(g.can_pick_up(0), "call: caller can pick up in round 1 even with the card")
+	g.pick_up(0)
+	assert(g.call_round == 2, "call: round advances to 2")
+	assert(g.current_player == 1, "call: current_player is 1")
+	# Round 2: P1, P2, P3 don't have 7♥, pick up +1 each
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	# P0 holds 7♥, can_pick_up is false
+	assert(not g.can_pick_up(0), "call: caller holding card cannot pick up in round 2")
+	# P0 plays 7♥ to end the call
+	assert(g.can_play(c7), "call: 7♥ should be playable to end call")
+	g.play_cards(0, [c7], false)
+	assert(g.call_rank == 0, "call: call ends after playing called card")
+	assert(g.call_by == -1, "call: call_by cleared")
+
+
+func test_call_caller_plays_card_after_round1() -> void:
+	var g := _setup_call_game()
+	var c7 := c(7, 0)
+	g.hands[0].append(c7)  # P0 holds 7♥
+	# Round 1: everyone else picks up
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	# P0 plays 7♥ right after round 1, call ends with no penalty
+	g.play_cards(0, [c7], false)
+	assert(g.call_rank == 0, "call: call ends when caller plays called card")
+	assert(g.call_by == -1, "call: call_by cleared")
+
+
+func test_call_opponent_holds_card() -> void:
+	var g := _setup_call_game()
+	var c7 := c(7, 0)
+	g.hands[1].append(c7)  # P1 holds 7♥
+	# Round 1: P1 cannot pick up (must play the called card)
+	assert(not g.can_pick_up(1), "call: opponent holding called card cannot pick up in round 1")
+	# P1 plays 7♥, call ends with no penalty for A
+	g.play_cards(1, [c7], false)
+	assert(g.call_rank == 0, "call: call ends when opponent plays called card")
+	assert(g.call_by == -1, "call: call_by cleared")
+
+
+func test_call_opponent_draws_called_card_round2() -> void:
+	var g := _setup_call_game()
+	# Round 1: P1 picks up and gets 7♥ (simulate by adding to hand)
+	g.pick_up(1)
+	g.hands[1].append(c(7, 0))  # P1 drew 7♥
+	g.pick_up(2)
+	g.pick_up(3)
+	var s0 := g.hands[0].size()
+	g.pick_up(0)  # caller +2, round 2
+	assert(g.call_round == 2, "call: round is 2")
+	# P1 now holds 7♥, cannot pick up in round 2
+	assert(not g.can_pick_up(1), "call: opponent holding called card cannot pick up in round 2")
+
+
+func test_call_caller_cannot_play_ace() -> void:
+	var g := _setup_call_game()
+	var ace := c(14, 2)
+	g.hands[0].append(ace)  # P0 has an Ace
+	# Caller cannot play Ace during their own call
+	assert(not g.can_play(ace), "call: caller cannot play Ace during own call")
+
+
+func test_call_single_ace_ends_call() -> void:
+	var g := _setup_call_game()
+	var ace := c(14, 2)
+	g.hands[1].append(ace)  # P1 has an Ace
+	# P1 plays single Ace during the call: number removed, called suit stays, call ends
+	g.play_cards(1, [ace], false)
+	assert(g.call_rank == 0, "call: single Ace ends the call")
+	assert(g.call_by == -1, "call: call_by cleared")
+	assert(g.current_suit == 0, "call: called suit stays after single Ace")
+
+
+func test_call_4card_penalty_eliminates_caller() -> void:
+	var g := GameState.new(ClassicMode.new(), 4)
+	g.mode.rules.call_scope = RuleSet.CallScope.ALL_PLAYERS
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	# P0 has 8 cards + two Aces = 10, then +4 failed call penalty = 14 > 10
+	var ace1 := c(14, 0)
+	var ace2 := c(14, 1)
+	g.hands[0] = [ace1, ace2, c(3, 0), c(4, 0), c(5, 0), c(6, 0), c(7, 0), c(8, 0), c(9, 0)]
+	g.hands[1] = [c(3, 1)]
+	g.hands[2] = [c(4, 1)]
+	g.hands[3] = [c(5, 1)]
+	g.current_player = 0
+	g.play_cards(0, [ace1, ace2], false)
+	g.choose_call(0, 7, 0, false)
+	# Round 1: everyone picks up
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	var s0 := g.hands[0].size()
+	g.pick_up(0)  # caller +2, round 2
+	assert(g.call_round == 2, "call: round is 2")
+	# Round 2: P1, P2, P3 pick up +1 each, advancing turn back to P0
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	# Round 2: P0 doesn't have 7♥, picks up +4, eliminated
+	g.pick_up(0)
+	assert(not g.active[0], "call: caller eliminated by 4-card penalty")
+	assert(g.out_reason[0] == GameState.OutReason.OVER_LIMIT, "call: out_reason is OVER_LIMIT")
+	assert(g.call_by == -1, "call: call ends when caller eliminated")
+	assert(g.winner == 0, "call: game continues with 3 players")
+
+
+func test_call_default_scope_next_player() -> void:
+	var g := GameState.new(ClassicMode.new(), 2)
+	# Default scope is NEXT_PLAYER
+	assert(g.mode.rules.call_scope == RuleSet.CallScope.NEXT_PLAYER, "default scope is NEXT_PLAYER")
+	g.draw_pile = Deck.new()
+	g.draw_pile.build()
+	g.draw_pile.shuffle()
+	var ace1 := c(14, 0)
+	var ace2 := c(14, 1)
+	g.hands[0] = [ace1, ace2, c(5, 2)]
+	g.hands[1] = [c(5, 0)]
+	g.current_player = 0
+	g.play_cards(0, [ace1, ace2], false)
+	g.choose_call(0, 7, 0, false)
+	# In NEXT_PLAYER scope, the next player (1) must answer or pick up
+	assert(g.current_player == 1, "NEXT_PLAYER: current player is 1")
+	assert(g.call_rank == 7, "NEXT_PLAYER: call_rank is 7")
+	assert(g.call_by == 0, "NEXT_PLAYER: call_by is 0")
+	assert(g.call_round == 1, "NEXT_PLAYER: call_round is 1")
+	# P1 picks up (can_pick_up allows it since scope is NEXT_PLAYER)
+	g.pick_up(1)
+	assert(g.call_rank == 0, "NEXT_PLAYER: call ends after pickup")
+	assert(g.call_by == -1, "NEXT_PLAYER: call_by cleared")
+
+
 	print("\n=== ALL TESTS PASSED ===")
 	
 	# ============================================================

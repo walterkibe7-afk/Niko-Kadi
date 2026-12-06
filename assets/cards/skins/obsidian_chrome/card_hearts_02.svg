@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+  <defs>
+    <clipPath id="nk-oc-hearts-2">
+      <rect x="0.5" y="0.5" width="249" height="349" rx="16"/>
+    </clipPath>
+    <linearGradient id="nk-oc-bg-hearts-2" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="50%" stop-color="#1A1C22"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="nk-oc-metal-hearts-2" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#8A92A0"/>
+      <stop offset="68%" stop-color="#1E2129"/>
+      <stop offset="100%" stop-color="#BFC6D2"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#nk-oc-hearts-2)">
+    <rect x="0.5" y="0.5" width="249" height="349" rx="16" fill="url(#nk-oc-bg-hearts-2)" stroke="#515663" stroke-width="1"/>
+    
+        <line x1="125" y1="54" x2="125" y2="296" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <circle cx="125" cy="102" r="24" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <circle cx="125" cy="248" r="24" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <polygon points="125,163 136,175 125,187 114,175" stroke="#9198A6" stroke-width="0.9" stroke-opacity="0.55" fill="none"/>
+        <g transform="translate(125, 102) scale(0.34)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-2)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+        <g transform="translate(125, 248) rotate(180) scale(0.34)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-2)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+      
+    <g transform="translate(13.84, 13.50) scale(1.398)"><path d="M 2.3 6.2 C 2.5 2.7 4.9 0.9 8.1 0.9 C 11.6 0.9 13.8 2.9 13.8 6.0 C 13.8 8.9 12.0 11.1 7.9 14.7 L 4.2 18.0 V 19.3 H 12.7 V 17.0 H 14.3 V 21.0 H 1.7 V 18.2 L 6.7 13.4 C 10.2 10.1 11.7 8.4 11.7 6.1 C 11.7 4.0 10.2 2.7 8.1 2.7 C 5.8 2.7 4.4 4.1 4.2 6.5 Z" fill="#E5E8EE"/></g><g transform="translate(25.00, 63.50) scale(0.3)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-2)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+    <g transform="rotate(180 125 175)">
+      <g transform="translate(13.84, 13.50) scale(1.398)"><path d="M 2.3 6.2 C 2.5 2.7 4.9 0.9 8.1 0.9 C 11.6 0.9 13.8 2.9 13.8 6.0 C 13.8 8.9 12.0 11.1 7.9 14.7 L 4.2 18.0 V 19.3 H 12.7 V 17.0 H 14.3 V 21.0 H 1.7 V 18.2 L 6.7 13.4 C 10.2 10.1 11.7 8.4 11.7 6.1 C 11.7 4.0 10.2 2.7 8.1 2.7 C 5.8 2.7 4.4 4.1 4.2 6.5 Z" fill="#E5E8EE"/></g><g transform="translate(25.00, 63.50) scale(0.3)">
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="url(#nk-oc-metal-hearts-2)" stroke="#E5E8EE" stroke-width="2.6"/>
+    <path d="M 0 43 C -4 38 -36 14 -39 -12 C -41 -29 -28 -41 -14 -41 C -5 -41 0 -34 0 -27 C 0 -34 5 -41 14 -41 C 28 -41 41 -29 39 -12 C 36 14 4 38 0 43 Z" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.55" transform="scale(0.84)"/>
+  </g>
+    </g>
+  </g>
+</svg>

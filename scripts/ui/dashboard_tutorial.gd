@@ -1,30 +1,14 @@
-class_name DashboardTutorial
 extends Control
+class_name DashboardTutorial
 
 signal tutorial_completed
 signal tutorial_skipped
 
 const STEPS := [
-	{
-		"key": "top_bar",
-		"title": "Profile & Coins",
-		"body": "View your player profile, achievements, and coin balance earned from every Kadi match.",
-	},
-	{
-		"key": "game_pass",
-		"title": "Seasonal Game Pass",
-		"body": "Earn XP as you play to unlock seasonal tiers and claim bonus coin rewards.",
-	},
-	{
-		"key": "bottom_dock",
-		"title": "Arenas & Collection",
-		"body": "Switch between themed arenas and equip complete card-deck skins.",
-	},
-	{
-		"key": "play_button",
-		"title": "Ready for the Table",
-		"body": "Choose bot difficulty above and tap PLAY KADI whenever you are ready.",
-	},
+	{"key": "top_bar", "title": "Profile & Coins", "body": "View your player profile, XP level, coins, daily streak, and circuit notices."},
+	{"key": "game_pass", "title": "Seasonal Game Pass", "body": "Earn XP from every match to unlock tiers and claim bonus coins."},
+	{"key": "bottom_dock", "title": "Full Navigation Hub", "body": "Switch between Hub, Ranked, Pass, Arenas, Decks, and Profile."},
+	{"key": "play_button", "title": "Solo & Friends Tables", "body": "Launch Solo (2/3/4 players) directly or invite friends inside the lobby."},
 ]
 
 var _targets: Dictionary = {}
@@ -44,10 +28,41 @@ var _step_index: int = 0
 
 
 func _ready() -> void:
+	_apply_cream_style()
 	_next_button.pressed.connect(_on_next_pressed)
 	_skip_button.pressed.connect(_on_skip_pressed)
 	resized.connect(_layout_current_step)
 	call_deferred("_layout_current_step")
+
+
+func _apply_cream_style() -> void:
+	for scrim in [_scrim_top, _scrim_bottom, _scrim_left, _scrim_right]:
+		if scrim != null:
+			scrim.color = Color(0.102, 0.086, 0.071, 0.56)
+	_highlight_frame.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(0, 0, 0, 0), UrbanTheme.ACCENT_OXBLOOD, 18, 3, 0.0))
+	_tooltip_card.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.GLASS_ELEVATED, UrbanTheme.INK_ESPRESSO, 24, 2, 0.16))
+
+	_step_label.add_theme_font_override("font", UrbanTheme.font_condensed())
+	_step_label.add_theme_font_size_override("font_size", 19)
+	_step_label.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD)
+
+	_title_label.add_theme_font_override("font", UrbanTheme.font_display())
+	_title_label.add_theme_font_size_override("font_size", 28)
+	_title_label.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
+
+	_body_label.add_theme_font_override("font", UrbanTheme.font_body())
+	_body_label.add_theme_font_size_override("font_size", 21)
+	_body_label.add_theme_color_override("font_color", UrbanTheme.INK_UMBER)
+
+	_skip_button.custom_minimum_size = Vector2(0, 58)
+	_skip_button.add_theme_font_override("font", UrbanTheme.font_ui())
+	_skip_button.add_theme_font_size_override("font_size", 21)
+	UrbanTheme.apply_button_variant(_skip_button, "secondary", 20)
+
+	_next_button.custom_minimum_size = Vector2(0, 58)
+	_next_button.add_theme_font_override("font", UrbanTheme.font_ui())
+	_next_button.add_theme_font_size_override("font_size", 21)
+	UrbanTheme.apply_button_variant(_next_button, "terracotta", 20)
 
 
 func start_with_targets(targets: Dictionary) -> void:
@@ -58,6 +73,7 @@ func start_with_targets(targets: Dictionary) -> void:
 
 
 func _on_next_pressed() -> void:
+	UrbanTheme.play_ui_sfx(_next_button, "ui_click")
 	if _step_index + 1 >= STEPS.size():
 		tutorial_completed.emit()
 		return
@@ -66,6 +82,7 @@ func _on_next_pressed() -> void:
 
 
 func _on_skip_pressed() -> void:
+	UrbanTheme.play_ui_sfx(_skip_button, "ui_back")
 	tutorial_skipped.emit()
 
 
@@ -96,30 +113,21 @@ func _layout_current_step() -> void:
 func _apply_scrim_cutout(r: Rect2, vp: Vector2) -> void:
 	_scrim_top.position = Vector2.ZERO
 	_scrim_top.size = Vector2(vp.x, r.position.y)
-
 	_scrim_bottom.position = Vector2(0.0, r.end.y)
 	_scrim_bottom.size = Vector2(vp.x, maxf(0.0, vp.y - r.end.y))
-
 	_scrim_left.position = Vector2(0.0, r.position.y)
 	_scrim_left.size = Vector2(r.position.x, r.size.y)
-
 	_scrim_right.position = Vector2(r.end.x, r.position.y)
 	_scrim_right.size = Vector2(maxf(0.0, vp.x - r.end.x), r.size.y)
-
 	_highlight_frame.position = r.position
 	_highlight_frame.size = r.size
 
 
 func _position_tooltip(r: Rect2, vp: Vector2) -> void:
-	_tooltip_card.size.x = minf(vp.x - 48.0, 560.0)
+	_tooltip_card.size.x = minf(vp.x - 40.0, 600.0)
 	_tooltip_card.reset_size()
 	var card_size := _tooltip_card.size
 	var x := (vp.x - card_size.x) * 0.5
 	var space_below := vp.y - r.end.y
 	var y := r.end.y + 18.0 if space_below >= card_size.y + 36.0 else maxf(24.0, r.position.y - card_size.y - 18.0)
-
-	_tooltip_card.modulate.a = 0.0
-	_tooltip_card.position = Vector2(x, y + 10.0)
-	var tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_tooltip_card, "modulate:a", 1.0, 0.22)
-	tween.tween_property(_tooltip_card, "position:y", y, 0.22)
+	_tooltip_card.position = Vector2(x, y)
