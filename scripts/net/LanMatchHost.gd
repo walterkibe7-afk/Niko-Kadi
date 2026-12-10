@@ -17,7 +17,7 @@ var _forced_pickup_deadline_ms := -1
 
 
 func _init(p_mode: GameMode, p_player_count: int, p_peer_to_player: Dictionary, now_ms: int) -> void:
-	assert(p_player_count == 2, "Only 2-human LAN matches are supported in this phase")
+	assert(p_player_count >= 2 and p_player_count <= 4, "LanMatchHost supports 2-4 players, got %d" % p_player_count)
 	game = GameState.new(p_mode, p_player_count)
 	clock = ChessClock.new(p_player_count, p_mode.rules.clock_ms)
 	game.start_game()
@@ -38,6 +38,104 @@ func player_for_peer(peer_id: int) -> int:
 func peer_for_player(player_idx: int) -> int:
 	assert(_player_to_peer.has(player_idx), "Unknown player_idx: %d" % player_idx)
 	return int(_player_to_peer[player_idx])
+
+
+func validate_action(peer_id: int, action: String, payload) -> String:
+	if game.is_game_over() != 0:
+		return "Match is already over"
+	if not _peer_to_player.has(peer_id):
+		return "Unknown player"
+	if not action in ["play_cards", "pick_up", "choose_suit", "choose_call", "accept_jump", "declare_now", "declare_late"]:
+		return "Unknown action"
+	if not payload is Dictionary:
+		return "Invalid payload"
+
+	var player := int(_peer_to_player[peer_id])
+	match action:
+		"play_cards":
+			if not payload.has("cards") or not payload["cards"] is Array:
+				return "Invalid cards"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			var cards: Array = payload["cards"]
+			if cards.is_empty():
+				return "No cards selected"
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_suit_choice or game.awaiting_call:
+				return "Resolve the pending choice first"
+			var seen_cards: Dictionary = {}
+			var first_card: Card
+			for item in cards:
+				if not item is Dictionary or not item.has("rank") or not item.has("suit"):
+					return "Invalid card"
+				if typeof(item["rank"]) != TYPE_INT or typeof(item["suit"]) != TYPE_INT:
+					return "Invalid card"
+				var rank: int = item["rank"]
+				var suit: int = item["suit"]
+				if rank < 2 or rank > 14 or suit < 0 or suit > 3:
+					return "Invalid card"
+				var card_key := "%d:%d" % [rank, suit]
+				if seen_cards.has(card_key):
+					return "Duplicate card"
+				seen_cards[card_key] = true
+				var found := false
+				for hand_card in game.hands[player]:
+					if hand_card.rank == rank and hand_card.suit == suit:
+						found = true
+						if first_card == null:
+							first_card = hand_card
+						break
+				if not found:
+					return "Card not in hand"
+				if rank != first_card.rank:
+					return "Cards must share a rank"
+			if cards.size() > 1 and cards.size() >= game.hands[player].size():
+				return "A chain cannot empty your hand"
+			if not game.can_play(first_card):
+				return "Illegal card"
+		"pick_up":
+			if not game.can_pick_up(player):
+				return "Cannot pick up now"
+		"choose_suit":
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_suit_choice:
+				return "No suit choice is pending"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"choose_call":
+			if not payload.has("rank") or typeof(payload["rank"]) != TYPE_INT:
+				return "Invalid rank"
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_call:
+				return "No call is pending"
+			if payload["rank"] < 2 or payload["rank"] > 13:
+				return "Invalid rank"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"accept_jump":
+			if game.pending_jump_rank == 0 or player != game.current_player:
+				return "No jump to accept"
+		"declare_now":
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_answer:
+				return "Cannot declare while answering"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+		"declare_late":
+			if player == game.current_player:
+				return "Not a late declaration"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+
+	return ""
 
 
 func handle_action(sender_peer_id: int, action: String, payload: Dictionary, now_ms: int, lag_credit_ms: int) -> void:
@@ -84,13 +182,17 @@ func handle_disconnect(peer_id: int, now_ms: int) -> bool:
 	if game.is_game_over() != 0:
 		return false
 	var player := player_for_peer(peer_id)
-	if clock.running_player != -1:
+	if not game.active[player]:
+		return false
+	if clock.running_player == player:
 		clock.stop(now_ms, 0)
 	clock.retire(player)
 	if player == game.current_player:
 		game.resolve_timeout(player)
 	else:
 		game.eliminate(player, GameState.OutReason.TIMEOUT)
+	if game.is_game_over() == 0 and clock.running_player == -1:
+		clock.start(game.current_player, now_ms)
 	_refresh_timer_deadlines(now_ms)
 	return true
 

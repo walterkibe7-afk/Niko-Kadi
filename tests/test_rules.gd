@@ -1073,6 +1073,29 @@ func test_call_default_scope_next_player() -> void:
 	assert(g.call_rank == 0, "NEXT_PLAYER: call ends after pickup")
 	assert(g.call_by == -1, "NEXT_PLAYER: call_by cleared")
 
+	# Three Aces: normal play = call exact card; defending penalty or call = 1st Ace defends + 2 Aces call exact card
+	var a0 := c(14, 0)
+	var a1 := c(14, 1)
+	var a2 := c(14, 2)
+	var g3_norm := make_game([[a0, a1, a2, c(5, 0)], [c(6, 0)]], [c(7, 0)], [], 0, 0)
+	assert(g3_norm.play_cards(0, [a0, a1, a2], false) == true, "Three Aces normal play succeeds")
+	assert(g3_norm.awaiting_call == true and g3_norm.awaiting_suit_choice == false, "Three Aces normal play triggers awaiting_call")
+
+	var b0 := c(14, 0)
+	var b1 := c(14, 1)
+	var b2 := c(14, 2)
+	var g3_pen := make_game([[c(5, 0)], [b0, b1, b2, c(6, 0)]], [c(2, 0)], [], 1, 0, false, 2)
+	assert(g3_pen.play_cards(1, [b0, b1, b2], false) == true, "Three Aces defending penalty succeeds")
+	assert(g3_pen.pending_penalty == 0, "Three Aces defending penalty clears penalty")
+	assert(g3_pen.awaiting_call == true and g3_pen.awaiting_suit_choice == false, "Three Aces defending penalty triggers awaiting_call")
+
+	var d0 := c(14, 0)
+	var d1 := c(14, 1)
+	var d2 := c(14, 2)
+	var g3_call := make_game([[c(5, 0)], [d0, d1, d2, c(6, 0)]], [c(14, 3)], [], 1, 0, false, 0, 0, -1, false, -1, false, 7, 0)
+	assert(g3_call.play_cards(1, [d0, d1, d2], false) == true, "Three Aces defending call succeeds")
+	assert(g3_call.awaiting_call == true and g3_call.awaiting_suit_choice == false, "Three Aces defending call triggers awaiting_call")
+
 
 	print("\n=== ALL TESTS PASSED ===")
 	

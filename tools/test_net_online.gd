@@ -8,8 +8,8 @@ func _init() -> void:
 
 	var net := NetScript.new()
 	var env_url := OS.get_environment("SERVER_URL")
-	if not env_url.is_empty():
-		net.server_url = env_url
+	assert(not env_url.is_empty(), "SERVER_URL environment variable is required")
+	net.server_url = env_url
 	net.init("test_user", "Test Player")
 
 	var errors: Array[String] = []
@@ -46,7 +46,7 @@ func _init() -> void:
 		quit(0)
 		return
 
-	# Live mode against running container at Net.SERVER_URL (ws://192.168.1.65:8080)
+	# Live mode against the server configured by SERVER_URL.
 	net.connect_online()
 	var start_ms := Time.get_ticks_msec()
 	while setups.is_empty() and errors.is_empty() and Time.get_ticks_msec() - start_ms < 10000:

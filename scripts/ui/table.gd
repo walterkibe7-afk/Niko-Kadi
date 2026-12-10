@@ -2,40 +2,38 @@ class_name Table
 extends Node2D
 
 signal match_finished(player_won: bool)
-signal rematch_requested
-signal change_setup_requested
 signal exit_to_dashboard_requested
 
-# 720x1280 portrait viewport with enlarged tactile HUD & compass seats
+# 720x1280 portrait viewport with framed tabletop arena, 4-corner medallions, and bottom dock
 const SCREEN_SIZE := Vector2(720.0, 1280.0)
-const MARGIN := 36.0
-const TOP_SAFE_Y := 78.0
-const SIDE_MARGIN := 24.0
-const SIDE_PANEL_SIZE := Vector2(150.0, 84.0)
-const OPP_PFP_SIZE := Vector2(70.0, 70.0)
-const OPP_JUMP_DECLARED_NOTICE := "Opponent declared Niko Kadi! Counter with a J/K, or you're skipped"
+const MARGIN := 48.0
+const TOP_SAFE_Y := 88.0
+const CORNER_RIBBON_SIZE := Vector2(170.0, 58.0)
+const OPP_PFP_SIZE := Vector2(60.0, 60.0)
+const BOARD_RECT := Rect2(36.0, 182.0, 648.0, 594.0)
 
 # Card sizes (250:350 = 1:1.4 aspect ratio)
-const PLAYER_CARD_SIZE := Vector2(142.0, 199.0)
-const PILE_CARD_SIZE := Vector2(132.0, 185.0)
+const PLAYER_CARD_SIZE := Vector2(130.0, 182.0)
+const PILE_CARD_SIZE := Vector2(120.0, 168.0)
 
-# 5-slot last moves strip tucked safely below the Quit bar
-const HISTORY_SLOT_SIZE := Vector2(72.0, 92.0)
-const HISTORY_SLOT_GAP := 10.0
-const HISTORY_CENTER_Y := 204.0
+# 5-slot last moves strip tucked safely inside top of framed board between corner seats
+const HISTORY_SLOT_SIZE := Vector2(50.0, 64.0)
+const HISTORY_SLOT_GAP := 7.0
+const HISTORY_CENTER_Y := 246.0
 const MAX_RECENT_MOVES := 5
 
 # Fan clamping
 const MAX_FAN_HALF_ANGLE := 14.0
 
 # Table coordinates (720x1280)
-const DRAW_POS := Vector2(268.0, 560.0)
-const DISCARD_POS := Vector2(452.0, 560.0)
-const MY_HAND_POS := Vector2(360.0, 924.0)
+const DRAW_POS := Vector2(288.0, 456.0)
+const DISCARD_POS := Vector2(432.0, 456.0)
+const MY_HAND_POS := Vector2(360.0, 944.0)
 
 const CARD_VIEW_SCENE := preload("res://scenes/card_view.tscn")
 const SIMPLE_BOT := preload("res://scripts/bot/simple_bot.gd")
 const SMART_BOT := preload("res://scripts/bot/smart_bot.gd")
+const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
 
 const SUIT_SYMBOLS := ["♥", "♦", "♣", "♠"]
 
@@ -99,6 +97,7 @@ var _history_row: HBoxContainer = null
 var _history_slots: Array[Dictionary] = []
 var _recent_moves: Array[Dictionary] = []
 var _last_recorded_top_card: Card = null
+var _last_recorded_top_signature: Dictionary = {}
 
 var is_niko_kadi_declared: bool = false
 var is_suit_picker_niko: bool = false
@@ -126,177 +125,210 @@ var _opp_declare_until_msec: int = 0
 var _my_declare_until_msec: int = 0
 var _pulse_time: float = 0.0
 var _clock_update_timer: float = 0.0
-var _last_tick_second: int = -1
 
 var input_enabled: bool = true
 var my_hand_views: Array[CardView] = []
 var draw_pile_view: CardView = null
 var staged_chain: Array[Card] = []
-var _chain_tick_button: Button = null
 
-var _arena_theme: ArenaThemeData = null
 var _deck_skin: DeckSkinData = null
-var _frame_data: Dictionary = {}
-var _effect_data: Dictionary = {}
 
-const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
-enum Seat { BOTTOM, TOP, LEFT, RIGHT }
-enum TableMode { SOLO_BOTS, LAN_HOST, LAN_GUEST }
-var _table_mode: TableMode = TableMode.SOLO_BOTS
-var _lan_host: LanMatchHost = null
-var _guest_clock_ms: Array[int] = [0, 0]
-var _guest_clock_running: int = -1
-var _guest_clock_synced_at_ms: int = 0
-var _guest_host_left: bool = false
-var _guest_opponent_left_msg: String = ""
-
+enum Seat { BOTTOM_LEFT, TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT }
 var _seat_of_player: Array[int] = []
 var _opp_ui: Array[Dictionary] = []
 var _bot_loop_running: bool = false
+var _remote_mode: bool = false
+var _remote_snapshot_applied: bool = false
+var _awaiting_server: bool = false
+
+var _bg_fill: ColorRect = null
+var _arena_board: Panel = null
+var _turn_ring: CenterTurnRing = null
+var _top_info_label: Label = null
+var _dock_draw_btn: Button = null
+var _chain_commit_button: Button = null
+var _dock_status_label: Label = null
+var _hand_pill_label: Label = null
 
 var _end_modal: PanelContainer = null
-var _end_rematch_btn: Button = null
-var _end_setup_btn: Button = null
-var _end_lobby_btn: Button = null
+var _end_home_btn: Button = null
 
 
 func _net() -> Node:
 	return get_node_or_null("/root/Net")
 
 
-func _rotate_setup_for_local_guest(local_uid: String) -> void:
-	var my_idx := setup.user_ids.find(local_uid)
-	assert(my_idx != -1, "Local guest user_id missing from MatchSetup")
-	if my_idx == 0:
-		return
-	var n := setup.player_count
-	var ids: Array[String] = []
-	var names: Array[String] = []
-	var bots: Array[bool] = []
-	for offset in n:
-		var src := (my_idx + offset) % n
-		ids.append(setup.user_ids[src])
-		names.append(setup.display_names[src])
-		bots.append(setup.is_bot[src])
-	setup.user_ids = ids
-	setup.display_names = names
-	setup.is_bot = bots
+func _request_exit_to_dashboard() -> void:
+	if _remote_mode:
+		_net().disconnect_all()
+	exit_to_dashboard_requested.emit()
 
 
 func _ready() -> void:
 	setup = RoomSession.setup
 	assert(setup != null, "RoomSession.setup must be set before the table opens")
-	RoomSession.remember_setup(setup)
 	RoomSession.setup = null  # consumed, so a stale setup can never be reused
-
-	var net := _net()
-	if net != null and net.is_network_active():
-		assert(setup.player_count == 2, "Only 2-player LAN matches are supported in this phase")
-		for p in setup.player_count:
-			assert(not setup.is_bot[p], "2-human LAN match cannot contain bots")
-		if net.is_host():
-			_table_mode = TableMode.LAN_HOST
-		elif net.is_client():
-			_table_mode = TableMode.LAN_GUEST
-			_rotate_setup_for_local_guest(net.local_network_user_id)
-		else:
-			assert(false, "Network is active but neither host nor client")
-	else:
+	_remote_mode = setup.network_mode.begins_with("online")
+	if not _remote_mode:
 		for p in range(1, setup.player_count):
-			assert(setup.is_bot[p], "Offline match requires bots in seats 1..N-1")
-		_table_mode = TableMode.SOLO_BOTS
+			assert(setup.is_bot[p], "Online players are not supported yet")
 
 	var prog := get_node("/root/Progression")
-	_arena_theme = CosmeticsCatalog.get_arena(str(prog.selected_arena_id))
 	_deck_skin = CosmeticsCatalog.get_deck(str(prog.selected_deck_id))
-	_frame_data = CosmeticsCatalog.get_frame(str(prog.selected_frame_id))
-	_effect_data = CosmeticsCatalog.get_table_effect(str(prog.selected_effect_id))
-	_apply_arena_theme(_arena_theme)
 
+	_build_framed_arena()
+	_apply_table_palette()
 	_apply_cream_layout()
 	_build_move_history_strip()
 	_build_call_picker()
 	_build_direction_label()
-	_build_chain_tick_button()
 
 	var mode := ModeCatalog.create(setup.mode_id, setup.player_count)
+	game = GameState.new(mode, setup.player_count)
+	clock = ChessClock.new(setup.player_count, mode.rules.clock_ms)
 	_seat_of_player = _seats_for(setup.player_count)
-
-	if _table_mode == TableMode.LAN_HOST:
-		var guest_peer_id: int = net.peer_id_for_user(setup.user_ids[1])
-		_lan_host = LanMatchHost.new(mode, setup.player_count, {1: 0, guest_peer_id: 1}, Time.get_ticks_msec())
-		game = _lan_host.game
-		clock = _lan_host.clock
-		net.match_action_received.connect(_on_match_action_received)
-		net.peer_left_match.connect(_on_peer_left_match)
-	elif _table_mode == TableMode.LAN_GUEST:
-		game = GameState.new(mode, setup.player_count)
-		clock = null
-		_guest_clock_ms = [mode.rules.clock_ms, mode.rules.clock_ms]
-		_guest_clock_running = -1
-		_guest_clock_synced_at_ms = Time.get_ticks_msec()
-		net.match_snapshot_received.connect(_on_match_snapshot_received)
-		net.opponent_left.connect(_on_guest_opponent_left)
-		net.network_error.connect(_on_guest_network_error)
-	else:
-		game = GameState.new(mode, setup.player_count)
-		clock = ChessClock.new(setup.player_count, mode.rules.clock_ms)
-		game.start_game()
-
-	game.player_eliminated.connect(_on_player_eliminated)
 	_build_opponent_ui()
 
+	if _remote_mode:
+		var net := _net()
+		assert(net != null, "Net autoload must exist for online matches")
+		if not net.match_snapshot_received.is_connected(_on_remote_snapshot_received):
+			net.match_snapshot_received.connect(_on_remote_snapshot_received)
+		if not net.connection_status_changed.is_connected(_on_remote_connection_status_changed):
+			net.connection_status_changed.connect(_on_remote_connection_status_changed)
+		if not net.opponent_left.is_connected(_on_remote_opponent_left):
+			net.opponent_left.connect(_on_remote_opponent_left)
+		if not net.network_error.is_connected(_on_remote_network_error):
+			net.network_error.connect(_on_remote_network_error)
+
+		_update_player_names()
+		_update_avatars()
+		if not net.latest_snapshot.is_empty():
+			_apply_remote_snapshot(net.latest_snapshot)
+		return
+
+	game.player_eliminated.connect(_on_player_eliminated)
+	game.start_game()
+	var initial_top: Card = game.top_card()
+	if initial_top != null:
+		_record_move_card(initial_top)
+		_last_recorded_top_card = initial_top
+
+	_update_hand_count_labels()
+	_update_niko_kadi_button_style()
+	_update_suit_picker_niko_style()
 	_update_player_names()
 	_update_avatars()
+	_update_move_history_ui()
 
-	if _table_mode == TableMode.LAN_GUEST:
-		_update_hand_count_labels()
-		_update_niko_kadi_button_style()
-		_update_suit_picker_niko_style()
-		_update_move_history_ui()
-		_update_suit_indicator()
-		_update_ui_state()
-	else:
-		var initial_top: Card = game.top_card()
-		if initial_top != null:
-			_record_move_card(initial_top)
-			_last_recorded_top_card = initial_top
-		_update_hand_count_labels()
-		_update_niko_kadi_button_style()
-		_update_suit_picker_niko_style()
-		_update_move_history_ui()
-		_show_deal()
-		_play_sfx("card_shuffle")
-		_update_suit_indicator()
-		_update_ui_state()
-		if _table_mode == TableMode.SOLO_BOTS:
-			_start_turn_clock(0)
-			_maybe_start_bot()
-		else:
-			_broadcast_lan_snapshots()
-			net.ping_peers()
+	_show_deal()
+	_update_suit_indicator()
+	_update_ui_state()
+	_start_turn_clock(0)
+	_maybe_start_bot()
 
 
 func _exit_tree() -> void:
+	if not _remote_mode:
+		return
 	var net := _net()
 	if net == null:
 		return
-	if net.match_action_received.is_connected(_on_match_action_received):
-		net.match_action_received.disconnect(_on_match_action_received)
-	if net.peer_left_match.is_connected(_on_peer_left_match):
-		net.peer_left_match.disconnect(_on_peer_left_match)
-	if net.match_snapshot_received.is_connected(_on_match_snapshot_received):
-		net.match_snapshot_received.disconnect(_on_match_snapshot_received)
-	if net.opponent_left.is_connected(_on_guest_opponent_left):
-		net.opponent_left.disconnect(_on_guest_opponent_left)
-	if net.network_error.is_connected(_on_guest_network_error):
-		net.network_error.disconnect(_on_guest_network_error)
+	if net.match_snapshot_received.is_connected(_on_remote_snapshot_received):
+		net.match_snapshot_received.disconnect(_on_remote_snapshot_received)
+	if net.connection_status_changed.is_connected(_on_remote_connection_status_changed):
+		net.connection_status_changed.disconnect(_on_remote_connection_status_changed)
+	if net.opponent_left.is_connected(_on_remote_opponent_left):
+		net.opponent_left.disconnect(_on_remote_opponent_left)
+	if net.network_error.is_connected(_on_remote_network_error):
+		net.network_error.disconnect(_on_remote_network_error)
 
 
-func _play_sfx(cue_id: String) -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio != null and audio.has_method("play_sfx"):
-		audio.play_sfx(cue_id)
+func _on_remote_snapshot_received(snapshot: Dictionary) -> void:
+	if _remote_mode:
+		_apply_remote_snapshot(snapshot)
+
+
+func _apply_remote_snapshot(snapshot: Dictionary) -> void:
+	var first_snapshot := not _remote_snapshot_applied
+	var discards := LanMatchHost.apply_snapshot_to_mirror(game, snapshot)
+	var top := game.top_card()
+	if first_snapshot:
+		for discarded in discards:
+			_record_move_card(discarded)
+		_remote_snapshot_applied = true
+	elif top != null:
+		var top_signature := {"rank": top.rank, "suit": top.suit}
+		if top_signature != _last_recorded_top_signature:
+			_record_move_card(top)
+
+	if top != null:
+		_last_recorded_top_signature = {"rank": top.rank, "suit": top.suit}
+		_last_recorded_top_card = top
+
+	_awaiting_server = false
+	_update_remote_clock(snapshot)
+	if game.current_player != 0 or _is_over():
+		staged_chain.clear()
+		suit_picker_overlay.visible = false
+		call_picker_overlay.visible = false
+		is_call_picker_niko = false
+
+	_update_niko_kadi_button_style()
+	_update_hand_count_labels()
+	_update_move_history_ui()
+	_show_deal()
+	_update_suit_indicator()
+	_update_ui_state()
+	_check_game_over()
+
+	if game.current_player == 0 and not _is_over():
+		if game.awaiting_suit_choice:
+			_show_suit_picker()
+		elif game.awaiting_call:
+			_show_call_picker()
+
+
+func _update_remote_clock(snapshot: Dictionary) -> void:
+	var remaining: Array = snapshot.get("clock_remaining_ms", [])
+	assert(remaining.size() == game.player_count, "Snapshot clock_remaining_ms mismatch")
+	clock.remaining_ms.clear()
+	for value in remaining:
+		clock.remaining_ms.append(int(value))
+	for p in game.player_count:
+		clock.retired[p] = not game.active[p]
+	clock.running_player = -1
+	var running_player := int(snapshot.get("clock_running_player", -1))
+	if running_player != -1:
+		clock.start(running_player, Time.get_ticks_msec())
+	_update_clock_display()
+
+
+func _on_remote_connection_status_changed(_status_text: String, is_connected: bool) -> void:
+	if _remote_mode and not is_connected:
+		_request_exit_to_dashboard()
+
+
+func _on_remote_opponent_left(_message: String) -> void:
+	if _remote_mode:
+		_request_exit_to_dashboard()
+
+
+func _on_remote_network_error(message: String) -> void:
+	if _remote_mode:
+		print("Online match error: %s" % message)
+
+
+func _send_remote_action(action: String, payload: Dictionary = {}) -> void:
+	assert(_remote_mode, "Remote action used outside online mode")
+	assert(_remote_snapshot_applied or action == "declare_late", "Cannot send an online action before the first snapshot")
+	assert(not _awaiting_server, "Cannot send an online action while waiting for a snapshot")
+	_net().send_match_action(action, payload)
+	if action != "declare_late":
+		_awaiting_server = true
+		_update_niko_kadi_button_style()
+		if call_picker_overlay.visible:
+			_refresh_call_picker()
 
 
 func _notification(what: int) -> void:
@@ -307,7 +339,6 @@ func _notification(what: int) -> void:
 		Node.NOTIFICATION_APPLICATION_RESUMED:
 			if clock and clock.running_player != -1:
 				clock.resume(Time.get_ticks_msec())
-
 
 func _apply_cream_layout() -> void:
 	for legacy in [
@@ -337,178 +368,215 @@ func _apply_cream_layout() -> void:
 			n.visible = false
 
 	top_bar.position = Vector2.ZERO
+	top_bar.z_index = 36
 	opp_area.position = Vector2.ZERO
+	opp_area.z_index = 15
 	center_area.position = Vector2.ZERO
+	center_area.z_index = 6
 	my_area.position = Vector2.ZERO
+	my_area.z_index = 15
 	bottom_controls.position = Vector2.ZERO
+	bottom_controls.z_index = 36
 
-	# Top Bar: Enlarged Quit Button tucked safely below notch
-	lobby_button.position = Vector2(MARGIN, TOP_SAFE_Y)
-	lobby_button.size = Vector2(162.0, 62.0)
-	lobby_button.text = "‹ Quit"
+	# Top Bar: Tactile Quit Pill tucked cleanly below front camera / notch
+	lobby_button.position = Vector2(36.0, TOP_SAFE_Y)
+	lobby_button.size = Vector2(116.0, 52.0)
+	lobby_button.text = "Quit"
 	lobby_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lobby_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	lobby_button.add_theme_font_size_override("font_size", 24)
-	UrbanTheme.apply_button_variant(lobby_button, "secondary", 22)
+	lobby_button.add_theme_font_size_override("font_size", 18)
+	UrbanTheme.apply_button_variant(lobby_button, "secondary", 26)
 
-	# Circular Suit Badge (larger for at-a-glance readability)
-	suit_indicator_panel.position = Vector2(325.0, 668.0)
-	suit_indicator_panel.size = Vector2(70.0, 70.0)
-	_style_panel(suit_indicator_panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 35)
+	# Active Suit & Direction Pill tucked neatly below center piles
+	suit_indicator_panel.position = Vector2(270.0, 558.0)
+	suit_indicator_panel.size = Vector2(180.0, 42.0)
+	suit_indicator_panel.z_index = 5
+	_style_panel(suit_indicator_panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 21)
 	suit_indicator_label.position = Vector2.ZERO
 	suit_indicator_label.size = suit_indicator_panel.size
 	suit_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	suit_indicator_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	suit_indicator_label.add_theme_font_size_override("font_size", 38)
+	suit_indicator_label.add_theme_font_override("font", UrbanTheme.font_ui())
+	suit_indicator_label.add_theme_font_size_override("font_size", 18)
 
-	# Restyle Draw & Discard Slot Outlines in Warm Espresso Ink
-	if draw_pile_slot != null:
-		_style_panel(draw_pile_slot, Color(UrbanTheme.BG_INSET, 0.55), Color(UrbanTheme.INK_ESPRESSO, 0.35), 2, 14)
-	if discard_slot != null:
-		_style_panel(discard_slot, Color(UrbanTheme.BG_INSET, 0.55), Color(UrbanTheme.INK_ESPRESSO, 0.35), 2, 14)
+	# Bottom-Left Corner Seat (Local Player anchored onto framed board corner, zero avatar/text overlap)
+	my_panel.position = Vector2(20.0, 746.0)
+	my_panel.size = CORNER_RIBBON_SIZE
+	_style_panel(my_panel, Color("#B84C10"), Color("#5C2204"), 2, 12)
 
-	# Bottom Dock (y: 1144..1228) - enlarged player capsule + NIKO KADI button
-	my_panel.position = Vector2(MARGIN, 1144.0)
-	my_panel.size = Vector2(276.0, 84.0)
-	_style_panel(my_panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 18)
-
-	var frame_border: Color = _frame_data.get("border_color", UrbanTheme.INK_ESPRESSO)
-	var frame_bg: Color = _frame_data.get("bg_color", UrbanTheme.BG_INSET)
-	my_avatar.position = Vector2(12.0, 16.0)
-	my_avatar.size = Vector2(52.0, 52.0)
-	_style_panel(my_avatar, frame_bg, frame_border, 3, 26)
+	my_avatar.position = Vector2((CORNER_RIBBON_SIZE.x - OPP_PFP_SIZE.x) * 0.5, -54.0)
+	my_avatar.size = OPP_PFP_SIZE
+	my_avatar.z_index = 2
+	_style_panel(my_avatar, Color("#2B2118"), UrbanTheme.SURFACE_IVORY, 3, 30)
 	my_avatar_label.position = Vector2.ZERO
 	my_avatar_label.size = my_avatar.size
 	my_avatar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	my_avatar_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	my_avatar_label.add_theme_font_size_override("font_size", 24)
-	my_avatar_label.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD)
+	my_avatar_label.add_theme_font_size_override("font_size", 22)
+	my_avatar_label.add_theme_color_override("font_color", Color("#E88542"))
 
-	my_name_label.position = Vector2(74.0, 10.0)
-	my_name_label.size = Vector2(190.0, 30.0)
-	my_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	my_name_label.position = Vector2(8.0, 10.0)
+	my_name_label.size = Vector2(154.0, 22.0)
+	my_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	my_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	my_name_label.clip_text = true
-	my_name_label.add_theme_font_override("font", UrbanTheme.font_ui())
-	my_name_label.add_theme_font_size_override("font_size", 22)
-	my_name_label.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
+	my_name_label.add_theme_font_size_override("font_size", 15)
+	my_name_label.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
 
-	my_count_label.position = Vector2(74.0, 44.0)
-	my_count_label.size = Vector2(76.0, 28.0)
+	my_count_label.position = Vector2(10.0, 33.0)
+	my_count_label.size = Vector2(66.0, 20.0)
 	my_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	my_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	my_count_label.add_theme_font_override("font", UrbanTheme.font_condensed())
-	my_count_label.add_theme_font_size_override("font_size", 21)
+	my_count_label.add_theme_font_size_override("font_size", 13)
 
-	_add_capsule_divider(my_panel, Vector2(154.0, 48.0), 20.0, Color(UrbanTheme.INK_ESPRESSO, 0.22))
-
-	my_clock_label.position = Vector2(166.0, 44.0)
-	my_clock_label.size = Vector2(102.0, 28.0)
-	my_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	my_clock_label.position = Vector2(80.0, 33.0)
+	my_clock_label.size = Vector2(80.0, 20.0)
+	my_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	my_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	my_clock_label.add_theme_font_override("font", UrbanTheme.font_condensed())
-	my_clock_label.add_theme_font_size_override("font_size", 22)
+	my_clock_label.add_theme_font_size_override("font_size", 13)
+	my_clock_label.visible = false
 
-	var effect_tint: Color = _effect_data.get("tint", UrbanTheme.ACCENT_OXBLOOD)
 	my_turn_indicator.position = Vector2.ZERO
 	my_turn_indicator.size = my_panel.size
 	my_turn_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_panel(my_turn_indicator, Color(0, 0, 0, 0), effect_tint if effect_tint != UrbanTheme.INK_ESPRESSO else UrbanTheme.ACCENT_OXBLOOD, 4, 18)
+	_style_panel(my_turn_indicator, Color(0, 0, 0, 0), Color("#FFE3A3"), 3, 12)
 
-	my_penalty_badge.position = Vector2(150.0, -30.0)
-	my_penalty_badge.size = Vector2(126.0, 26.0)
-	my_penalty_badge.add_theme_font_size_override("font_size", 20)
+	my_penalty_badge.position = Vector2(118.0, -48.0)
+	my_penalty_badge.size = Vector2(56.0, 24.0)
 
-	# Tactile Enlarged NIKO KADI CTA
-	niko_kadi_button.position = Vector2(444.0, 1144.0)
-	niko_kadi_button.size = Vector2(240.0, 84.0)
+	# Grounded Bottom Dock CTA (leaves x: 324..462 open for additional button)
+	niko_kadi_button.position = Vector2(472.0, 1164.0)
+	niko_kadi_button.size = Vector2(204.0, 60.0)
 	niko_kadi_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	niko_kadi_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	niko_kadi_button.add_theme_font_size_override("font_size", 25)
+	niko_kadi_button.add_theme_font_size_override("font_size", 18)
 
-	# Restyle Declaration Banners in Cream / Oxblood / Terracotta
 	for banner in [opponent_banner, player_banner]:
 		if banner != null:
-			banner.position = Vector2(220.0, TOP_SAFE_Y + 4.0)
-			banner.size = Vector2(464.0, 54.0)
-			var is_opp: bool = banner == opponent_banner
-			_style_panel(banner, UrbanTheme.ACCENT_OXBLOOD_BRIGHT if is_opp else UrbanTheme.ACCENT_TERRACOTTA, UrbanTheme.INK_ESPRESSO, 2, 18)
-			var blbl := banner.get_node_or_null("Label") as Label
-			if blbl != null:
-				blbl.position = Vector2.ZERO
-				blbl.size = banner.size
-				blbl.text = "OPPONENT CALLED NIKO KADI!" if is_opp else "NIKO KADI DECLARED!"
-				blbl.add_theme_font_override("font", UrbanTheme.font_ui())
-				blbl.add_theme_font_size_override("font_size", 22)
-				blbl.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
-
-	_style_suit_picker_cream()
-
-	_fit_fullscreen_layers()
-	if not get_viewport().size_changed.is_connected(_fit_fullscreen_layers):
-		get_viewport().size_changed.connect(_fit_fullscreen_layers)
-
-
-func _style_suit_picker_cream() -> void:
-	if suit_picker_overlay != null:
-		suit_picker_overlay.color = Color(0.102, 0.086, 0.071, 0.64)
-	if suit_picker_bg != null:
-		suit_picker_bg.position = Vector2(80.0, 380.0)
-		suit_picker_bg.size = Vector2(560.0, 460.0)
-		_style_panel(suit_picker_bg, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 24)
-		if suit_picker_bg.get_node_or_null("CreamTitle") == null:
-			var t := UrbanTheme.make_label("CHOOSE NEXT SUIT", 30, UrbanTheme.INK_ESPRESSO, "display")
-			t.name = "CreamTitle"
-			t.position = Vector2(0.0, 20.0)
-			t.size = Vector2(560.0, 48.0)
-			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			suit_picker_bg.add_child(t)
-
-	var positions := [
-		Vector2(126.0, 464.0),
-		Vector2(374.0, 464.0),
-		Vector2(126.0, 594.0),
-		Vector2(374.0, 594.0),
-	]
-	for s in range(mini(suit_buttons.size(), 4)):
-		var b := suit_buttons[s]
-		b.text = SUIT_SYMBOLS[s]
-		b.position = positions[s]
-		b.size = Vector2(220.0, 112.0)
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_override("font", UrbanTheme.font_ui())
-		b.add_theme_font_size_override("font_size", 56)
-		UrbanTheme.apply_button_variant(b, "secondary", 22)
-		var is_red := s == 0 or s == 1
-		var col := UrbanTheme.ACCENT_OXBLOOD if is_red else UrbanTheme.INK_ESPRESSO
-		b.add_theme_color_override("font_color", col)
-		b.add_theme_color_override("font_hover_color", col)
-		b.add_theme_color_override("font_pressed_color", col)
-
-	if suit_picker_niko_button != null:
-		suit_picker_niko_button.position = Vector2(126.0, 730.0)
-		suit_picker_niko_button.size = Vector2(468.0, 68.0)
-		suit_picker_niko_button.focus_mode = Control.FOCUS_NONE
-		suit_picker_niko_button.add_theme_font_override("font", UrbanTheme.font_ui())
-		suit_picker_niko_button.add_theme_font_size_override("font_size", 24)
-
-
-func _fit_fullscreen_layers() -> void:
-	var vp := get_viewport()
-	if vp == null:
-		return
-	var vp_size := vp.get_visible_rect().size
-	var full_size := Vector2(maxf(SCREEN_SIZE.x, vp_size.x), maxf(SCREEN_SIZE.y, vp_size.y))
-	for layer in [background, felt_texture, vignette, suit_picker_overlay, call_picker_overlay]:
-		if layer != null:
-			layer.position = Vector2.ZERO
-			layer.size = full_size
+			banner.position = Vector2(180.0, TOP_SAFE_Y + 58.0)
+			banner.size = Vector2(360.0, 32.0)
 
 	if game_over_label != null:
 		game_over_label.visible = false
 
+func _build_framed_arena() -> void:
+	if _arena_board != null:
+		return
+
+	# Full-viewport solid arena backdrop replacing legacy green felt textures
+	_bg_fill = ColorRect.new()
+	_bg_fill.name = "ArenaCreamBackdrop"
+	_bg_fill.position = Vector2.ZERO
+	_bg_fill.size = SCREEN_SIZE
+	_bg_fill.z_index = 0
+	_bg_fill.color = UrbanTheme.BG_DIRTY_CREAM
+	_bg_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bg_fill)
+	move_child(_bg_fill, 0)
+
+	# Top-right compact Coins / RP capsule
+	var top_info := Panel.new()
+	top_info.name = "TopInfoCapsule"
+	top_info.position = Vector2(464.0, TOP_SAFE_Y)
+	top_info.size = Vector2(220.0, 52.0)
+	top_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(top_info, Color("#1A140F"), Color(UrbanTheme.SURFACE_IVORY, 0.25), 2, 26)
+	top_bar.add_child(top_info)
+	var prog := get_node("/root/Progression")
+	_top_info_label = _make_panel_label(top_info, Vector2.ZERO, top_info.size, 14)
+	_top_info_label.text = "%d COINS · %d RP" % [int(prog.coins), int(prog.rank_points)]
+	_top_info_label.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
+
+	# Central Framed Tabletop Board
+	_arena_board = Panel.new()
+	_arena_board.name = "FramedArenaBoard"
+	_arena_board.position = BOARD_RECT.position
+	_arena_board.size = BOARD_RECT.size
+	_arena_board.z_index = 1
+	_arena_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(_arena_board, Color("#F3EBDD"), Color("#3B291C"), 8, 28)
+	add_child(_arena_board)
+
+	var inner_trim := Panel.new()
+	inner_trim.position = Vector2(12.0, 12.0)
+	inner_trim.size = BOARD_RECT.size - Vector2(24.0, 24.0)
+	inner_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(inner_trim, Color(0, 0, 0, 0), Color(Color("#8A5A36"), 0.35), 2, 20)
+	_arena_board.add_child(inner_trim)
+
+	# 4-Segment Glowing Center Turn Circle (quadrants align with 4 table corners)
+	_turn_ring = CenterTurnRing.new()
+	_turn_ring.name = "CenterTurnRing"
+	_turn_ring.position = Vector2(114.0, 64.0)
+	_turn_ring.size = Vector2(420.0, 420.0)
+	_turn_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arena_board.add_child(_turn_ring)
+
+	# Top Scroll Banner overlapping board header
+	var scroll := Panel.new()
+	scroll.position = Vector2((BOARD_RECT.size.x - 216.0) * 0.5, -17.0)
+	scroll.size = Vector2(216.0, 34.0)
+	scroll.z_index = 3
+	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(scroll, Color("#F6EBD4"), Color("#3B291C"), 2, 17)
+	_arena_board.add_child(scroll)
+	var scroll_lbl := _make_panel_label(scroll, Vector2.ZERO, scroll.size, 13)
+	scroll_lbl.text = "LAST 5 PLAYS"
+	scroll_lbl.add_theme_color_override("font_color", Color("#3B291C"))
+
+	# Floating Hand Count Pill below player hand fan (effective z_index = 15 + 18 = 33)
+	var hand_pill := Panel.new()
+	hand_pill.position = Vector2(272.0, 1072.0)
+	hand_pill.size = Vector2(176.0, 36.0)
+	hand_pill.z_index = 18
+	hand_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(hand_pill, Color("#D98E32"), Color("#3B291C"), 2, 18)
+	my_area.add_child(hand_pill)
+	_hand_pill_label = _make_panel_label(hand_pill, Vector2.ZERO, hand_pill.size, 14)
+	_hand_pill_label.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
+
+	# Grounded Dark Espresso Bottom Dock Bar
+	var dock_bg := Panel.new()
+	dock_bg.position = Vector2(24.0, 1144.0)
+	dock_bg.size = Vector2(672.0, 100.0)
+	dock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(dock_bg, Color("#1A140F"), Color(UrbanTheme.SURFACE_IVORY, 0.16), 2, 26)
+	bottom_controls.add_child(dock_bg)
+	bottom_controls.move_child(dock_bg, 0)
+
+	_dock_draw_btn = Button.new()
+	_dock_draw_btn.position = Vector2(44.0, 1164.0)
+	_dock_draw_btn.size = Vector2(60.0, 60.0)
+	_dock_draw_btn.text = "+1"
+	_dock_draw_btn.focus_mode = Control.FOCUS_NONE
+	_dock_draw_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_draw_btn.add_theme_font_override("font", UrbanTheme.font_ui())
+	_dock_draw_btn.add_theme_font_size_override("font_size", 20)
+	UrbanTheme.apply_button_variant(_dock_draw_btn, "secondary", 30)
+	bottom_controls.add_child(_dock_draw_btn)
+
+	var status_pill := Panel.new()
+	status_pill.position = Vector2(116.0, 1166.0)
+	status_pill.size = Vector2(198.0, 56.0)
+	status_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_panel(status_pill, Color("#2B2118"), Color(UrbanTheme.SURFACE_IVORY, 0.18), 1, 28)
+	bottom_controls.add_child(status_pill)
+	_dock_status_label = _make_panel_label(status_pill, Vector2(10.0, 0.0), status_pill.size - Vector2(20.0, 0.0), 24)
+	_dock_status_label.clip_text = true
+	_dock_status_label.add_theme_color_override("font_color", Color("#E8A54B"))
+
+	_chain_commit_button = Button.new()
+	_chain_commit_button.name = "ChainCommitButton"
+	_chain_commit_button.position = Vector2(320.0, 1164.0)
+	_chain_commit_button.size = Vector2(148.0, 60.0)
+	_chain_commit_button.text = "PLAY CHAIN"
+	_chain_commit_button.visible = false
+	_chain_commit_button.focus_mode = Control.FOCUS_NONE
+	_chain_commit_button.add_theme_font_override("font", UrbanTheme.font_ui())
+	_chain_commit_button.add_theme_font_size_override("font_size", 15)
+	UrbanTheme.apply_button_variant(_chain_commit_button, "terracotta", 15)
+	_chain_commit_button.pressed.connect(_commit_staged_chain)
+	bottom_controls.add_child(_chain_commit_button)
 
 func _add_capsule_divider(parent: Control, pos: Vector2, height: float, col: Color) -> void:
 	if parent.get_node_or_null("StatsDivider") != null:
@@ -520,7 +588,6 @@ func _add_capsule_divider(parent: Control, pos: Vector2, height: float, col: Col
 	div.color = col
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(div)
-
 
 func _build_move_history_strip() -> void:
 	if _history_row != null:
@@ -553,21 +620,19 @@ func _build_move_history_strip() -> void:
 		var rank_lbl := Label.new()
 		rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rank_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rank_lbl.add_theme_font_override("font", UrbanTheme.font_condensed())
-		rank_lbl.add_theme_font_size_override("font_size", 28)
+		rank_lbl.add_theme_font_size_override("font_size", 20)
 		rank_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(rank_lbl)
 
 		var suit_lbl := Label.new()
 		suit_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		suit_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		suit_lbl.add_theme_font_size_override("font_size", 28)
+		suit_lbl.add_theme_font_size_override("font_size", 20)
 		suit_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(suit_lbl)
 
 		_history_row.add_child(slot)
 		_history_slots.append({"panel": slot, "rank": rank_lbl, "suit": suit_lbl})
-
 
 func _record_move_card(card: Card) -> void:
 	if card == null:
@@ -575,7 +640,6 @@ func _record_move_card(card: Card) -> void:
 	_recent_moves.append({"rank": card.rank, "suit": card.suit})
 	while _recent_moves.size() > MAX_RECENT_MOVES:
 		_recent_moves.pop_front()
-
 
 func _rank_to_text(rank_val: int) -> String:
 	match rank_val:
@@ -589,7 +653,6 @@ func _rank_to_text(rank_val: int) -> String:
 			return "K"
 		_:
 			return str(rank_val)
-
 
 func _update_move_history_ui() -> void:
 	if _history_slots.is_empty():
@@ -610,7 +673,7 @@ func _update_move_history_ui() -> void:
 
 		var move: Dictionary = _recent_moves[i]
 		var is_latest: bool = (i == count - 1)
-		panel.modulate = Color(1.0, 1.0, 1.0, 1.0 if is_latest else (0.62 + float(i) * 0.09))
+		panel.modulate = Color(1.0, 1.0, 1.0, 1.0 if is_latest else (0.58 + float(i) * 0.10))
 		_style_panel(panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO if is_latest else Color(UrbanTheme.INK_ESPRESSO, 0.28), 2 if is_latest else 1, 12)
 
 		var suit_idx: int = int(move["suit"])
@@ -619,7 +682,6 @@ func _update_move_history_ui() -> void:
 		rank_lbl.add_theme_color_override("font_color", text_col)
 		suit_lbl.text = SUIT_SYMBOLS[clampi(suit_idx, 0, 3)]
 		suit_lbl.add_theme_color_override("font_color", text_col)
-
 
 func _style_panel(ctrl: Control, bg: Color, border: Color, border_w: int, radius: int) -> void:
 	var sb := UrbanTheme.make_panel_style(bg, border, radius, border_w, 0.12)
@@ -633,34 +695,30 @@ func _style_panel(ctrl: Control, bg: Color, border: Color, border_w: int, radius
 	else:
 		ctrl.add_theme_stylebox_override("panel", sb)
 
-
-func _apply_arena_theme(theme: ArenaThemeData) -> void:
-	if not theme:
-		return
-	var cream_bg := UrbanTheme.BG_DIRTY_CREAM
-	if background != null:
-		background.modulate = cream_bg if theme.id == "emerald_lounge" else theme.primary_tint
-	if felt_texture != null:
-		felt_texture.modulate = cream_bg if theme.id == "emerald_lounge" else theme.primary_tint
+func _apply_table_palette() -> void:
+	for legacy_bg in [background, felt_texture, draw_pile_slot, discard_slot]:
+		if legacy_bg != null:
+			legacy_bg.visible = false
 	if vignette != null:
-		vignette.color = Color(0.102, 0.086, 0.071, 0.14) if theme.id == "emerald_lounge" else theme.vignette_color
+		vignette.visible = false
 
+	if _bg_fill != null:
+		_bg_fill.color = UrbanTheme.BG_DIRTY_CREAM
+	if _arena_board != null:
+		_style_panel(_arena_board, Color("#F3EBDD"), Color("#3B291C"), 8, 28)
 
 func _update_player_names() -> void:
 	my_name_label.text = setup.display_names[0]
 	for p in range(1, setup.player_count):
 		_opp_ui[p]["name"].text = setup.display_names[p]
 
-
 func _update_avatars() -> void:
-	var prog := get_node_or_null("/root/Progression")
-	my_avatar_label.text = UrbanTheme.get_avatar_glyph(str(prog.avatar_id)) if prog != null else "♥"
-
+	my_avatar_label.text = "♥"
 
 func _update_hand_count_labels() -> void:
 	var limit: int = game.mode.rules.max_hand
-	var warning := UrbanTheme.ACCENT_OXBLOOD
-	var normal := UrbanTheme.INK_UMBER
+	var warning := Color("#FFD79A")
+	var normal := UrbanTheme.SURFACE_IVORY
 	for p in game.player_count:
 		var label: Label = my_count_label if p == 0 else _opp_ui[p]["count"]
 		if not game.active[p]:
@@ -669,12 +727,13 @@ func _update_hand_count_labels() -> void:
 		var n: int = game.hands[p].size()
 		label.text = "%d/%d" % [n, limit]
 		label.add_theme_color_override("font_color", warning if n >= limit - 1 else normal)
-
+	if _hand_pill_label != null:
+		_hand_pill_label.text = "HAND · %d/%d" % [game.hands[0].size(), limit]
 
 func _update_niko_kadi_button_style() -> void:
 	var standby := not _can_show_niko_kadi() and not _late_declare_open
 	niko_kadi_button.visible = not _is_over()
-	niko_kadi_button.disabled = standby
+	niko_kadi_button.disabled = standby or (_remote_mode and _awaiting_server)
 
 	if is_niko_kadi_declared or _late_declare_open:
 		niko_kadi_button.text = "NIKO KADI!"
@@ -685,25 +744,20 @@ func _update_niko_kadi_button_style() -> void:
 	else:
 		niko_kadi_button.text = "NIKO KADI"
 		UrbanTheme.apply_button_variant(niko_kadi_button, "ghost", 24)
-
+		_style_panel(niko_kadi_button, Color("#3A2E24"), Color("#5B4A3C"), 2, 24)
+		niko_kadi_button.add_theme_color_override("font_disabled_color", Color("#9C8F80"))
 
 func _update_suit_picker_niko_style() -> void:
 	if suit_picker_niko_button == null:
 		return
 	suit_picker_niko_button.text = "Niko Kadi: ON" if is_suit_picker_niko else "Niko Kadi: OFF"
-	UrbanTheme.apply_button_variant(suit_picker_niko_button, "oxblood" if is_suit_picker_niko else "secondary", 20)
-
+	UrbanTheme.apply_button_variant(suit_picker_niko_button, "oxblood" if is_suit_picker_niko else "secondary", 16)
 
 func _process(delta: float) -> void:
-	if _table_mode == TableMode.LAN_HOST and not _is_over():
-		if _lan_host.tick(Time.get_ticks_msec()):
-			_on_host_state_changed()
-
 	var opp_declared := _any_opponent_declared()
 	if opp_declared and not _opp_declare_seen:
 		_opp_declare_seen = true
 		_opp_declare_until_msec = Time.get_ticks_msec() + 2500
-		_play_sfx("niko_kadi")
 	elif not opp_declared:
 		_opp_declare_seen = false
 
@@ -715,24 +769,26 @@ func _process(delta: float) -> void:
 		_my_declare_seen = false
 
 	_update_declaration_banner()
-	if _table_mode == TableMode.SOLO_BOTS:
-		_check_jump_state()
-		_check_clock_flag()
+	_check_jump_state()
 	_update_clock_display()
+	_check_clock_flag()
 	_update_turn_indicators()
 	_update_penalty_badges()
 
 	_pulse_time += delta
+	if _turn_ring != null:
+		var active_seat: int = _seat_of_player[game.current_player] if (not _is_over() and game.current_player < _seat_of_player.size()) else -1
+		_turn_ring.set_turn_state(active_seat, _pulse_time, true)
+
 	var wave := 0.5 + 0.5 * sin(_pulse_time * 8.0)
 	for banner in [opponent_banner, player_banner]:
 		if banner != null and banner.visible:
-			banner.modulate = Color(1, 1, 1, 0.82 + 0.18 * wave)
+			banner.modulate = Color(1, 1, 1, 0.78 + 0.22 * wave)
 
 	_clock_update_timer += delta
 	if _clock_update_timer >= 2.0:
 		_clock_update_timer = 0.0
 		_send_ping()
-
 
 func _update_declaration_banner() -> void:
 	if opponent_banner == null or player_banner == null:
@@ -747,12 +803,9 @@ func _update_declaration_banner() -> void:
 	opponent_banner.visible = _any_opponent_declared() or (in_final_reveal and now < _opp_declare_until_msec)
 	player_banner.visible = game.has_declared(0) or (in_final_reveal and now < _my_declare_until_msec)
 
-
 func _update_ui_state() -> void:
 	if _is_over():
 		niko_kadi_button.visible = false
-		if _chain_tick_button != null:
-			_chain_tick_button.visible = false
 		_update_declaration_banner()
 		return
 
@@ -769,45 +822,26 @@ func _update_ui_state() -> void:
 	_update_declaration_banner()
 	_check_jump_state()
 	_check_forced_pickup()
-	_update_chain_tick_button()
-
 
 func _format_ms(ms: int) -> String:
 	if ms < 0:
 		ms = 0
-	var total_seconds: int = ms / 1000
-	var minutes: int = total_seconds / 60
+	var total_seconds: int = floori(float(ms) / 1000.0)
+	var minutes: int = floori(float(total_seconds) / 60.0)
 	var seconds: int = total_seconds % 60
 	return "%02d:%02d" % [minutes, seconds]
 
-
 func _update_clock_display() -> void:
-	var now: int = Time.get_ticks_msec()
-	var running: int = -1
-	if _table_mode == TableMode.LAN_GUEST:
-		running = _guest_clock_running
-	elif clock != null:
-		running = clock.running_player
-	else:
+	if not clock:
 		return
-
-	for p in game.player_count:
-		var label: Label = my_clock_label if p == 0 else _opp_ui[p]["clock"]
-		var left_ms: int = 0
-		if _table_mode == TableMode.LAN_GUEST:
-			left_ms = _guest_clock_ms[p]
-			if p == running and not _is_over():
-				left_ms -= (now - _guest_clock_synced_at_ms)
-		else:
-			left_ms = clock.time_left(p, now)
-		label.text = _format_ms(left_ms)
-		label.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD if p == running else UrbanTheme.INK_ESPRESSO)
-		if p == 0 and p == running and not _is_over() and left_ms > 0 and left_ms <= 15000:
-			var sec_bucket: int = int(left_ms / 1000)
-			if sec_bucket != _last_tick_second:
-				_last_tick_second = sec_bucket
-				_play_sfx("clock_tick")
-
+	var now: int = Time.get_ticks_msec()
+	var running: int = clock.running_player
+	for p in range(1, game.player_count):
+		var label: Label = _opp_ui[p]["clock"]
+		label.text = _format_ms(clock.time_left(p, now))
+		label.add_theme_color_override("font_color", Color("#FFE3A3") if p == running else UrbanTheme.SURFACE_IVORY)
+	if _dock_status_label != null:
+		_dock_status_label.text = _format_ms(clock.time_left(0, now))
 
 func _update_turn_indicators() -> void:
 	var active := not _is_over()
@@ -827,7 +861,6 @@ func _update_turn_indicators() -> void:
 		else:
 			panel.modulate = Color(0.95, 0.94, 0.92, 0.92)
 
-
 func _update_penalty_badges() -> void:
 	var has_penalty := game.pending_penalty > 0
 	var wave := 0.5 + 0.5 * sin(_pulse_time * 10.0)
@@ -841,16 +874,15 @@ func _update_penalty_badges() -> void:
 			badge.text = "+%d" % game.pending_penalty
 			badge.modulate = badge_mod
 
-
 func _check_clock_flag() -> void:
-	if not clock or _is_over():
+	if _remote_mode or not clock or _is_over():
 		return
 	var flagged: int = clock.flagged_player(Time.get_ticks_msec())
 	if flagged == -1:
 		return
 	_stop_turn_clock(flagged)
 	staged_chain.clear()
-	_update_chain_tick_button()
+	_refresh_staged_visuals()
 	_answer_timer_token += 1
 	_cancel_jump_flow()
 	game.resolve_timeout(flagged)
@@ -864,26 +896,24 @@ func _check_clock_flag() -> void:
 		else:
 			_maybe_start_bot()
 
-
 func _send_ping() -> void:
-	if _table_mode == TableMode.LAN_HOST and not _is_over():
+	if _remote_mode:
 		var net := _net()
-		net.ping_peers()
-		_broadcast_lan_snapshots()
-
+		if net != null and net.is_network_active():
+			net.send_online_ping()
 
 func _start_turn_clock(player: int) -> void:
 	if clock and clock.running_player == -1:
 		clock.start(player, Time.get_ticks_msec())
 
-
 func _stop_turn_clock(_player: int) -> void:
 	if clock and clock.running_player != -1:
 		clock.stop(Time.get_ticks_msec(), 0)
 
-
 func _check_jump_state() -> void:
-	if _table_mode != TableMode.SOLO_BOTS:
+	if _remote_mode:
+		_jump_state_active = false
+		_jump_waiting_for_input = false
 		return
 	var active := game.current_player == 0 and game.pending_jump_rank != 0 and not _is_over()
 	if not active:
@@ -895,7 +925,6 @@ func _check_jump_state() -> void:
 		return
 	_jump_state_active = true
 	_start_jump_flow()
-
 
 func _start_jump_flow() -> void:
 	_jump_flow_token += 1
@@ -920,79 +949,58 @@ func _start_jump_flow() -> void:
 	else:
 		_do_accept_skip()
 
-
 func _cancel_jump_flow() -> void:
 	_jump_flow_token += 1
 	_jump_waiting_for_input = false
-
 
 func _do_accept_skip() -> void:
 	_cancel_jump_flow()
 	if game.current_player != 0 or game.pending_jump_rank == 0 or _is_over():
 		return
-	if _table_mode == TableMode.LAN_HOST:
-		_lan_host.handle_action(1, "accept_jump", {}, Time.get_ticks_msec(), 0)
-		_play_sfx("ui_click")
-		_on_host_state_changed()
-		return
-	if _table_mode == TableMode.LAN_GUEST:
-		_net().send_match_action("accept_jump", {})
-		_play_sfx("ui_click")
+	if _remote_mode:
+		if not _awaiting_server:
+			_send_remote_action("accept_jump")
 		return
 	_stop_turn_clock(0)
 	if not game.accept_jump(0):
 		return
-	_play_sfx("ui_click")
 	_show_deal()
 	_update_suit_indicator()
 	_update_ui_state()
 	_check_game_over()
 	_maybe_start_bot()
 
-
 func _on_niko_kadi_toggled() -> void:
-	if not input_enabled or not _can_show_niko_kadi():
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or not _can_show_niko_kadi():
 		return
 	if game.hands[0].size() == 1:
-		if _table_mode == TableMode.LAN_HOST:
-			_lan_host.handle_action(1, "declare_now", {}, Time.get_ticks_msec(), 0)
-			_play_sfx("niko_kadi")
-			_on_host_state_changed()
-			return
-		if _table_mode == TableMode.LAN_GUEST:
-			_net().send_match_action("declare_now", {})
-			_play_sfx("niko_kadi")
+		if _remote_mode:
+			_send_remote_action("declare_now")
 			return
 		game.declare_now(0)
-		_play_sfx("niko_kadi")
 		_update_ui_state()
 		return
 	is_niko_kadi_declared = not is_niko_kadi_declared
-	_play_sfx("niko_kadi" if is_niko_kadi_declared else "ui_click")
 	_update_niko_kadi_button_style()
 
-
 func _on_suit_picker_niko_toggled() -> void:
-	if not input_enabled or game.current_player != 0 or game.hands[0].size() != 1:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or game.hands[0].size() != 1:
 		return
 	is_suit_picker_niko = not is_suit_picker_niko
-	_play_sfx("niko_kadi" if is_suit_picker_niko else "ui_click")
 	_update_suit_picker_niko_style()
-
 
 func _update_suit_indicator() -> void:
 	var s: int = clampi(game.current_suit, 0, 3)
 	if game.call_rank != 0:
 		assert(game.call_suit == game.current_suit, "Active call suit must match the suit in play")
 		suit_indicator_label.text = game.rank_str(game.call_rank) + SUIT_SYMBOLS[s]
-		suit_indicator_label.add_theme_font_size_override("font_size", 26)
+		suit_indicator_label.add_theme_font_size_override("font_size", 18)
 	else:
 		suit_indicator_label.text = SUIT_SYMBOLS[s]
-		suit_indicator_label.add_theme_font_size_override("font_size", 38)
+		suit_indicator_label.add_theme_font_size_override("font_size", 20)
 	suit_indicator_label.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD if (s == 0 or s == 1) else UrbanTheme.INK_ESPRESSO)
-	_direction_label.visible = game.player_count > 2
-	_direction_label.text = "CW" if game.direction == 1 else "CCW"
-
+	if _direction_label != null:
+		_direction_label.visible = false
 
 func _show_suit_picker() -> void:
 	is_suit_picker_niko = false
@@ -1010,20 +1018,20 @@ func _show_suit_picker() -> void:
 	tween.tween_property(suit_picker_bg, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(suit_picker_bg, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-
 func _on_suit_chosen(suit: int) -> void:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return
 	var declare: bool = is_suit_picker_niko
 	if declare:
 		assert(game.hands[0].size() == 1, "Suit-picker declaration requires exactly one card")
-	if _table_mode == TableMode.LAN_HOST:
-		_lan_host.handle_action(1, "choose_suit", {"suit": suit, "declare": declare}, Time.get_ticks_msec(), 0)
-	elif _table_mode == TableMode.LAN_GUEST:
-		_net().send_match_action("choose_suit", {"suit": suit, "declare": declare})
-	else:
-		_stop_turn_clock(0)
-		if not game.choose_suit(0, suit, declare):
-			return
-	_play_sfx("niko_kadi" if declare else "suit_pick")
+	if _remote_mode:
+		_send_remote_action("choose_suit", {"suit": suit, "declare": declare})
+		is_suit_picker_niko = false
+		suit_picker_overlay.visible = false
+		return
+	_stop_turn_clock(0)
+	if not game.choose_suit(0, suit, declare):
+		return
 	is_suit_picker_niko = false
 	_update_suit_picker_niko_style()
 
@@ -1032,17 +1040,10 @@ func _on_suit_chosen(suit: int) -> void:
 	tween.parallel().tween_property(suit_picker_bg, "modulate:a", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(_hide_suit_picker)
 
-
 func _hide_suit_picker() -> void:
 	suit_picker_overlay.visible = false
 	suit_picker_bg.scale = Vector2.ONE
 	suit_picker_bg.modulate = Color.WHITE
-
-	if _table_mode == TableMode.LAN_HOST:
-		_on_host_state_changed()
-		return
-	if _table_mode == TableMode.LAN_GUEST:
-		return
 
 	_show_deal()
 	_update_suit_indicator()
@@ -1050,14 +1051,13 @@ func _hide_suit_picker() -> void:
 	_check_game_over()
 	_maybe_start_bot()
 
-
 func _build_call_picker() -> void:
 	assert(call_picker_overlay == null, "Call picker already built")
 	call_picker_overlay = ColorRect.new()
 	call_picker_overlay.name = "CallPicker"
 	call_picker_overlay.position = Vector2.ZERO
 	call_picker_overlay.size = SCREEN_SIZE
-	call_picker_overlay.color = Color(0.102, 0.086, 0.071, 0.64)
+	call_picker_overlay.color = Color(0.102, 0.086, 0.071, 0.62)
 	call_picker_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	call_picker_overlay.z_index = 100
 	call_picker_overlay.visible = false
@@ -1065,20 +1065,20 @@ func _build_call_picker() -> void:
 
 	var panel := Panel.new()
 	panel.name = "CallPickerBG"
-	panel.position = Vector2(44.0, 320.0)
-	panel.size = Vector2(632.0, 620.0)
+	panel.position = Vector2(60.0, 350.0)
+	panel.size = Vector2(600.0, 580.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_panel(panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 24)
+	_style_panel(panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 22)
 	call_picker_overlay.add_child(panel)
 
 	var title := Label.new()
-	title.text = "CALL AN EXACT CARD"
+	title.text = "Call an exact card"
 	title.position = Vector2(0.0, 20.0)
-	title.size = Vector2(632.0, 48.0)
+	title.size = Vector2(600.0, 48.0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UrbanTheme.font_display())
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(title)
@@ -1087,26 +1087,25 @@ func _build_call_picker() -> void:
 		var idx := rank - 2
 		var col := idx % 4
 		var row := floori(idx / 4.0)
-		var btn := _make_call_button(_rank_to_text(rank), Vector2(128.0, 68.0))
-		btn.position = Vector2(36.0 + col * 144.0, 84.0 + row * 82.0)
+		var btn := _make_call_button(_rank_to_text(rank), Vector2(120.0, 64.0))
+		btn.position = Vector2(36.0 + col * 136.0, 84.0 + row * 80.0)
 		panel.add_child(btn)
 		_call_rank_buttons.append(btn)
 
 	for s in 4:
-		var btn := _make_call_button(SUIT_SYMBOLS[s], Vector2(128.0, 76.0))
-		btn.position = Vector2(36.0 + s * 144.0, 340.0)
-		btn.add_theme_font_size_override("font_size", 40)
+		var btn := _make_call_button(SUIT_SYMBOLS[s], Vector2(120.0, 72.0))
+		btn.position = Vector2(36.0 + s * 136.0, 332.0)
+		btn.add_theme_font_size_override("font_size", 34)
 		panel.add_child(btn)
 		_call_suit_buttons.append(btn)
 
-	_call_niko_button = _make_call_button("Niko Kadi: OFF", Vector2(560.0, 64.0))
-	_call_niko_button.position = Vector2(36.0, 438.0)
+	_call_niko_button = _make_call_button("Niko Kadi: OFF", Vector2(528.0, 56.0))
+	_call_niko_button.position = Vector2(36.0, 428.0)
 	panel.add_child(_call_niko_button)
 
-	_call_confirm_button = _make_call_button("CALL IT", Vector2(560.0, 68.0))
-	_call_confirm_button.position = Vector2(36.0, 520.0)
+	_call_confirm_button = _make_call_button("Call it", Vector2(528.0, 60.0))
+	_call_confirm_button.position = Vector2(36.0, 500.0)
 	panel.add_child(_call_confirm_button)
-
 
 func _make_call_button(text: String, btn_size: Vector2) -> Button:
 	var btn := Button.new()
@@ -1115,37 +1114,28 @@ func _make_call_button(text: String, btn_size: Vector2) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_theme_font_override("font", UrbanTheme.font_ui())
-	btn.add_theme_font_size_override("font_size", 28)
+	btn.add_theme_font_size_override("font_size", 24)
 	return btn
-
 
 func _build_direction_label() -> void:
 	assert(_direction_label == null, "Direction label already built")
 	_direction_label = Label.new()
-	_direction_label.position = Vector2(404.0, 675.0)
-	_direction_label.size = Vector2(84.0, 56.0)
-	_direction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_direction_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_direction_label.add_theme_font_override("font", UrbanTheme.font_condensed())
-	_direction_label.add_theme_font_size_override("font_size", 25)
-	_direction_label.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD)
+	_direction_label.visible = false
 	_direction_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_area.add_child(_direction_label)
-
 
 func _seats_for(count: int) -> Array[int]:
 	var seats: Array[int] = []
 	match count:
 		2:
-			seats.assign([Seat.BOTTOM, Seat.TOP])
+			seats.assign([Seat.BOTTOM_LEFT, Seat.TOP_RIGHT])
 		3:
-			seats.assign([Seat.BOTTOM, Seat.LEFT, Seat.RIGHT])
+			seats.assign([Seat.BOTTOM_LEFT, Seat.TOP_LEFT, Seat.TOP_RIGHT])
 		4:
-			seats.assign([Seat.BOTTOM, Seat.LEFT, Seat.TOP, Seat.RIGHT])
+			seats.assign([Seat.BOTTOM_LEFT, Seat.TOP_LEFT, Seat.TOP_RIGHT, Seat.BOTTOM_RIGHT])
 		_:
 			assert(false, "unsupported player count")
 	return seats
-
 
 func _build_opponent_ui() -> void:
 	_opp_ui.clear()
@@ -1153,77 +1143,78 @@ func _build_opponent_ui() -> void:
 	opp_panel.visible = false
 	for p in range(1, game.player_count):
 		match _seat_of_player[p]:
-			Seat.TOP:
-				var nx: float = (SCREEN_SIZE.x - SIDE_PANEL_SIZE.x) * 0.5
-				_opp_ui.append(_make_seat_tile(Vector2(nx, 258.0)))
-			Seat.LEFT:
-				_opp_ui.append(_make_seat_tile(Vector2(SIDE_MARGIN, 492.0)))
-			Seat.RIGHT:
-				var rx: float = SCREEN_SIZE.x - SIDE_MARGIN - SIDE_PANEL_SIZE.x
-				_opp_ui.append(_make_seat_tile(Vector2(rx, 492.0)))
+			Seat.TOP_LEFT:
+				_opp_ui.append(_make_seat_tile(Vector2(20.0, 150.0), Color("#263B52"), Color("#101C29")))
+			Seat.TOP_RIGHT:
+				_opp_ui.append(_make_seat_tile(Vector2(530.0, 150.0), Color("#8E1F27"), Color("#470B10")))
+			Seat.BOTTOM_RIGHT:
+				_opp_ui.append(_make_seat_tile(Vector2(530.0, 692.0), Color("#6D4931"), Color("#362112")))
 			_:
 				assert(false, "bad seat")
 
-
-func _make_panel_label(parent: Control, pos: Vector2, label_size: Vector2, font_size: int, font_res: Font = null) -> Label:
+func _make_panel_label(parent: Control, pos: Vector2, label_size: Vector2, font_size: int) -> Label:
 	var lbl := Label.new()
 	lbl.position = pos
 	lbl.size = label_size
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.clip_text = true
-	lbl.add_theme_font_override("font", font_res if font_res != null else UrbanTheme.font_ui())
+	lbl.add_theme_font_override("font", UrbanTheme.font_ui())
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(lbl)
 	return lbl
 
-
-func _make_seat_tile(pos: Vector2) -> Dictionary:
+func _make_seat_tile(pos: Vector2, ribbon_bg: Color, ribbon_border: Color) -> Dictionary:
 	var holder := Control.new()
 	holder.position = pos
-	holder.size = Vector2(SIDE_PANEL_SIZE.x, SIDE_PANEL_SIZE.y + 84.0)
+	holder.size = Vector2(CORNER_RIBBON_SIZE.x, OPP_PFP_SIZE.y + CORNER_RIBBON_SIZE.y)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	opp_area.add_child(holder)
 
 	var pfp := Panel.new()
-	pfp.position = Vector2((SIDE_PANEL_SIZE.x - OPP_PFP_SIZE.x) * 0.5, 0.0)
+	pfp.position = Vector2((CORNER_RIBBON_SIZE.x - OPP_PFP_SIZE.x) * 0.5, 0.0)
 	pfp.size = OPP_PFP_SIZE
+	pfp.z_index = 2
 	pfp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_panel(pfp, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 18)
+	_style_panel(pfp, Color("#2B2118"), UrbanTheme.SURFACE_IVORY, 3, 30)
 	holder.add_child(pfp)
 
-	var pfp_glyph := _make_panel_label(pfp, Vector2.ZERO, OPP_PFP_SIZE, 28)
+	var pfp_glyph := _make_panel_label(pfp, Vector2.ZERO, OPP_PFP_SIZE, 22)
 	pfp_glyph.text = "♠"
-	pfp_glyph.add_theme_color_override("font_color", UrbanTheme.INK_MUTED)
+	pfp_glyph.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
 
 	var panel := Panel.new()
-	panel.position = Vector2(0.0, OPP_PFP_SIZE.y + 8.0)
-	panel.size = SIDE_PANEL_SIZE
+	panel.position = Vector2(0.0, OPP_PFP_SIZE.y - 6.0)
+	panel.size = CORNER_RIBBON_SIZE
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_panel(panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 16)
+	_style_panel(panel, ribbon_bg, ribbon_border, 2, 12)
 	holder.add_child(panel)
 
-	var name_lbl := _make_panel_label(panel, Vector2(4.0, 4.0), Vector2(SIDE_PANEL_SIZE.x - 8.0, 26.0), 19)
-	var count_lbl := _make_panel_label(panel, Vector2(0.0, 30.0), Vector2(SIDE_PANEL_SIZE.x, 24.0), 19, UrbanTheme.font_condensed())
-	var clock_lbl := _make_panel_label(panel, Vector2(0.0, 54.0), Vector2(SIDE_PANEL_SIZE.x, 26.0), 21, UrbanTheme.font_condensed())
+	var name_lbl := _make_panel_label(panel, Vector2(8.0, 10.0), Vector2(154.0, 22.0), 15)
+	name_lbl.clip_text = true
+	name_lbl.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
 
-	var effect_tint: Color = _effect_data.get("tint", UrbanTheme.ACCENT_OXBLOOD)
+	var count_lbl := _make_panel_label(panel, Vector2(10.0, 33.0), Vector2(66.0, 20.0), 13)
+	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	count_lbl.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
+
+	var clock_lbl := _make_panel_label(panel, Vector2(80.0, 30.0), Vector2(80.0, 26.0), 18)
+	clock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	clock_lbl.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
+
 	var turn := Panel.new()
-	turn.size = SIDE_PANEL_SIZE
+	turn.size = CORNER_RIBBON_SIZE
 	turn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_panel(turn, Color(0, 0, 0, 0), effect_tint if effect_tint != UrbanTheme.INK_ESPRESSO else UrbanTheme.ACCENT_OXBLOOD, 4, 16)
+	_style_panel(turn, Color(0, 0, 0, 0), Color("#FFE3A3"), 3, 12)
 	panel.add_child(turn)
 
-	var badge := _make_panel_label(panel, Vector2(0.0, SIDE_PANEL_SIZE.y + 4.0), Vector2(SIDE_PANEL_SIZE.x, 24.0), 20, UrbanTheme.font_condensed())
+	var badge := _make_panel_label(panel, Vector2(108.0, -48.0), Vector2(56.0, 24.0), 15)
 	badge.add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD)
 	return {"panel": panel, "name": name_lbl, "count": count_lbl, "clock": clock_lbl, "turn": turn, "badge": badge}
 
-
 func _on_player_eliminated(player: int, _reason: int) -> void:
 	clock.retire(player)
-
 
 func _show_call_picker() -> void:
 	_call_selected_rank = 0
@@ -1231,7 +1222,6 @@ func _show_call_picker() -> void:
 	is_call_picker_niko = false
 	call_picker_overlay.visible = true
 	_refresh_call_picker()
-
 
 func _refresh_call_picker() -> void:
 	for i in _call_rank_buttons.size():
@@ -1252,53 +1242,46 @@ func _refresh_call_picker() -> void:
 	_call_niko_button.text = "Niko Kadi: ON" if is_call_picker_niko else "Niko Kadi: OFF"
 	UrbanTheme.apply_button_variant(_call_niko_button, "oxblood" if is_call_picker_niko else "secondary", 18)
 
-	var ready := _call_selected_rank != 0 and _call_selected_suit != -1
-	_call_confirm_button.disabled = not ready
-	UrbanTheme.apply_button_variant(_call_confirm_button, "terracotta" if ready else "ghost", 22)
-
+	var call_selection_ready := _call_selected_rank != 0 and _call_selected_suit != -1
+	_call_confirm_button.disabled = not call_selection_ready or _awaiting_server
+	UrbanTheme.apply_button_variant(_call_confirm_button, "terracotta" if call_selection_ready else "ghost", 22)
 
 func _handle_call_picker_click(click_pos: Vector2) -> void:
+	if _awaiting_server:
+		return
 	for i in _call_rank_buttons.size():
 		if _call_rank_buttons[i].get_global_rect().has_point(click_pos):
 			_call_selected_rank = i + 2
-			_play_sfx("ui_click")
 			_refresh_call_picker()
 			return
 	for s in 4:
 		if _call_suit_buttons[s].get_global_rect().has_point(click_pos):
 			_call_selected_suit = s
-			_play_sfx("ui_click")
 			_refresh_call_picker()
 			return
 	if _call_niko_button.visible and _call_niko_button.get_global_rect().has_point(click_pos):
 		is_call_picker_niko = not is_call_picker_niko
-		_play_sfx("niko_kadi" if is_call_picker_niko else "ui_click")
 		_refresh_call_picker()
 		return
 	if not _call_confirm_button.disabled and _call_confirm_button.get_global_rect().has_point(click_pos):
 		_on_call_confirmed()
 
-
 func _on_call_confirmed() -> void:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return
 	assert(_call_selected_rank >= 2 and _call_selected_rank <= 13, "No rank selected")
 	assert(_call_selected_suit >= 0 and _call_selected_suit <= 3, "No suit selected")
-	var declare_flag := is_call_picker_niko
-	if _table_mode == TableMode.LAN_HOST:
-		_lan_host.handle_action(1, "choose_call", {"rank": _call_selected_rank, "suit": _call_selected_suit, "declare": declare_flag}, Time.get_ticks_msec(), 0)
-		_play_sfx("niko_kadi" if declare_flag else "suit_pick")
-		call_picker_overlay.visible = false
-		is_call_picker_niko = false
-		_on_host_state_changed()
-		return
-	if _table_mode == TableMode.LAN_GUEST:
-		_net().send_match_action("choose_call", {"rank": _call_selected_rank, "suit": _call_selected_suit, "declare": declare_flag})
-		_play_sfx("niko_kadi" if declare_flag else "suit_pick")
+	if _remote_mode:
+		_send_remote_action("choose_call", {
+			"rank": _call_selected_rank,
+			"suit": _call_selected_suit,
+			"declare": is_call_picker_niko,
+		})
 		call_picker_overlay.visible = false
 		is_call_picker_niko = false
 		return
-	var ok := game.choose_call(0, _call_selected_rank, _call_selected_suit, declare_flag)
+	var ok := game.choose_call(0, _call_selected_rank, _call_selected_suit, is_call_picker_niko)
 	assert(ok, "choose_call was rejected")
-	_play_sfx("niko_kadi" if declare_flag else "suit_pick")
 	_stop_turn_clock(0)
 	call_picker_overlay.visible = false
 	is_call_picker_niko = false
@@ -1308,9 +1291,8 @@ func _on_call_confirmed() -> void:
 	_check_game_over()
 	_maybe_start_bot()
 
-
 func _check_forced_pickup() -> void:
-	if _table_mode != TableMode.SOLO_BOTS:
+	if _remote_mode:
 		return
 	var needed: bool = (
 		not _is_over()
@@ -1335,11 +1317,10 @@ func _check_forced_pickup() -> void:
 	_forced_pickup_active = false
 	_on_draw_pile_clicked()
 
-
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
-		if input_enabled and game != null and game.current_player == 0 and not my_hand_views.is_empty():
+		if input_enabled and not _awaiting_server and game != null and game.current_player == 0 and not my_hand_views.is_empty():
 			var hit_found := false
 			for i in range(my_hand_views.size() - 1, -1, -1):
 				var cv := my_hand_views[i]
@@ -1353,22 +1334,22 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
 		return
 
-	if _end_modal != null and _end_modal.visible:
-		return
-
 	var click_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
 
+	if _end_modal != null and _end_modal.visible:
+		if _end_home_btn != null and _end_home_btn.get_global_rect().has_point(click_pos):
+			_request_exit_to_dashboard()
+		return
+
 	if lobby_button != null and lobby_button.get_global_rect().has_point(click_pos):
-		_play_sfx("ui_back")
-		get_viewport().set_input_as_handled()
-		exit_to_dashboard_requested.emit()
+		_request_exit_to_dashboard()
 		return
 
 	if _late_declare_open and niko_kadi_button.get_global_rect().has_point(click_pos):
 		_take_late_declaration()
 		return
 
-	if not input_enabled or game.current_player != 0 or _is_over():
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over():
 		return
 
 	if suit_picker_overlay.visible:
@@ -1389,23 +1370,18 @@ func _input(event: InputEvent) -> void:
 		_on_niko_kadi_toggled()
 		return
 
-	if _chain_tick_button != null and _chain_tick_button.visible and _chain_tick_button.get_global_rect().has_point(click_pos):
-		_commit_staged_chain()
-		return
-
 	for i in range(my_hand_views.size() - 1, -1, -1):
 		var cv := my_hand_views[i]
 		if cv.contains_global_point(click_pos):
 			_on_card_clicked(cv.card)
 			return
 
-	if draw_pile_view != null and draw_pile_view.contains_global_point(click_pos):
+	if (_dock_draw_btn != null and _dock_draw_btn.get_global_rect().has_point(click_pos)) or (draw_pile_view != null and draw_pile_view.contains_global_point(click_pos)):
 		if game.pending_jump_rank != 0:
 			_do_accept_skip()
 		else:
 			_on_draw_pile_clicked()
 		return
-
 
 func _show_deal() -> void:
 	_clear_table()
@@ -1413,11 +1389,9 @@ func _show_deal() -> void:
 	_update_move_history_ui()
 
 	if draw_pile_slot != null:
-		draw_pile_slot.position = DRAW_POS - PILE_CARD_SIZE * 0.5
-		draw_pile_slot.size = PILE_CARD_SIZE
+		draw_pile_slot.visible = false
 	if discard_slot != null:
-		discard_slot.position = DISCARD_POS - PILE_CARD_SIZE * 0.5
-		discard_slot.size = PILE_CARD_SIZE
+		discard_slot.visible = false
 
 	var deck_size: int = game.draw_pile.cards.size()
 	var stack_depth: int = mini(deck_size, 3)
@@ -1425,17 +1399,19 @@ func _show_deal() -> void:
 		var offset := Vector2(-s * 2.5, -s * 2.5)
 		var stack_cv := _add_card_view(null, false, DRAW_POS + offset, PILE_CARD_SIZE)
 		stack_cv.rotation_degrees = -4.0
+		stack_cv.z_index = 7
 		stack_cv.modulate = Color(0.84, 0.84, 0.84, 0.95)
 
 	draw_pile_view = _add_card_view(null, false, DRAW_POS, PILE_CARD_SIZE)
 	draw_pile_view.rotation_degrees = -4.0
+	draw_pile_view.z_index = 8
 
 	if game.top_card() != null:
 		var top_cv := _add_card_view(game.top_card(), true, DISCARD_POS, PILE_CARD_SIZE)
 		top_cv.rotation_degrees = 5.0
+		top_cv.z_index = 9
 
 	_place_my_hand(game.hands[0], MY_HAND_POS.y)
-
 
 func _clear_table() -> void:
 	for child in get_children():
@@ -1443,7 +1419,6 @@ func _clear_table() -> void:
 			child.queue_free()
 	my_hand_views.clear()
 	draw_pile_view = null
-
 
 func _place_my_hand(hand: Array, y_center: float) -> void:
 	var count: int = hand.size()
@@ -1455,7 +1430,7 @@ func _place_my_hand(hand: Array, y_center: float) -> void:
 	var deg_per_card: float = (max_deg / half_count) if half_count > 0.0 else 0.0
 	var max_rad: float = deg_to_rad(max_deg)
 
-	var base_step := 62.0
+	var base_step := 60.0
 	var step := base_step
 	if count > 1:
 		var half_usable: float = (SCREEN_SIZE.x * 0.5) - MARGIN
@@ -1478,11 +1453,10 @@ func _place_my_hand(hand: Array, y_center: float) -> void:
 		cv.fan_angle = rot
 		cv.base_pos = pos
 		cv.rotation_degrees = rot
-		cv.z_index = i
+		cv.z_index = 20 + i
 		if card in staged_chain:
 			cv.set_staged(true)
 		my_hand_views.append(cv)
-
 
 func _offer_late_declaration() -> void:
 	var eligible: bool = game.hands[0].size() == 1 and game.hands[0][0].is_plain() and not game.declared[0]
@@ -1497,41 +1471,25 @@ func _offer_late_declaration() -> void:
 	_late_declare_open = false
 	_update_niko_kadi_button_style()
 
-
 func _take_late_declaration() -> void:
-	if _table_mode == TableMode.LAN_HOST:
-		_lan_host.handle_action(1, "declare_late", {}, Time.get_ticks_msec(), 0)
-		_play_sfx("niko_kadi")
-		_late_declare_open = false
-		_on_host_state_changed()
-		return
-	if _table_mode == TableMode.LAN_GUEST:
-		_net().send_match_action("declare_late", {})
-		_play_sfx("niko_kadi")
+	if _remote_mode:
+		_send_remote_action("declare_late")
 		_late_declare_open = false
 		return
 	game.declare_late(0)
-	_play_sfx("niko_kadi")
 	_late_declare_open = false
 
-
 func _maybe_start_bot() -> void:
-	if _bot_loop_running:
+	if _remote_mode or _bot_loop_running:
 		return
 	if game.current_player == 0 or not input_enabled or _is_over():
 		return
 	_bot_loop_running = true
-	var use_easy: bool = (setup != null and setup.bot_difficulty == "easy")
 	while game.current_player != 0 and input_enabled and not _is_over():
 		_start_turn_clock(game.current_player)
 		await _offer_late_declaration()
-		if use_easy:
-			var bot := SIMPLE_BOT.new()
-			bot.mistake_rate = 0.25
-			await bot.take_turn(game, get_tree(), _on_bot_step)
-		else:
-			var bot := SMART_BOT.new()
-			await bot.take_turn(game, get_tree(), _on_bot_step)
+		var bot := SMART_BOT.new()
+		await bot.take_turn(game, get_tree(), _on_bot_step)
 		_stop_turn_clock(0)
 		_on_bot_step()
 	_bot_loop_running = false
@@ -1540,11 +1498,9 @@ func _maybe_start_bot() -> void:
 		_check_jump_state()
 		_check_forced_pickup()
 
-
 func _on_bot_step() -> void:
 	var current_top: Card = game.top_card()
 	if current_top != null and current_top != _last_recorded_top_card:
-		_play_sfx("card_play")
 		var dp: Array = game.discard_pile
 		if dp.size() > 1:
 			var start_idx := 0
@@ -1559,14 +1515,11 @@ func _on_bot_step() -> void:
 		else:
 			_record_move_card(current_top)
 		_last_recorded_top_card = current_top
-	else:
-		_play_sfx("card_draw")
 
 	_show_deal()
 	_update_suit_indicator()
 	_update_ui_state()
 	_check_game_over()
-
 
 func _start_answer_countdown() -> void:
 	_answer_timer_token += 1
@@ -1578,7 +1531,6 @@ func _start_answer_countdown() -> void:
 			return
 		if game.awaiting_answer and game.current_player == 0 and not _is_over():
 			game.pick_up(0)
-			_play_sfx("card_draw")
 			is_niko_kadi_declared = false
 			_update_niko_kadi_button_style()
 			_show_deal()
@@ -1595,7 +1547,6 @@ func _start_answer_countdown() -> void:
 
 	if game.awaiting_answer and game.current_player == 0 and not _is_over():
 		game.pick_up(0)
-		_play_sfx("card_draw")
 		is_niko_kadi_declared = false
 		_update_niko_kadi_button_style()
 		_show_deal()
@@ -1605,9 +1556,8 @@ func _start_answer_countdown() -> void:
 		_stop_turn_clock(0)
 		_maybe_start_bot()
 
-
 func _on_card_clicked(card: Card) -> bool:
-	if not input_enabled or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call:
 		return false
 
 	if card in staged_chain:
@@ -1615,30 +1565,16 @@ func _on_card_clicked(card: Card) -> bool:
 			staged_chain.clear()
 		else:
 			staged_chain.erase(card)
-		_play_sfx("ui_click")
 		_refresh_staged_visuals()
-		_update_chain_tick_button()
 		_update_ui_state()
 		return true
 
 	if not staged_chain.is_empty():
 		if _can_extend_chain(card):
 			staged_chain.append(card)
-			if not _can_still_extend_chain():
-				_commit_staged_chain()
-				return true
-			_play_sfx("ui_click")
 			_refresh_staged_visuals()
-			_update_chain_tick_button()
 			_update_ui_state()
 			return true
-		elif (staged_chain[0].rank == 12 or staged_chain[0].rank == 8) and card.suit == staged_chain.back().suit:
-			var question_cards := staged_chain.duplicate()
-			staged_chain.clear()
-			_update_chain_tick_button()
-			if _commit_cards(question_cards):
-				return _on_card_clicked(card)
-			return false
 		else:
 			_shake_card(card)
 			return false
@@ -1647,46 +1583,44 @@ func _on_card_clicked(card: Card) -> bool:
 		_cancel_jump_flow()
 		_answer_timer_token += 1
 		staged_chain.append(card)
-		_play_sfx("ui_click")
 		_refresh_staged_visuals()
-		_update_chain_tick_button()
 		_update_ui_state()
 		return true
 
 	return _commit_cards([card])
 
+func _commit_staged_chain() -> void:
+	if staged_chain.is_empty() or not input_enabled or _awaiting_server or game.current_player != 0 or _is_over():
+		return
+	var cards_to_play: Array[Card] = []
+	cards_to_play.assign(staged_chain)
+	staged_chain.clear()
+	_refresh_staged_visuals()
+	_commit_cards(cards_to_play)
 
 func _commit_cards(cards: Array[Card]) -> bool:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return false
 	var typed_cards: Array[Card] = []
 	typed_cards.assign(cards)
 
 	var declare_flag := is_niko_kadi_declared and game.can_declare_on_play(0, typed_cards)
-	if _table_mode != TableMode.SOLO_BOTS:
-		if not game.can_play(typed_cards[0]):
-			_show_deal()
-			_shake_card(cards[0])
-			return false
-		var raw_cards: Array = []
-		for c in typed_cards:
-			raw_cards.append({"rank": c.rank, "suit": c.suit})
+	if _remote_mode:
+		var remote_cards: Array[Dictionary] = []
+		for card in typed_cards:
+			remote_cards.append({"rank": card.rank, "suit": card.suit})
+		_cancel_jump_flow()
+		_answer_timer_token += 1
 		is_niko_kadi_declared = false
-		_play_sfx("niko_kadi" if declare_flag else "card_play")
-		if _table_mode == TableMode.LAN_HOST:
-			_lan_host.handle_action(1, "play_cards", {"cards": raw_cards, "declare": declare_flag}, Time.get_ticks_msec(), 0)
-			_on_host_state_changed()
-			if game.awaiting_call and game.current_player == 0:
-				_show_call_picker()
-			elif game.awaiting_suit_choice and game.current_player == 0:
-				_show_suit_picker()
-		else:
-			_net().send_match_action("play_cards", {"cards": raw_cards, "declare": declare_flag})
+		staged_chain.clear()
+		_refresh_staged_visuals()
+		_send_remote_action("play_cards", {"cards": remote_cards, "declare": declare_flag})
 		return true
 
 	if game.play_cards(0, typed_cards, declare_flag):
 		_cancel_jump_flow()
 		_answer_timer_token += 1
 		is_niko_kadi_declared = false
-		_play_sfx("niko_kadi" if declare_flag else "card_play")
 
 		for c in typed_cards:
 			_record_move_card(c)
@@ -1720,26 +1654,18 @@ func _commit_cards(cards: Array[Card]) -> bool:
 		_shake_card(cards[0])
 		return false
 
-
 func _on_draw_pile_clicked() -> void:
-	if not input_enabled or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call or game.pending_jump_rank != 0:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call or game.pending_jump_rank != 0:
 		return
 	staged_chain.clear()
-	_update_chain_tick_button()
+	_refresh_staged_visuals()
 	_answer_timer_token += 1
-	is_niko_kadi_declared = false
-	if _table_mode == TableMode.LAN_HOST:
-		_lan_host.handle_action(1, "pick_up", {}, Time.get_ticks_msec(), 0)
-		_play_sfx("card_draw")
-		_on_host_state_changed()
-		return
-	if _table_mode == TableMode.LAN_GUEST:
-		_net().send_match_action("pick_up", {})
-		_play_sfx("card_draw")
+	if _remote_mode:
+		_send_remote_action("pick_up")
 		return
 	_stop_turn_clock(0)
 	game.pick_up(0)
-	_play_sfx("card_draw")
+	is_niko_kadi_declared = false
 	_update_niko_kadi_button_style()
 	_show_deal()
 	_update_suit_indicator()
@@ -1747,9 +1673,7 @@ func _on_draw_pile_clicked() -> void:
 	_check_game_over()
 	_maybe_start_bot()
 
-
 func _shake_card(card: Card) -> void:
-	_play_sfx("card_invalid")
 	for child in get_children():
 		if child is CardView and child.card == card and child.face_up:
 			var cv := child as CardView
@@ -1762,7 +1686,6 @@ func _shake_card(card: Card) -> void:
 			tween.tween_property(cv, "position:x", orig_x, 0.04)
 			break
 
-
 func _result() -> int:
 	if game.winner != 0:
 		return 1 if game.winner == 1 else 2
@@ -1770,10 +1693,8 @@ func _result() -> int:
 		return 2
 	return 0
 
-
 func _is_over() -> bool:
 	return _result() != 0
-
 
 func _check_game_over() -> void:
 	if _game_over_shown:
@@ -1792,22 +1713,19 @@ func _check_game_over() -> void:
 	_update_ui_state()
 	_update_declaration_banner()
 
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.2).timeout
 	_show_tactile_end_card(result == 1)
 	if lobby_button != null:
-		lobby_button.visible = false
+		lobby_button.text = "Continue"
 	match_finished.emit(result == 1)
 	_update_declaration_banner()
 
-
 func _show_tactile_end_card(player_won: bool) -> void:
-	_play_sfx("victory" if player_won else "defeat")
-
 	_end_modal = PanelContainer.new()
 	_end_modal.z_index = 120
 	_end_modal.position = Vector2.ZERO
 	_end_modal.size = SCREEN_SIZE
-	_end_modal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(0.102, 0.086, 0.071, 0.68), Color(0, 0, 0, 0), 0, 0, 0.0))
+	_end_modal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(0.102, 0.086, 0.071, 0.65), Color(0, 0, 0, 0), 0, 0, 0.0))
 	add_child(_end_modal)
 
 	var center := CenterContainer.new()
@@ -1815,16 +1733,15 @@ func _show_tactile_end_card(player_won: bool) -> void:
 	_end_modal.add_child(center)
 
 	var frame := Control.new()
-	frame.custom_minimum_size = Vector2(580, 680)
+	frame.custom_minimum_size = Vector2(540, 520)
 	center.add_child(frame)
 
-	var left_title := "OPPONENT LEFT" if not _guest_opponent_left_msg.is_empty() else "HOST LEFT"
 	var badged := UrbanTheme.make_badged_card(
-		left_title if _guest_host_left else ("MATCH VICTORY" if player_won else "MATCH DEFEAT"),
-		"oxblood" if _guest_host_left else ("terracotta" if player_won else "oxblood"),
+		"VICTORY" if player_won else "DEFEAT",
+		"terracotta" if player_won else "oxblood",
 		"elevated",
 		28,
-		28
+		26
 	)
 	badged["root"].set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(badged["root"])
@@ -1834,25 +1751,18 @@ func _show_tactile_end_card(player_won: bool) -> void:
 	vbox.add_theme_constant_override("separation", 16)
 
 	var seal := PanelContainer.new()
-	seal.custom_minimum_size = Vector2(88, 88)
+	seal.custom_minimum_size = Vector2(76, 76)
 	seal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	seal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.ACCENT_TERRACOTTA if player_won else UrbanTheme.ACCENT_OXBLOOD_BRIGHT, UrbanTheme.INK_ESPRESSO, 44, 2, 0.0))
+	seal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.ACCENT_TERRACOTTA if player_won else UrbanTheme.ACCENT_OXBLOOD_BRIGHT, UrbanTheme.INK_ESPRESSO, 38, 2, 0.0))
 	vbox.add_child(seal)
-	var seal_lbl := UrbanTheme.make_label("★" if player_won else "✕", 38, UrbanTheme.SURFACE_IVORY, "ui")
+	var seal_lbl := UrbanTheme.make_label("★" if player_won else "✕", 30, UrbanTheme.SURFACE_IVORY, "ui")
 	seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	seal.add_child(seal_lbl)
 
-	var title_txt := left_title if _guest_host_left else ("VICTORY!" if player_won else "DEFEAT")
-	var title := UrbanTheme.make_label(title_txt, 46, UrbanTheme.INK_ESPRESSO if player_won else UrbanTheme.ACCENT_OXBLOOD, "display")
+	var title := UrbanTheme.make_label("VICTORY" if player_won else "DEFEAT", 38, UrbanTheme.INK_ESPRESSO if player_won else UrbanTheme.ACCENT_OXBLOOD, "display")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
-
-	var left_sub := _guest_opponent_left_msg if not _guest_opponent_left_msg.is_empty() else "The host disconnected from the match."
-	var sub_txt := left_sub if _guest_host_left else ("Clean finish — ready to run it back?" if player_won else "Tough table — want an immediate rematch?")
-	var sub := UrbanTheme.make_label(sub_txt, 21, UrbanTheme.INK_UMBER, "body")
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(sub)
 
 	var well := UrbanTheme.make_inset_well(16, 18)
 	vbox.add_child(well["panel"])
@@ -1868,38 +1778,16 @@ func _show_tactile_end_card(player_won: bool) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = BoxContainer.ALIGNMENT_CENTER
 		grid.add_child(b)
-		var vl := UrbanTheme.make_label(st[1], 32, UrbanTheme.INK_ESPRESSO, "condensed")
+		var vl := UrbanTheme.make_label(st[1], 28, UrbanTheme.INK_ESPRESSO, "condensed")
 		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_child(vl)
-		var kl := UrbanTheme.make_label(st[0], 17, UrbanTheme.INK_MUTED, "ui")
+		var kl := UrbanTheme.make_label(st[0], 13, UrbanTheme.INK_MUTED, "ui")
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_child(kl)
 
-	_end_rematch_btn = UrbanTheme.make_button("↻  REMATCH (PLAY AGAIN)", "terracotta" if player_won else "oxblood", 68, 24, 24)
-	_end_rematch_btn.pressed.connect(func() -> void:
-		_end_rematch_btn.disabled = true
-		rematch_requested.emit()
-	)
-	vbox.add_child(_end_rematch_btn)
-
-	_end_setup_btn = UrbanTheme.make_button("⚙  CHANGE SETUP", "primary", 62, 22, 22)
-	_end_setup_btn.pressed.connect(func() -> void:
-		_end_setup_btn.disabled = true
-		change_setup_requested.emit()
-	)
-	vbox.add_child(_end_setup_btn)
-
-	_end_lobby_btn = UrbanTheme.make_button("‹  BACK TO LOBBY", "secondary", 60, 22, 22)
-	_end_lobby_btn.pressed.connect(func() -> void:
-		_end_lobby_btn.disabled = true
-		exit_to_dashboard_requested.emit()
-	)
-	vbox.add_child(_end_lobby_btn)
-
-	if _table_mode != TableMode.SOLO_BOTS:
-		_end_rematch_btn.visible = false
-		_end_setup_btn.visible = false
-
+	_end_home_btn = UrbanTheme.make_button("CONTINUE", "terracotta" if player_won else "primary", 54, 17, 24)
+	_end_home_btn.pressed.connect(_request_exit_to_dashboard)
+	vbox.add_child(_end_home_btn)
 
 func _can_extend_chain(card: Card) -> bool:
 	if card in staged_chain:
@@ -1918,64 +1806,14 @@ func _can_extend_chain(card: Card) -> bool:
 	else:
 		return card.rank == staged_chain[0].rank
 
-
-func _can_still_extend_chain() -> bool:
-	if staged_chain.is_empty():
-		return false
-	if staged_chain.size() + 1 >= game.hands[0].size():
-		return false
-	var rank: int = staged_chain[0].rank
-	for c in game.hands[0]:
-		if not (c in staged_chain) and c.rank == rank:
-			return true
-	return false
-
-
-func _build_chain_tick_button() -> void:
-	_chain_tick_button = Button.new()
-	_chain_tick_button.name = "ChainTickButton"
-	_chain_tick_button.text = "✓"
-	_chain_tick_button.position = Vector2(325.0, 760.0)
-	_chain_tick_button.size = Vector2(70.0, 70.0)
-	_chain_tick_button.focus_mode = Control.FOCUS_NONE
-	_chain_tick_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chain_tick_button.visible = false
-	_chain_tick_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	_chain_tick_button.add_theme_font_size_override("font_size", 34)
-	UrbanTheme.apply_button_variant(_chain_tick_button, "terracotta", 35)
-	bottom_controls.add_child(_chain_tick_button)
-
-
-func _update_chain_tick_button() -> void:
-	if _chain_tick_button == null:
-		return
-	_chain_tick_button.visible = (
-		not staged_chain.is_empty()
-		and input_enabled
-		and game != null
-		and game.current_player == 0
-		and not _is_over()
-	)
-
-
-func _commit_staged_chain() -> void:
-	if staged_chain.is_empty():
-		return
-	var cards_to_play: Array[Card] = []
-	cards_to_play.assign(staged_chain)
-	staged_chain.clear()
-	_update_chain_tick_button()
-	_commit_cards(cards_to_play)
-
-
 func _has_declaration_play() -> bool:
 	var hand: Array = game.hands[0]
 	if hand.size() < 2:
 		return false
 	if hand.size() == 2:
 		for card in hand:
-			var one: Array[Card] = [card]
-			if game.can_declare_on_play(0, one):
+			var single_card: Array[Card] = [card]
+			if game.can_declare_on_play(0, single_card):
 				return true
 		return false
 	var needed := hand.size() - 1
@@ -1991,7 +1829,6 @@ func _has_declaration_play() -> bool:
 			return true
 	return false
 
-
 func _subset_can_declare(subset: Array) -> bool:
 	for offset in subset.size():
 		var ordered: Array[Card] = []
@@ -2001,7 +1838,6 @@ func _subset_can_declare(subset: Array) -> bool:
 			return true
 	return false
 
-
 func _combinations(cards: Array, take: int) -> Array:
 	var result: Array = []
 	if take <= 0 or take > cards.size():
@@ -2009,7 +1845,6 @@ func _combinations(cards: Array, take: int) -> Array:
 	var current: Array = []
 	_collect_combinations(cards, 0, take, current, result)
 	return result
-
 
 func _collect_combinations(cards: Array, start: int, take: int, current: Array, result: Array) -> void:
 	if current.size() == take:
@@ -2019,7 +1854,6 @@ func _collect_combinations(cards: Array, start: int, take: int, current: Array, 
 		current.append(cards[i])
 		_collect_combinations(cards, i + 1, take, current, result)
 		current.pop_back()
-
 
 func _can_show_niko_kadi() -> bool:
 	if game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call or _is_over():
@@ -2051,18 +1885,17 @@ func _can_show_niko_kadi() -> bool:
 			return true
 	return false
 
-
 func _any_opponent_declared() -> bool:
 	for p in game.opponents_of(0):
 		if game.has_declared(p):
 			return true
 	return false
 
-
 func _refresh_staged_visuals() -> void:
 	for cv in my_hand_views:
 		cv.set_staged(cv.card in staged_chain)
-
+	if _chain_commit_button != null:
+		_chain_commit_button.visible = not staged_chain.is_empty()
 
 func _add_card_view(p_card, p_face_up: bool, p_position: Vector2, p_card_size: Vector2 = PLAYER_CARD_SIZE) -> CardView:
 	var cv := CARD_VIEW_SCENE.instantiate() as CardView
@@ -2074,156 +1907,71 @@ func _add_card_view(p_card, p_face_up: bool, p_position: Vector2, p_card_size: V
 	cv.set_card(p_card, p_face_up)
 	return cv
 
+class CenterTurnRing extends Control:
+	var active_seat: int = -1
+	var pulse_phase: float = 0.0
+	var is_light_board: bool = true
 
-func _broadcast_lan_snapshots() -> void:
-	assert(_table_mode == TableMode.LAN_HOST, "_broadcast_lan_snapshots is host-only")
-	var net := _net()
-	var now_ms := Time.get_ticks_msec()
-	var guest_peer_id := _lan_host.peer_for_player(1)
-	if guest_peer_id in multiplayer.get_peers():
-		net.send_match_snapshot(guest_peer_id, _lan_host.build_snapshot_for(1, now_ms))
+	func set_turn_state(p_seat: int, p_phase: float, p_light: bool) -> void:
+		active_seat = p_seat
+		pulse_phase = p_phase
+		is_light_board = p_light
+		queue_redraw()
 
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := 158.0
+		var pulse := 0.5 + 0.5 * sin(pulse_phase * 4.5)
+		var steps := 28
 
-func _sync_host_move_history() -> void:
-	_recent_moves.clear()
-	var dp_start := maxi(game.discard_pile.size() - MAX_RECENT_MOVES, 0)
-	for idx in range(dp_start, game.discard_pile.size()):
-		_record_move_card(game.discard_pile[idx])
-	_last_recorded_top_card = game.top_card()
-	_update_move_history_ui()
+		var inactive_fill := Color(0.98, 0.96, 0.92, 0.44) if is_light_board else Color(0.10, 0.08, 0.07, 0.34)
+		var divider_col := Color(0.23, 0.16, 0.11, 0.28) if is_light_board else Color(0.98, 0.96, 0.92, 0.24)
+		var hub_fill := Color("#EFE8DA") if is_light_board else Color("#2B2118")
 
+		# Quad order matches Table.Seat enum: BOTTOM_LEFT, TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT
+		var quads := [
+			{"seat": 0, "a0": 0.5 * PI, "a1": PI, "col": Color("#E88542")},
+			{"seat": 1, "a0": PI, "a1": 1.5 * PI, "col": Color("#4C739C")},
+			{"seat": 2, "a0": -0.5 * PI, "a1": 0.0, "col": Color("#C9444E")},
+			{"seat": 3, "a0": 0.0, "a1": 0.5 * PI, "col": Color("#B4805B")},
+		]
 
-func _on_host_state_changed() -> void:
-	assert(_table_mode == TableMode.LAN_HOST, "_on_host_state_changed is host-only")
-	_sync_host_move_history()
-	_update_niko_kadi_button_style()
-	_show_deal()
-	_update_suit_indicator()
-	_update_ui_state()
-	_broadcast_lan_snapshots()
-	_check_game_over()
+		var active_col := divider_col
+		for q in quads:
+			var seat_id: int = int(q["seat"])
+			var a0: float = float(q["a0"])
+			var a1: float = float(q["a1"])
+			var col: Color = q["col"]
+			var is_active: bool = (seat_id == active_seat)
+			if is_active:
+				active_col = col
 
+			var poly := PackedVector2Array()
+			poly.append(center)
+			for i in range(steps + 1):
+				var t := float(i) / float(steps)
+				var ang := lerpf(a0, a1, t)
+				poly.append(center + Vector2(cos(ang), sin(ang)) * radius)
+			draw_colored_polygon(poly, Color(col, 0.16 + 0.10 * pulse) if is_active else inactive_fill)
 
-func _on_match_action_received(sender_peer_id: int, action: String, payload: Dictionary) -> void:
-	assert(_table_mode == TableMode.LAN_HOST, "_on_match_action_received is host-only")
-	var lag_ms: int = _net().get_peer_rtt_ms(sender_peer_id)
-	_lan_host.handle_action(sender_peer_id, action, payload, Time.get_ticks_msec(), lag_ms)
-	_on_host_state_changed()
+			if is_active:
+				var inner_poly := PackedVector2Array()
+				inner_poly.append(center)
+				for i in range(steps + 1):
+					var t := float(i) / float(steps)
+					var ang := lerpf(a0, a1, t)
+					inner_poly.append(center + Vector2(cos(ang), sin(ang)) * (radius * 0.72))
+				draw_colored_polygon(inner_poly, Color(col.lightened(0.25), 0.10 + 0.08 * pulse))
+				draw_arc(center, radius + 4.0, a0, a1, steps, Color(col, 0.14 + 0.10 * pulse), 18.0, true)
+				draw_arc(center, radius + 1.0, a0, a1, steps, Color(col, 0.34 + 0.16 * pulse), 10.0, true)
+				draw_arc(center, radius, a0, a1, steps, col.lightened(0.26), 4.5, true)
+			else:
+				draw_arc(center, radius, a0, a1, steps, divider_col, 2.0, true)
 
+		# Crisp + crosshairs separating the 4 player quadrants
+		draw_line(center + Vector2(0.0, -radius), center + Vector2(0.0, radius), divider_col, 2.5, true)
+		draw_line(center + Vector2(-radius, 0.0), center + Vector2(radius, 0.0), divider_col, 2.5, true)
 
-func _on_peer_left_match(peer_id: int, _user_id: String) -> void:
-	assert(_table_mode == TableMode.LAN_HOST, "_on_peer_left_match is host-only")
-	if _lan_host.handle_disconnect(peer_id, Time.get_ticks_msec()):
-		_on_host_state_changed()
-
-
-static func visible_state_signature(g: GameState) -> Dictionary:
-	var own_hand: Array = []
-	for c in g.hands[0]:
-		own_hand.append([c.rank, c.suit])
-	var hand_sizes: Array = []
-	for h in g.hands:
-		hand_sizes.append(h.size())
-	var top := g.top_card()
-	var top_pair: Array = [top.rank, top.suit] if top != null else []
-	var draw_size: int = 0 if g.draw_pile == null else g.draw_pile.cards.size()
-	return {
-		"own_hand": own_hand,
-		"top_card": top_pair,
-		"current_player": g.current_player,
-		"current_suit": g.current_suit,
-		"hand_sizes": hand_sizes,
-		"draw_pile_size": draw_size,
-		"winner": g.winner,
-		"active": g.active.duplicate(),
-		"declared": g.declared.duplicate(),
-		"pending_penalty": g.pending_penalty,
-		"pending_jump_rank": g.pending_jump_rank,
-		"awaiting_answer": g.awaiting_answer,
-		"awaiting_suit_choice": g.awaiting_suit_choice,
-		"awaiting_call": g.awaiting_call,
-		"call_rank": g.call_rank,
-		"call_suit": g.call_suit,
-	}
-
-
-func _remap_staged_chain_to_hand() -> void:
-	if game.current_player != 0:
-		staged_chain.clear()
-		return
-	var remapped: Array[Card] = []
-	var used_indices: Array[int] = []
-	for old_card in staged_chain:
-		for idx in game.hands[0].size():
-			if idx in used_indices:
-				continue
-			var candidate: Card = game.hands[0][idx]
-			if candidate.rank == old_card.rank and candidate.suit == old_card.suit:
-				remapped.append(candidate)
-				used_indices.append(idx)
-				break
-	staged_chain = remapped
-
-
-func _on_match_snapshot_received(snap: Dictionary) -> void:
-	assert(_table_mode == TableMode.LAN_GUEST, "_on_match_snapshot_received is guest-only")
-	var before_sig := visible_state_signature(game)
-	var discards := LanMatchHost.apply_snapshot_to_mirror(game, snap)
-	var clk: Array = snap["clock_remaining_ms"]
-	_guest_clock_ms = [int(clk[0]), int(clk[1])]
-	_guest_clock_running = int(snap["clock_running_player"])
-	_guest_clock_synced_at_ms = Time.get_ticks_msec()
-
-	if visible_state_signature(game) == before_sig:
-		return
-
-	_remap_staged_chain_to_hand()
-
-	_recent_moves.clear()
-	for dc in discards:
-		_record_move_card(dc)
-	_last_recorded_top_card = game.top_card()
-	_update_move_history_ui()
-
-	_update_chain_tick_button()
-	_show_deal()
-	_update_suit_indicator()
-	_update_ui_state()
-	_check_game_over()
-
-	if not _is_over() and game.current_player == 0:
-		if game.awaiting_call and not call_picker_overlay.visible:
-			_show_call_picker()
-		elif game.awaiting_suit_choice and not suit_picker_overlay.visible:
-			_show_suit_picker()
-
-
-func _on_guest_opponent_left(message: String) -> void:
-	assert(_table_mode == TableMode.LAN_GUEST, "_on_guest_opponent_left is guest-only")
-	if _game_over_shown:
-		return
-	_guest_opponent_left_msg = message
-	_guest_host_left = true
-	_game_over_shown = true
-	input_enabled = false
-	suit_picker_overlay.visible = false
-	call_picker_overlay.visible = false
-	if lobby_button != null:
-		lobby_button.visible = false
-	_show_tactile_end_card(false)
-	match_finished.emit(false)
-
-
-func _on_guest_network_error(_message: String) -> void:
-	assert(_table_mode == TableMode.LAN_GUEST, "_on_guest_network_error is guest-only")
-	if _game_over_shown:
-		return
-	_guest_host_left = true
-	_game_over_shown = true
-	input_enabled = false
-	suit_picker_overlay.visible = false
-	call_picker_overlay.visible = false
-	if lobby_button != null:
-		lobby_button.visible = false
-	_show_tactile_end_card(false)
-	match_finished.emit(false)
+		# Center hub medallion ringed in the active player's color
+		draw_circle(center, 14.0, hub_fill)
+		draw_arc(center, 14.0, 0.0, TAU, 32, active_col, 3.0, true)

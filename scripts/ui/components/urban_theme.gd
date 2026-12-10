@@ -210,9 +210,9 @@ static func make_glass_card(variant: String = "base", pad: int = 20, radius: int
 
 
 static func make_badged_card(badge_text: String, badge_tone: String = "espresso", variant: String = "elevated", pad: int = 20, radius: int = 24) -> Dictionary:
-	var wrap := VBoxContainer.new()
-	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wrap.add_theme_constant_override("separation", -16)
+	var card_wrapper := VBoxContainer.new()
+	card_wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_wrapper.add_theme_constant_override("separation", -16)
 
 	var pill := PanelContainer.new()
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -233,13 +233,13 @@ static func make_badged_card(badge_text: String, badge_tone: String = "espresso"
 	pill.add_theme_stylebox_override("panel", pill_sb)
 	var badge_lbl := make_label(badge_text.to_upper(), 18, SURFACE_IVORY, "ui")
 	pill.add_child(badge_lbl)
-	wrap.add_child(pill)
+	card_wrapper.add_child(pill)
 
 	var card := make_glass_card(variant, pad, radius)
 	var card_margin: MarginContainer = card["margin"]
 	card_margin.add_theme_constant_override("margin_top", pad + 14)
-	wrap.add_child(card["panel"])
-	return {"root": wrap, "panel": card["panel"], "vbox": card["vbox"], "badge": pill}
+	card_wrapper.add_child(card["panel"])
+	return {"root": card_wrapper, "panel": card["panel"], "vbox": card["vbox"], "badge": pill}
 
 
 static func make_inset_well(pad: int = 16, radius: int = 18) -> Dictionary:
@@ -491,12 +491,12 @@ static func make_deck_svg_thumb(skin: DeckSkinData, is_back: bool, suit: int, ra
 	holder.add_child(frame)
 
 	if tex != null:
-		var tr := TextureRect.new()
-		tr.texture = tex
-		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.add_child(tr)
+		var texture_rect := TextureRect.new()
+		texture_rect.texture = tex
+		texture_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(texture_rect)
 
 	return holder

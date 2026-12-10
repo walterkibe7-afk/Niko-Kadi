@@ -76,6 +76,7 @@ func _open_classic_mode() -> void:
 	classic.quick_play_requested.connect(_open_quick_play_screen)
 	classic.solo_setup_requested.connect(_open_classic_solo)
 	classic.friends_requested.connect(_open_room_screen)
+	classic.online_requested.connect(_open_online_wait)
 	classic.navigate_requested.connect(_navigate_to)
 	add_child(classic)
 	_active_scene = classic
@@ -111,6 +112,16 @@ func _open_quick_play_screen() -> void:
 	_active_scene = qp_screen
 
 
+func _open_online_wait() -> void:
+	_play_music("lobby")
+	_clear_active()
+	var online_wait := OnlineWaitScreen.new()
+	online_wait.cancelled.connect(_open_classic_mode)
+	online_wait.match_requested.connect(_on_online_match_requested)
+	add_child(online_wait)
+	_active_scene = online_wait
+
+
 func _on_room_match_requested(setup: MatchSetup) -> void:
 	setup.origin_mode = "friends"
 	Dashboard.set_match_setup(setup)
@@ -123,6 +134,11 @@ func _on_quick_play_match_requested(setup: MatchSetup) -> void:
 	_open_table(false, false)
 
 
+func _on_online_match_requested(setup: MatchSetup) -> void:
+	Dashboard.set_match_setup(setup)
+	_open_table(false, false)
+
+
 func _open_table(from_friends_room: bool, is_ranked: bool) -> void:
 	assert(RoomSession.setup != null, "RoomSession.setup must be set before opening table.tscn")
 	_play_music("table")
@@ -131,42 +147,18 @@ func _open_table(from_friends_room: bool, is_ranked: bool) -> void:
 	_pending_is_ranked = is_ranked
 	var table := TABLE_SCENE.instantiate() as Table
 	table.match_finished.connect(_on_match_finished)
-	table.rematch_requested.connect(_on_table_rematch_requested)
-	table.change_setup_requested.connect(_on_table_change_setup_requested)
 	table.exit_to_dashboard_requested.connect(_on_table_exit_requested)
 	add_child(table)
 	_active_scene = table
-
-
-func _on_table_rematch_requested() -> void:
-	var rematch_setup := RoomSession.clone_last_setup()
-	if rematch_setup == null:
-		_on_table_exit_requested()
-		return
-	RoomSession.setup = rematch_setup
-	_open_table(_in_friends_room_match, _pending_is_ranked)
-
-
-func _on_table_change_setup_requested() -> void:
-	if _in_friends_room_match:
-		_finish_active_friends_room()
-		_open_room_screen()
-		return
-	match RoomSession.origin_mode:
-		"ranked":
-			_open_code_screen(RankedScreen.new())
-		"quick_play":
-			_open_classic_mode()
-		"solo":
-			_open_classic_solo()
-		_:
-			_open_classic_mode()
 
 
 func _on_table_exit_requested() -> void:
 	if _in_friends_room_match:
 		_finish_active_friends_room()
 		_open_room_screen()
+		return
+	if RoomSession.origin_mode == "server":
+		_open_classic_mode()
 		return
 	if RoomSession.origin_mode == "ranked":
 		_open_code_screen(RankedScreen.new())

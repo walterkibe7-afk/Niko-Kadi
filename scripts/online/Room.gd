@@ -30,8 +30,8 @@ func _init(p_host_id: String, p_host_name: String, p_mode_id: String, p_player_c
 
 
 static func quick_play(p_host_id: String, p_host_name: String, p_mode_id: String, p_player_count: int = -1) -> Room:
-	var player_count := p_player_count if p_player_count > 0 else ModeCatalog.quick_play_players(p_mode_id)
-	var r := Room.new(p_host_id, p_host_name, p_mode_id, player_count)
+	var quick_player_count := p_player_count if p_player_count > 0 else ModeCatalog.quick_play_players(p_mode_id)
+	var r := Room.new(p_host_id, p_host_name, p_mode_id, quick_player_count)
 	r.is_quick_play = true
 	return r
 

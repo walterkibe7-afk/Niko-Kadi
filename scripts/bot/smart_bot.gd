@@ -16,15 +16,16 @@ func step(game: GameState, player: int) -> void:
 	var hand: Array = game.hands[player]
 
 	if game.awaiting_call:
-		# Call a card the opponent cannot hold: one of ours, else one already discarded.
-		# The called suit becomes the suit in play, so call one we can follow ourselves.
+		# Call a card the opponent cannot hold: one of ours (preferring ones we can
+		# keep or follow), else one already discarded.
 		var candidates: Array = _call_candidates(game, player)
 		assert(not candidates.is_empty(), "Bot has no card to call")
 		var pick: Card = null
 		var scores := _suit_scores(game, player, hand)
+		var opp_threat := _opp_pickup_bonus(game, player)
 		var best := -INF
 		for c in candidates:
-			var value: float = scores[c.suit] + (0.2 if c.is_plain() else 0.0)
+			var value: float = scores[c.suit] + opp_threat[c.suit] + (0.2 if c.is_plain() else 0.0)
 			if value > best:
 				best = value
 				pick = c
@@ -205,14 +206,24 @@ func _score_play(game: GameState, player: int, cards: Array) -> Array:
 			11, 13: key += 15.0
 			2, 3: key += 10.0
 
-	# A 2/3 stack: counter to pass it back, unless a hand this full facing a stack this
-	# big would rather end it with an Ace than risk having to pick it up.
+	# A 2/3 stack: counter to pass it back, unless taking/risking it could push us
+	# over max_hand or a large stack with a big hand is safer to end with an Ace.
 	if game.pending_penalty > 0:
-		var take_the_risk: bool = hand.size() >= BLOCK_HAND and game.pending_penalty >= BLOCK_STACK
+		var fatal_if_returned: bool = hand.size() + game.pending_penalty + 2 > game.mode.rules.max_hand
+		var take_the_risk: bool = fatal_if_returned or (hand.size() >= BLOCK_HAND and game.pending_penalty >= BLOCK_STACK)
+		var opp_danger_max := 0
+		for opp in game.opponents_of(player):
+			if game.hands[opp].size() <= 2 or game.hands[opp].size() + game.pending_penalty + 2 > game.mode.rules.max_hand:
+				opp_danger_max = maxi(opp_danger_max, 1)
 		if rank == 2 or rank == 3:
-			key += 10.0 if take_the_risk else 50.0 + cards.size() * 5.0
+			if fatal_if_returned:
+				key += 5.0
+			elif opp_danger_max > 0 and not take_the_risk:
+				key += 70.0 + cards.size() * 6.0
+			else:
+				key += 10.0 if take_the_risk else 50.0 + cards.size() * 5.0
 		else:
-			key += 50.0 if take_the_risk else 20.0
+			key += 65.0 if take_the_risk else 20.0
 			if cards.size() > 1 and not near_limit:
 				key -= 15.0  # one Ace is enough to block
 		return [key, rem_scores[end_suit], float(cards.size())]
@@ -222,31 +233,58 @@ func _score_play(game: GameState, player: int, cards: Array) -> Array:
 		match rank:
 			14: key += 10.0 if cards.size() == 1 else 2.0
 			11, 13: key += 50.0
-			2, 3: key += 40.0
+			2, 3: key += 45.0
 			12, 8: key += 30.0 if _has_answer_for(rem, end_suit) else 5.0
 			_: key += 80.0
 		return [key, cards.size() * 2.0, rem_scores[end_suit]]
 
 	var opp_low: bool = false
+	var opp_critical: bool = false
 	for opp in game.opponents_of(player):
-		if game.hands[opp].size() <= 2:
+		var osz: int = game.hands[opp].size()
+		if osz <= 2:
 			opp_low = true
+		if osz == 1 or game.has_declared(opp):
+			opp_critical = true
 			break
-	if cards[0].is_plain():
-		key += 80.0
-	elif rank == 12 or rank == 8:
-		key += 75.0 if _has_answer_for(rem, end_suit) else 15.0
-	elif rank == 11 or rank == 13:
-		key += 45.0 if (opp_low or near_limit) else 35.0
-		if cards.size() > 1 and not near_limit:
-			key -= 5.0
-	elif rank == 2 or rank == 3:
-		key += 40.0 if (opp_low or near_limit) else 25.0
-	elif cards.size() >= 2:
-		# Two Aces call an exact card, which is worth it only when it can hurt someone.
-		key += 22.0 if (opp_low or near_limit) else 4.0
+
+	var opp_pickup := _opp_pickup_bonus(game, player)
+	if opp_critical:
+		# Opponent is 1 card away from winning: prioritize attacks, skips, calls, and suit switches.
+		if rank == 2 or rank == 3:
+			key += 125.0 + cards.size() * 4.0
+		elif rank == 14 and cards.size() >= 2:
+			key += 120.0
+		elif (rank == 11 or (rank == 13 and game.player_count < game.mode.rules.k_reverses_min_players)) and game.player_count == 2:
+			key += 110.0
+		elif rank == 12 or rank == 8:
+			key += 95.0 if _has_answer_for(rem, end_suit) else 25.0
+		elif rank == 14:
+			key += 90.0 if end_suit != game.current_suit or opp_pickup[end_suit] > 0.0 else 40.0
+		elif cards[0].is_plain():
+			key += 75.0 + (20.0 if end_suit != game.current_suit else 0.0)
+		else:
+			key += 50.0
 	else:
-		key += 8.0  # a lone Ace is the best answer to almost anything: keep it
+		if cards[0].is_plain():
+			key += 80.0
+		elif rank == 12 or rank == 8:
+			key += 84.0 if _has_answer_for(rem, end_suit) else 15.0
+		elif rank == 11 or rank == 13:
+			var is_2p_skip := (rank == 11 or game.player_count < game.mode.rules.k_reverses_min_players) and game.player_count == 2
+			if is_2p_skip and (opp_low or near_limit or _has_plain(rem)):
+				key += 62.0 if opp_low else 48.0
+			else:
+				key += 45.0 if (opp_low or near_limit) else 35.0
+			if cards.size() > 1 and not near_limit:
+				key -= 5.0
+		elif rank == 2 or rank == 3:
+			key += 52.0 if (opp_low or near_limit) else 25.0
+		elif cards.size() >= 2:
+			# Two Aces call an exact card, which is worth it only when it can hurt someone.
+			key += 35.0 if (opp_low or near_limit) else 8.0
+		else:
+			key += 8.0  # a lone Ace is the best answer to almost anything: keep it
 
 	# Only a plain card can win, so don't spend our last one while we still hold one.
 	if rank != 14 and not _has_plain(rem) and _has_plain(hand):
@@ -256,7 +294,7 @@ func _score_play(game: GameState, player: int, cards: Array) -> Array:
 		key -= 20.0
 
 	key += cards.size() * (NEAR_LIMIT_DUMP if near_limit else NORMAL_DUMP)
-	return [key, rem_scores[end_suit], -float(rem.size())]
+	return [key, rem_scores[end_suit] + opp_pickup[end_suit], -float(rem.size())]
 
 
 func _has_plain(cards: Array) -> bool:
@@ -289,14 +327,24 @@ func _suit_scores(game: GameState, player: int, cards: Array) -> Array:
 	return scores
 
 
+func _opp_pickup_bonus(game: GameState, player: int) -> Array:
+	var bonus := [0.0, 0.0, 0.0, 0.0]
+	for opp in game.opponents_of(player):
+		for s in 4:
+			bonus[s] += 0.45 * game.pickup_memory[opp][s]
+	return bonus
+
+
 func _best_suit(game: GameState, player: int, cards: Array) -> int:
 	if cards.size() == 1:
 		return cards[0].suit  # our last card has to be reachable
 	var scores := _suit_scores(game, player, cards)
+	var opp_bonus := _opp_pickup_bonus(game, player)
 	var best_suit := 0
 	var best := -999.0
 	for s in 4:
-		if scores[s] > best:
-			best = scores[s]
+		var total: float = scores[s] + opp_bonus[s]
+		if total > best:
+			best = total
 			best_suit = s
 	return best_suit

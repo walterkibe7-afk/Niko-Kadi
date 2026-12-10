@@ -5,10 +5,8 @@ signal back_requested
 signal quick_play_requested
 signal solo_setup_requested
 signal friends_requested
+signal online_requested
 signal navigate_requested(screen_id: String)
-
-var _qp_player_count: int = 2
-
 
 func _ready() -> void:
 	assert(RoomSession.is_installed(), "RoomSession.install must run before Classic Mode opens")
@@ -17,7 +15,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var main_vbox := UrbanTheme.make_root_shell(self, "classic_mode", 56)
-	var hdr := UrbanTheme.make_sub_header("CLASSIC MODE", "Hub", "3 MODES", func() -> void: back_requested.emit())
+	var hdr := UrbanTheme.make_sub_header("CLASSIC MODE", "Hub", "4 MODES", func() -> void: back_requested.emit())
 	main_vbox.add_child(hdr["panel"])
 
 	var body := UrbanTheme.make_scroll_body(main_vbox)
@@ -90,6 +88,23 @@ func _build_ui() -> void:
 	var friends_btn := UrbanTheme.make_button("Open Friends Lobby", "secondary", 66, 23, 24)
 	friends_btn.pressed.connect(func() -> void: friends_requested.emit())
 	friends_box.add_child(friends_btn)
+
+	# 4. Dedicated Server Matchmaking
+	var online_wrap := UrbanTheme.make_badged_card("DEDICATED SERVER", "terracotta", "elevated", 22, 24)
+	body.add_child(online_wrap["root"])
+	var online_box: VBoxContainer = online_wrap["vbox"]
+	online_box.add_child(UrbanTheme.make_label("PLAY ONLINE", 34, UrbanTheme.INK_ESPRESSO, "display"))
+	var online_desc := UrbanTheme.make_label(
+		"Connect to the dedicated server and wait for an opponent.",
+		20,
+		UrbanTheme.INK_UMBER,
+		"body"
+	)
+	online_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	online_box.add_child(online_desc)
+	var online_btn := UrbanTheme.make_button("Find Online Match", "terracotta", 66, 23, 24)
+	online_btn.pressed.connect(func() -> void: online_requested.emit())
+	online_box.add_child(online_btn)
 
 	main_vbox.add_child(UrbanTheme.make_bottom_nav("dashboard", func(id: String) -> void: navigate_requested.emit(id)))
 

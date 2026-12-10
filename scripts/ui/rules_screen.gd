@@ -125,9 +125,9 @@ func _rebuild_content() -> void:
 
 
 func _add_rule_card(badge: String, tone: String, title: String, body_txt: String) -> void:
-	var wrap := UrbanTheme.make_badged_card(badge, tone, "elevated", 24, 26)
-	_content_vbox.add_child(wrap["root"])
-	var box: VBoxContainer = wrap["vbox"]
+	var rule_card := UrbanTheme.make_badged_card(badge, tone, "elevated", 24, 26)
+	_content_vbox.add_child(rule_card["root"])
+	var box: VBoxContainer = rule_card["vbox"]
 	box.add_child(UrbanTheme.make_label(title, 34, UrbanTheme.INK_ESPRESSO, "display"))
 	var desc := UrbanTheme.make_label(body_txt, 24, UrbanTheme.INK_UMBER, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

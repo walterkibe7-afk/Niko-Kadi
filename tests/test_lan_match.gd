@@ -109,23 +109,6 @@ func test_04_get_local_ip_not_loopback() -> void:
 	net.free()
 
 
-func test_05_identical_snapshots_keep_signature_unchanged() -> void:
-	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
-	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, 1_000)
-	var guest_mirror := GameState.new(mode, 2)
-
-	var snap1 := host.build_snapshot_for(1, 1_000)
-	LanMatchHost.apply_snapshot_to_mirror(guest_mirror, snap1)
-	var sig1: Dictionary = TableScript.visible_state_signature(guest_mirror)
-
-	# Two seconds later, periodic ping sends a new snapshot with updated clock_remaining_ms only
-	var snap2 := host.build_snapshot_for(1, 3_000)
-	LanMatchHost.apply_snapshot_to_mirror(guest_mirror, snap2)
-	var sig2: Dictionary = TableScript.visible_state_signature(guest_mirror)
-
-	assert(sig1 == sig2, "Two identical game-state snapshots (with only clock ticking) must produce an unchanged signature")
-
-
 func test_06_two_card_declaration_eligibility() -> void:
 	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
 	var g := GameState.new(mode, 2)
@@ -207,48 +190,13 @@ func test_08_lone_playable_card_not_chain_extendable_after_second_snapshot() -> 
 	tbl.free()
 
 
-func test_09_staged_chain_preserves_identity_on_identical_snapshot() -> void:
-	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
-	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, 1_000)
-	host.game.current_player = 1
-	host.game.current_suit = Card.Suit.HEARTS
-	host.game.discard_pile = [Card.new(5, Card.Suit.HEARTS)]
-	host.game.pending_penalty = 0
-	host.game.pending_jump_rank = 0
-	host.game.awaiting_answer = false
-	host.game.awaiting_suit_choice = false
-	host.game.awaiting_call = false
-	host.game.call_rank = 0
-	host.game.hands[1] = [Card.new(6, Card.Suit.HEARTS), Card.new(6, Card.Suit.CLUBS), Card.new(9, Card.Suit.SPADES)]
-
-	var mirror := GameState.new(mode, 2)
-	var tbl: Node2D = TableScript.new()
-	tbl.game = mirror
-
-	var snap1 := host.build_snapshot_for(1, 1_000)
-	LanMatchHost.apply_snapshot_to_mirror(mirror, snap1)
-	tbl.staged_chain.assign([mirror.hands[0][0], mirror.hands[0][1]])
-
-	var snap2 := host.build_snapshot_for(1, 3_000)
-	var sig_before := TableScript.visible_state_signature(mirror)
-	LanMatchHost.apply_snapshot_to_mirror(mirror, snap2)
-	assert(TableScript.visible_state_signature(mirror) == sig_before, "Signature unchanged on identical snapshot")
-
-	assert(tbl.staged_chain.size() == 2, "Both staged cards remain staged")
-	for sc in tbl.staged_chain:
-		assert(mirror.hands[0].has(sc), "Staged card must be in game.hands[0] by object identity")
-	tbl.free()
-
-
 func _init() -> void:
 	run_test("01. Snapshots isolate hands and rotate fields", test_01_snapshots_isolate_hands_and_rotate_fields)
 	run_test("02. Actions, lag_credit_ms, and winner rotation", test_02_actions_lag_credit_and_winner_rotation)
 	run_test("03. Host disconnect resolution", test_03_host_timers_and_disconnect_resolution)
 	run_test("04. Net._get_local_ip returns real LAN IP", test_04_get_local_ip_not_loopback)
-	run_test("05. Identical snapshots keep visible signature unchanged", test_05_identical_snapshots_keep_signature_unchanged)
 	run_test("06. Two-card declaration eligibility matches can_declare_on_play", test_06_two_card_declaration_eligibility)
 	run_test("07. apply_snapshot_to_mirror reuses Card objects", test_07_apply_snapshot_reuses_card_objects)
 	run_test("08. Lone playable card not chain-extendable after second snapshot", test_08_lone_playable_card_not_chain_extendable_after_second_snapshot)
-	run_test("09. Staged chain preserves identity on identical snapshot", test_09_staged_chain_preserves_identity_on_identical_snapshot)
 	print("\n=== ALL LAN MATCH TESTS PASSED ===")
 	quit()

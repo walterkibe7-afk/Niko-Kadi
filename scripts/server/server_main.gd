@@ -11,6 +11,7 @@ var _pending_peers: Dictionary = {}  # peer_id -> WebSocketPeer
 var _clients: Dictionary = {}  # peer_id -> WebSocketPeer
 var _closing_peers: Dictionary = {}  # peer_id -> { "peer": WebSocketPeer, "deadline_ms": int }
 var _peer_counter: int = 1
+var _target_players: int = 2
 var _host: LanMatchHost = null
 var _game_mode: GameMode = null
 var _tick_timer: int = 0
@@ -26,11 +27,21 @@ func _ready() -> void:
 	assert(port > 0 and port <= 65535, "PORT must be a valid port (1-65535), got: %s" % port_str)
 	if port <= 0 or port > 65535:
 		OS.crash("PORT must be a valid port (1-65535), got: %s" % port_str)
+
+	var pc_str := OS.get_environment("PLAYER_COUNT")
+	if not pc_str.is_empty():
+		assert(pc_str.is_valid_int(), "PLAYER_COUNT must be an integer (2-4), got: %s" % pc_str)
+		if not pc_str.is_valid_int():
+			OS.crash("PLAYER_COUNT must be an integer (2-4), got: %s" % pc_str)
+		_target_players = int(pc_str)
+		assert(_target_players >= 2 and _target_players <= 4, "PLAYER_COUNT must be 2-4, got: %d" % _target_players)
+		if _target_players < 2 or _target_players > 4:
+			OS.crash("PLAYER_COUNT must be 2-4, got: %d" % _target_players)
 	
 	_setup_websocket_server(port)
 	
 	set_process_mode(Node.PROCESS_MODE_ALWAYS)
-	print("Kadi server started on port %d (debug=%s), waiting for 2 clients" % [port, OS.is_debug_build()])
+	print("Kadi server started on port %d (debug=%s, players=%d), waiting for %d clients" % [port, OS.is_debug_build(), _target_players, _target_players])
 
 func _setup_websocket_server(port: int) -> void:
 	_tcp_server = TCPServer.new()
@@ -43,18 +54,17 @@ func _setup_websocket_server(port: int) -> void:
 
 func _start_match() -> void:
 	assert(_host == null, "_start_match called while match already active")
-	assert(_clients.size() == 2, "_start_match requires exactly 2 clients, got %d" % _clients.size())
+	assert(_clients.size() == _target_players, "_start_match requires %d clients, got %d" % [_target_players, _clients.size()])
 	var pids: Array = _clients.keys()
 	pids.sort()
-	_game_mode = ModeCatalog.create("classic", 2)
-	var peer_to_player := {
-		int(pids[0]): 0,
-		int(pids[1]): 1
-	}
+	_game_mode = ModeCatalog.create("classic", _target_players)
+	var peer_to_player := {}
+	for i in _target_players:
+		peer_to_player[int(pids[i])] = i
 	_now_ms = Time.get_ticks_msec()
 	_tick_timer = 0
-	_host = LanMatchHost.new(_game_mode, 2, peer_to_player, _now_ms)
-	print("Match initialized: classic 2-player (peers=%s, now_ms=%d)" % [str(pids), _now_ms])
+	_host = LanMatchHost.new(_game_mode, _target_players, peer_to_player, _now_ms)
+	print("Match initialized: classic %d-player (peers=%s, now_ms=%d)" % [_target_players, str(pids), _now_ms])
 	for pid in pids:
 		_send_match_start(int(pid))
 		_send_snapshot_to(int(pid))
@@ -136,7 +146,7 @@ func _tick() -> void:
 		_broadcast_snapshots()
 
 func _on_client_connected(peer_id: int, peer: WebSocketPeer) -> void:
-	if _host != null or _clients.size() >= 2:
+	if _host != null or _clients.size() >= _target_players:
 		print("Rejecting extra client peer_id=%d (match active or room full)" % peer_id)
 		var err_json := JSON.stringify({
 			"type": "error",
@@ -152,14 +162,16 @@ func _on_client_connected(peer_id: int, peer: WebSocketPeer) -> void:
 
 	_clients[peer_id] = peer
 	client_connected.emit(peer_id)
-	print("Client connected: peer_id=%d (connected=%d)" % [peer_id, _clients.size()])
+	print("Client connected: peer_id=%d (connected=%d/%d)" % [peer_id, _clients.size(), _target_players])
 	
-	if _clients.size() == 1:
-		_send_to_peer(peer_id, {
-			"type": "waiting_for_opponent",
-			"message": "Waiting for opponent to join..."
-		})
-	elif _clients.size() == 2:
+	if _clients.size() < _target_players:
+		var msg := "Waiting for opponent to join..." if _target_players == 2 else "Waiting for opponents (%d/%d players connected)..." % [_clients.size(), _target_players]
+		for pid in _clients:
+			_send_to_peer(int(pid), {
+				"type": "waiting_for_opponent",
+				"message": msg
+			})
+	elif _clients.size() == _target_players:
 		_start_match()
 	else:
 		assert(false, "Unexpected _clients.size()=%d in _on_client_connected" % _clients.size())
@@ -174,15 +186,25 @@ func _handle_disconnect(peer_id: int) -> void:
 	if _host != null:
 		if _host.game.is_game_over() == 0:
 			_host.handle_disconnect(peer_id, _now_ms)
-		if _clients.size() == 1:
-			var remaining_peer_id := int(_clients.keys()[0])
-			_send_to_peer(remaining_peer_id, {
-				"type": "opponent_left",
-				"message": "Opponent disconnected. Match ended."
-			})
-		_reset_to_waiting()
+		if _host.game.is_game_over() == 0 and _clients.size() >= 2:
+			_broadcast_snapshots()
+		else:
+			if _clients.size() == 1:
+				var remaining_peer_id := int(_clients.keys()[0])
+				_send_to_peer(remaining_peer_id, {
+					"type": "opponent_left",
+					"message": "Opponent disconnected. Match ended."
+				})
+			_reset_to_waiting()
 	elif _clients.is_empty():
 		_reset_to_waiting()
+	else:
+		var msg := "Waiting for opponent to join..." if _target_players == 2 else "Waiting for opponents (%d/%d players connected)..." % [_clients.size(), _target_players]
+		for pid in _clients:
+			_send_to_peer(int(pid), {
+				"type": "waiting_for_opponent",
+				"message": msg
+			})
 
 func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 	var msg_type = data.get("type", "")
@@ -190,7 +212,7 @@ func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 	match msg_type:
 		"action":
 			var action = str(data.get("action", ""))
-			var payload = data.get("payload", {})
+			var payload = data.get("payload")
 			var lag_credit = int(data.get("lag_credit_ms", 0))
 			if _host == null:
 				_send_to_peer(peer_id, {
@@ -198,11 +220,11 @@ func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 					"message": "Action '%s' rejected: match has not started" % action
 				})
 				return
-			var player := _host.player_for_peer(peer_id)
-			if action != "declare_late" and player != _host.game.current_player:
+			var validation_error := _host.validate_action(peer_id, action, payload)
+			if not validation_error.is_empty():
 				_send_to_peer(peer_id, {
 					"type": "error",
-					"message": "Action '%s' rejected: not your turn" % action
+					"message": validation_error
 				})
 				return
 			_host.handle_action(peer_id, action, payload, _now_ms, lag_credit)
@@ -222,11 +244,19 @@ func _send_match_start(peer_id: int) -> void:
 	if peer == null:
 		return
 	
+	var user_ids: Array[String] = []
+	var display_names: Array[String] = []
+	var is_bot: Array[bool] = []
+	for i in _target_players:
+		user_ids.append("server_player_%d" % i)
+		display_names.append("Player %d" % (i + 1))
+		is_bot.append(false)
+	
 	var setup = MatchSetup.new(
 		"classic",
-		["server_player_0", "server_player_1"],
-		["Player 1", "Player 2"],
-		[false, false]
+		user_ids,
+		display_names,
+		is_bot
 	)
 	setup.network_mode = "lan_host"
 	setup.origin_mode = "server"

@@ -291,7 +291,11 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 			_end_turn(player)
 		14:
 			if was_calling:
-				if count >= 2:
+				if count >= 3:
+					call_prev_suit = suit_before
+					awaiting_call = true  # 1st Ace counters the call; remaining 2+ Aces call an exact card
+					_log("%s countered the call with %s (calling an exact card, hand=%d)" % [_who(player), played_str, rem])
+				elif count == 2:
 					awaiting_suit_choice = true  # two Aces cancel the call, suit only
 					_log("%s countered the call with %s (choosing suit, hand=%d)" % [_who(player), played_str, rem])
 				else:
@@ -300,7 +304,11 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 					_end_turn(player)
 			elif pending_penalty > 0:
 				pending_penalty = 0  # the first Ace blocks
-				if count >= 2:
+				if count >= 3:
+					call_prev_suit = suit_before
+					awaiting_call = true  # 1st Ace blocks penalty; remaining 2+ Aces call an exact card
+					_log("%s played %s (blocked penalty, calling an exact card, hand=%d)" % [_who(player), played_str, rem])
+				elif count == 2:
 					awaiting_suit_choice = true  # the second Ace changes the suit
 					_log("%s played %s (blocked penalty, choosing suit, hand=%d)" % [_who(player), played_str, rem])
 				else:
@@ -386,7 +394,6 @@ func rank_str(rank: int) -> String:
 func accept_jump(player: int) -> bool:
 	if pending_jump_rank == 0 or player != current_player:
 		return false
-	var jumper := pending_jump_by
 	pending_jump_rank = 0
 	pending_jump_by = -1
 	var next := next_player(player)
@@ -504,12 +511,6 @@ func eliminate(player: int, reason: int) -> void:
 		declared[player] = false
 		unlocked[player] = false
 
-
-# Checks if playing `cards` is a valid Niko Kadi declaration:
-# - Must be current player's turn, no pending suit choice
-# - Must leave exactly 1 card in hand
-# - That 1 card must be a plain card (4-10), not a special that triggers awaiting_answer
-# - All cards must be same rank, legal to play, and not empty the hand
 func can_declare_on_play(player: int, cards: Array[Card]) -> bool:
 	if player != current_player or awaiting_suit_choice or awaiting_call or cards.is_empty():
 		return false

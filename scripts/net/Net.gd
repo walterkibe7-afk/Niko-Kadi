@@ -16,11 +16,12 @@ signal pong_received()
 enum Transport { LAN, ONLINE }
 enum Role { HOST, CLIENT }
 
+const ServerConfigScript := preload("res://scripts/net/ServerConfig.gd")
 const DEFAULT_LAN_PORT := 7350
-const SERVER_URL := "ws://192.168.1.65:8080"
 const WS_CONNECT_TIMEOUT_MS := 5000
 
-var server_url: String = SERVER_URL
+var server_url: String = ServerConfigScript.SERVER_URL
+var latest_snapshot: Dictionary = {}
 
 var transport: Transport = Transport.LAN
 var role: Role = Role.HOST
@@ -99,6 +100,7 @@ func disconnect_all() -> void:
 	_pending_online_join = ""
 	_peer_user_ids.clear()
 	_peer_rtts_ms.clear()
+	latest_snapshot.clear()
 
 func host_lan_room(p_room: Room) -> void:
 	if _peer != null:
@@ -212,6 +214,7 @@ func _connect_ws(status_text: String) -> void:
 	role = Role.CLIENT
 	_is_host = false
 	_connected = false
+	latest_snapshot.clear()
 	_ws = WebSocketPeer.new()
 	var err := _ws.connect_to_url(server_url)
 	if err != OK:
@@ -398,6 +401,7 @@ func _handle_ws_message(msg: Dictionary) -> void:
 		"match_start":
 			assert(msg.has("setup") and msg["setup"] is Dictionary, "match_start missing 'setup' Dictionary")
 			var setup := _dict_to_match_setup(msg["setup"])
+			latest_snapshot.clear()
 			if msg.has("seat"):
 				local_seat_index = int(msg["seat"])
 			if msg.has("user_id"):
@@ -467,6 +471,7 @@ func rpc_match_action(action: String, payload: Dictionary) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_receive_match_snapshot(snapshot: Dictionary) -> void:
+	latest_snapshot = snapshot
 	match_snapshot_received.emit(snapshot)
 
 @rpc("any_peer", "call_remote", "reliable")
