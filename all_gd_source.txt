@@ -1,5 +1,4 @@
-﻿
-========== scripts\audio\audio_manager.gd ==========
+﻿========== scripts\audio\audio_manager.gd ==========
 class_name AudioManager
 extends Node
 
@@ -143,9 +142,7 @@ func _load_stream(path: String) -> AudioStream:
 	if loaded != null:
 		_stream_cache[path] = loaded
 	return loaded
-
 ========== END scripts\audio\audio_manager.gd ==========
-
 
 ========== scripts\bot\simple_bot.gd ==========
 class_name SimpleBot
@@ -269,9 +266,7 @@ func _play(game: GameState, player: int, card: Card, chain: bool) -> void:
 	var declare: bool = hand.size() - cards.size() == 1
 	var ok := game.play_cards(player, cards, declare)
 	assert(ok, "Bot play was rejected by GameState")
-
 ========== END scripts\bot\simple_bot.gd ==========
-
 
 ========== scripts\bot\smart_bot.gd ==========
 class_name SmartBot
@@ -624,9 +619,7 @@ func _best_suit(game: GameState, player: int, cards: Array) -> int:
 			best = total
 			best_suit = s
 	return best_suit
-
 ========== END scripts\bot\smart_bot.gd ==========
-
 
 ========== scripts\cards\CardMetrics.gd ==========
 class_name CardMetrics
@@ -669,9 +662,7 @@ static func fit_hand(
 	var final_width := minf(calculated_width, MAX_CARD_WIDTH)
 
 	return from_width(final_width)
-
 ========== END scripts\cards\CardMetrics.gd ==========
-
 
 ========== scripts\cards\SvgTextureCache.gd ==========
 class_name SvgTextureCache
@@ -723,9 +714,7 @@ static func get_texture(
 
 static func clear_cache() -> void:
 	_cache.clear()
-
 ========== END scripts\cards\SvgTextureCache.gd ==========
-
 
 ========== scripts\core\Card.gd ==========
 class_name Card
@@ -750,11 +739,9 @@ func is_special() -> bool:
 
 func _to_string() -> String:
 	var names := {11: "J", 12: "Q", 13: "K", 14: "A"}
-	var suits := ["â™¥", "â™¦", "â™£", "â™ "]
+	var suits := ["♥", "♦", "♣", "♠"]
 	return str(names.get(rank, rank)) + suits[suit]
-
 ========== END scripts\core\Card.gd ==========
-
 
 ========== scripts\core\ChessClock.gd ==========
 class_name ChessClock
@@ -829,9 +816,7 @@ func resume(now_ms: int) -> void:
 
 	_started_at_ms = now_ms
 	_paused = false
-
 ========== END scripts\core\ChessClock.gd ==========
-
 
 ========== scripts\core\ClassicMode.gd ==========
 class_name ClassicMode
@@ -844,9 +829,7 @@ func on_player_finished(state: GameState, player: int) -> void:
 func on_player_eliminated(state: GameState, _player: int, _reason: int) -> void:
 	if state.active_count() == 1:
 		state.winner = state.active_players()[0] + 1
-
 ========== END scripts\core\ClassicMode.gd ==========
-
 
 ========== scripts\core\Deck.gd ==========
 class_name Deck
@@ -866,9 +849,7 @@ func shuffle() -> void:
 # Draws from the top (the end of the array)
 func draw() -> Card:
 	return cards.pop_back()
-
 ========== END scripts\core\Deck.gd ==========
-
 
 ========== scripts\core\GameMode.gd ==========
 class_name GameMode
@@ -881,9 +862,7 @@ func on_player_finished(_state: GameState, _player: int) -> void:
 
 func on_player_eliminated(_state: GameState, _player: int, _reason: int) -> void:
 	assert(false, "on_player_eliminated not implemented")
-
 ========== END scripts\core\GameMode.gd ==========
-
 
 ========== scripts\core\GameState.gd ==========
 class_name GameState
@@ -1436,7 +1415,7 @@ func _who(player: int) -> String:
 
 
 func _suit_sym(suit: int) -> String:
-	return ["â™¥", "â™¦", "â™£", "â™ "][suit]
+	return ["♥", "♦", "♣", "♠"][suit]
 
 
 func _cards_str(cards: Array[Card]) -> String:
@@ -1452,9 +1431,7 @@ func _log(msg: String) -> void:
 	if print_log:
 		print("[SYS] " + entry)
 	log_added.emit(entry)
-
 ========== END scripts\core\GameState.gd ==========
-
 
 ========== scripts\core\RuleSet.gd ==========
 class_name RuleSet
@@ -1470,9 +1447,7 @@ var call_scope: CallScope = CallScope.NEXT_PLAYER
 var k_reverses_min_players: int = 3   # K reverses direction only if the game STARTED with at least this many players
 var caller_pass_penalty: int = 2      # double-Ace caller picks up this many at the end of call round 1
 var caller_failed_penalty: int = 4    # double-Ace caller picks up this many at the end of call round 2 if they cannot play the called card
-
 ========== END scripts\core\RuleSet.gd ==========
-
 
 ========== scripts\cosmetics\arena_theme_data.gd ==========
 class_name ArenaThemeData
@@ -1486,9 +1461,7 @@ extends Resource
 @export var vignette_color: Color = Color(0.01, 0.05, 0.03, 0.56)
 @export var accent_gold: Color = Color(0.93, 0.78, 0.32, 1.0)
 @export var unlock_cost: int = 0
-
 ========== END scripts\cosmetics\arena_theme_data.gd ==========
-
 
 ========== scripts\cosmetics\cosmetics_catalog.gd ==========
 class_name CosmeticsCatalog
@@ -1856,9 +1829,7 @@ static func get_achievements(matches_played: int, matches_won: int, unlocked_dec
 			"unlocked": unlocked_arenas >= 2,
 		},
 	]
-
 ========== END scripts\cosmetics\cosmetics_catalog.gd ==========
-
 
 ========== scripts\cosmetics\deck_skin_data.gd ==========
 class_name DeckSkinData
@@ -1886,9 +1857,7 @@ extends Resource
 
 func has_deck_art() -> bool:
 	return asset_dir != ""
-
 ========== END scripts\cosmetics\deck_skin_data.gd ==========
-
 
 ========== scripts\main.gd ==========
 class_name MainController
@@ -1969,6 +1938,7 @@ func _open_classic_mode() -> void:
 	classic.quick_play_requested.connect(_open_quick_play_screen)
 	classic.solo_setup_requested.connect(_open_classic_solo)
 	classic.friends_requested.connect(_open_room_screen)
+	classic.online_requested.connect(_open_online_wait)
 	classic.navigate_requested.connect(_navigate_to)
 	add_child(classic)
 	_active_scene = classic
@@ -2004,6 +1974,16 @@ func _open_quick_play_screen() -> void:
 	_active_scene = qp_screen
 
 
+func _open_online_wait() -> void:
+	_play_music("lobby")
+	_clear_active()
+	var online_wait := OnlineWaitScreen.new()
+	online_wait.cancelled.connect(_open_classic_mode)
+	online_wait.match_requested.connect(_on_online_match_requested)
+	add_child(online_wait)
+	_active_scene = online_wait
+
+
 func _on_room_match_requested(setup: MatchSetup) -> void:
 	setup.origin_mode = "friends"
 	Dashboard.set_match_setup(setup)
@@ -2012,6 +1992,11 @@ func _on_room_match_requested(setup: MatchSetup) -> void:
 
 func _on_quick_play_match_requested(setup: MatchSetup) -> void:
 	setup.origin_mode = "quick_play"
+	Dashboard.set_match_setup(setup)
+	_open_table(false, false)
+
+
+func _on_online_match_requested(setup: MatchSetup) -> void:
 	Dashboard.set_match_setup(setup)
 	_open_table(false, false)
 
@@ -2033,6 +2018,9 @@ func _on_table_exit_requested() -> void:
 	if _in_friends_room_match:
 		_finish_active_friends_room()
 		_open_room_screen()
+		return
+	if RoomSession.origin_mode == "server":
+		_open_classic_mode()
 		return
 	if RoomSession.origin_mode == "ranked":
 		_open_code_screen(RankedScreen.new())
@@ -2149,9 +2137,7 @@ func _clear_active() -> void:
 	if _active_scene != null:
 		_active_scene.queue_free()
 		_active_scene = null
-
 ========== END scripts\main.gd ==========
-
 
 ========== scripts\net\LanDiscovery.gd ==========
 class_name LanDiscovery
@@ -2293,7 +2279,6 @@ func get_known_rooms() -> Array[Dictionary]:
 	return result
 ========== END scripts\net\LanDiscovery.gd ==========
 
-
 ========== scripts\net\LanMatchHost.gd ==========
 class_name LanMatchHost
 extends RefCounted
@@ -2335,6 +2320,104 @@ func player_for_peer(peer_id: int) -> int:
 func peer_for_player(player_idx: int) -> int:
 	assert(_player_to_peer.has(player_idx), "Unknown player_idx: %d" % player_idx)
 	return int(_player_to_peer[player_idx])
+
+
+func validate_action(peer_id: int, action: String, payload) -> String:
+	if game.is_game_over() != 0:
+		return "Match is already over"
+	if not _peer_to_player.has(peer_id):
+		return "Unknown player"
+	if not action in ["play_cards", "pick_up", "choose_suit", "choose_call", "accept_jump", "declare_now", "declare_late"]:
+		return "Unknown action"
+	if not payload is Dictionary:
+		return "Invalid payload"
+
+	var player := int(_peer_to_player[peer_id])
+	match action:
+		"play_cards":
+			if not payload.has("cards") or not payload["cards"] is Array:
+				return "Invalid cards"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			var cards: Array = payload["cards"]
+			if cards.is_empty():
+				return "No cards selected"
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_suit_choice or game.awaiting_call:
+				return "Resolve the pending choice first"
+			var seen_cards: Dictionary = {}
+			var first_card: Card
+			for item in cards:
+				if not item is Dictionary or not item.has("rank") or not item.has("suit"):
+					return "Invalid card"
+				if typeof(item["rank"]) != TYPE_INT or typeof(item["suit"]) != TYPE_INT:
+					return "Invalid card"
+				var rank: int = item["rank"]
+				var suit: int = item["suit"]
+				if rank < 2 or rank > 14 or suit < 0 or suit > 3:
+					return "Invalid card"
+				var card_key := "%d:%d" % [rank, suit]
+				if seen_cards.has(card_key):
+					return "Duplicate card"
+				seen_cards[card_key] = true
+				var found := false
+				for hand_card in game.hands[player]:
+					if hand_card.rank == rank and hand_card.suit == suit:
+						found = true
+						if first_card == null:
+							first_card = hand_card
+						break
+				if not found:
+					return "Card not in hand"
+				if rank != first_card.rank:
+					return "Cards must share a rank"
+			if cards.size() > 1 and cards.size() >= game.hands[player].size():
+				return "A chain cannot empty your hand"
+			if not game.can_play(first_card):
+				return "Illegal card"
+		"pick_up":
+			if not game.can_pick_up(player):
+				return "Cannot pick up now"
+		"choose_suit":
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_suit_choice:
+				return "No suit choice is pending"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"choose_call":
+			if not payload.has("rank") or typeof(payload["rank"]) != TYPE_INT:
+				return "Invalid rank"
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_call:
+				return "No call is pending"
+			if payload["rank"] < 2 or payload["rank"] > 13:
+				return "Invalid rank"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"accept_jump":
+			if game.pending_jump_rank == 0 or player != game.current_player:
+				return "No jump to accept"
+		"declare_now":
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_answer:
+				return "Cannot declare while answering"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+		"declare_late":
+			if player == game.current_player:
+				return "Not a late declaration"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+
+	return ""
 
 
 func handle_action(sender_peer_id: int, action: String, payload: Dictionary, now_ms: int, lag_credit_ms: int) -> void:
@@ -2685,9 +2768,7 @@ static func _rot_opt(idx: int, viewer: int, n: int) -> int:
 	if idx == -1:
 		return -1
 	return (idx - viewer + n) % n
-
 ========== END scripts\net\LanMatchHost.gd ==========
-
 
 ========== scripts\net\Net.gd ==========
 extends Node
@@ -2708,11 +2789,12 @@ signal pong_received()
 enum Transport { LAN, ONLINE }
 enum Role { HOST, CLIENT }
 
+const ServerConfigScript := preload("res://scripts/net/ServerConfig.gd")
 const DEFAULT_LAN_PORT := 7350
-const SERVER_URL := "ws://192.168.1.65:8080"
 const WS_CONNECT_TIMEOUT_MS := 5000
 
-var server_url: String = SERVER_URL
+var server_url: String = ServerConfigScript.SERVER_URL
+var latest_snapshot: Dictionary = {}
 
 var transport: Transport = Transport.LAN
 var role: Role = Role.HOST
@@ -2791,6 +2873,7 @@ func disconnect_all() -> void:
 	_pending_online_join = ""
 	_peer_user_ids.clear()
 	_peer_rtts_ms.clear()
+	latest_snapshot.clear()
 
 func host_lan_room(p_room: Room) -> void:
 	if _peer != null:
@@ -2812,7 +2895,7 @@ func host_lan_room(p_room: Room) -> void:
 	var err = _peer.create_server(active_port, 4)
 	if err != OK:
 		_peer = null
-		network_error.emit("Failed to start LAN host on port %d (err=%d â€” already in use?)" % [active_port, err])
+		network_error.emit("Failed to start LAN host on port %d (err=%d — already in use?)" % [active_port, err])
 		return
 	multiplayer.multiplayer_peer = _peer
 	_connected = true
@@ -2904,6 +2987,7 @@ func _connect_ws(status_text: String) -> void:
 	role = Role.CLIENT
 	_is_host = false
 	_connected = false
+	latest_snapshot.clear()
 	_ws = WebSocketPeer.new()
 	var err := _ws.connect_to_url(server_url)
 	if err != OK:
@@ -3090,6 +3174,7 @@ func _handle_ws_message(msg: Dictionary) -> void:
 		"match_start":
 			assert(msg.has("setup") and msg["setup"] is Dictionary, "match_start missing 'setup' Dictionary")
 			var setup := _dict_to_match_setup(msg["setup"])
+			latest_snapshot.clear()
 			if msg.has("seat"):
 				local_seat_index = int(msg["seat"])
 			if msg.has("user_id"):
@@ -3159,6 +3244,7 @@ func rpc_match_action(action: String, payload: Dictionary) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_receive_match_snapshot(snapshot: Dictionary) -> void:
+	latest_snapshot = snapshot
 	match_snapshot_received.emit(snapshot)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -3276,6 +3362,11 @@ func _on_room_lost(_room_code: String) -> void:
 	lan_rooms_updated.emit(rooms_arr)
 ========== END scripts\net\Net.gd ==========
 
+========== scripts\net\ServerConfig.gd ==========
+extends RefCounted
+
+const SERVER_URL := "ws://192.168.1.65:8080"
+========== END scripts\net\ServerConfig.gd ==========
 
 ========== scripts\online\Friend.gd ==========
 class_name Friend
@@ -3294,9 +3385,7 @@ func _init(p_user_id: String, p_display_name: String, p_presence: Presence) -> v
 	user_id = p_user_id
 	display_name = p_display_name
 	presence = p_presence
-
 ========== END scripts\online\Friend.gd ==========
-
 
 ========== scripts\online\LocalRoomService.gd ==========
 class_name LocalRoomService
@@ -3388,9 +3477,7 @@ func tick(now_msec: int) -> void:
 					pass  # never answers; the invite expires on its own
 		elif seat.kind == Seat.Kind.JOINED and not seat.ready and now_msec - seat.joined_at_msec >= READY_DELAY_MSEC:
 			room.set_ready(seat.user_id, true)
-
 ========== END scripts\online\LocalRoomService.gd ==========
-
 
 ========== scripts\online\MatchSetup.gd ==========
 class_name MatchSetup
@@ -3444,9 +3531,7 @@ func duplicate_copy() -> MatchSetup:
 	copy.room_code = room_code
 	copy.host_address = host_address
 	return copy
-
 ========== END scripts\online\MatchSetup.gd ==========
-
 
 ========== scripts\online\ModeCatalog.gd ==========
 class_name ModeCatalog
@@ -3496,9 +3581,7 @@ static func create(mode_id: String, player_count: int) -> GameMode:
 		_:
 			assert(false, "Unknown mode id: %s" % mode_id)
 			return null
-
 ========== END scripts\online\ModeCatalog.gd ==========
-
 
 ========== scripts\online\QuickPlaySearch.gd ==========
 class_name QuickPlaySearch
@@ -3543,9 +3626,7 @@ func cancel() -> void:
 	assert(state == State.SEARCHING, "Search is no longer running")
 	room.leave(room.host_id)
 	state = State.CANCELLED
-
 ========== END scripts\online\QuickPlaySearch.gd ==========
-
 
 ========== scripts\online\Room.gd ==========
 class_name Room
@@ -3849,9 +3930,7 @@ func apply_dict(d: Dictionary) -> void:
 			s.invited_at_msec = s_dict.get("invited_at_msec", 0)
 			seats.append(s)
 	changed.emit()
-
 ========== END scripts\online\Room.gd ==========
-
 
 ========== scripts\online\RoomService.gd ==========
 class_name RoomService
@@ -3920,9 +3999,7 @@ func leave_room() -> void:
 	if room.state == Room.State.OPEN and room.seat_of(local_user_id()) != -1:
 		room.leave(local_user_id())
 	room = null
-
 ========== END scripts\online\RoomService.gd ==========
-
 
 ========== scripts\online\RoomSession.gd ==========
 class_name RoomSession
@@ -3958,9 +4035,7 @@ static func clone_last_setup() -> MatchSetup:
 	if last_setup == null:
 		return null
 	return last_setup.duplicate_copy()
-
 ========== END scripts\online\RoomSession.gd ==========
-
 
 ========== scripts\online\Seat.gd ==========
 class_name Seat
@@ -3987,9 +4062,7 @@ func clear() -> void:
 	ready = false
 	invited_at_msec = 0
 	joined_at_msec = 0
-
 ========== END scripts\online\Seat.gd ==========
-
 
 ========== scripts\progression\player_progress.gd ==========
 class_name PlayerProgress
@@ -4365,9 +4438,7 @@ func reset_session() -> void:
 	tutorial_completed = false
 	save_progress()
 	onboarding_changed.emit(false)
-
 ========== END scripts\progression\player_progress.gd ==========
-
 
 ========== scripts\server\server_main.gd ==========
 class_name ServerMain
@@ -4584,7 +4655,7 @@ func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 	match msg_type:
 		"action":
 			var action = str(data.get("action", ""))
-			var payload = data.get("payload", {})
+			var payload = data.get("payload")
 			var lag_credit = int(data.get("lag_credit_ms", 0))
 			if _host == null:
 				_send_to_peer(peer_id, {
@@ -4592,11 +4663,11 @@ func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 					"message": "Action '%s' rejected: match has not started" % action
 				})
 				return
-			var player := _host.player_for_peer(peer_id)
-			if action != "declare_late" and player != _host.game.current_player:
+			var validation_error := _host.validate_action(peer_id, action, payload)
+			if not validation_error.is_empty():
 				_send_to_peer(peer_id, {
 					"type": "error",
-					"message": "Action '%s' rejected: not your turn" % action
+					"message": validation_error
 				})
 				return
 			_host.handle_action(peer_id, action, payload, _now_ms, lag_credit)
@@ -4682,7 +4753,6 @@ func _match_setup_to_dict(setup: MatchSetup) -> Dictionary:
 		"host_address": setup.host_address
 	}
 ========== END scripts\server\server_main.gd ==========
-
 
 ========== scripts\sim\bot_sim.gd ==========
 extends SceneTree
@@ -4778,9 +4848,7 @@ func _check(game: GameState, expected_cards: int, g: int) -> void:
 		if flag:
 			pending += 1
 	assert(pending <= 1, "Game %d: more than one pending state at once" % g)
-
 ========== END scripts\sim\bot_sim.gd ==========
-
 
 ========== scripts\sim\gen_felt.gd ==========
 extends SceneTree
@@ -4867,9 +4935,7 @@ func _init() -> void:
 	var err := img.save_png(OUT)
 	print("FELT_SAVED %s err=%d" % [OUT, err])
 	quit(0 if err == OK else 1)
-
 ========== END scripts\sim\gen_felt.gd ==========
-
 
 ========== scripts\sim\scene_check.gd ==========
 extends SceneTree
@@ -4892,9 +4958,7 @@ func _initialize() -> void:
 		await process_frame
 	print("SCENE_OK children=%d" % t.get_child_count())
 	quit(0)
-
 ========== END scripts\sim\scene_check.gd ==========
-
 
 ========== scripts\sim\screenshot.gd ==========
 extends SceneTree
@@ -4971,7 +5035,7 @@ func _init() -> void:
 	table.game.declared[0] = false
 	table.game.declared[1] = false
 	table._update_declaration_banner()
-	table.sys_log_text.append_text("[01] Game started\n[02] You played 7â™¥\n[03] Opp played 8â™£\n[01] Your turn\n")
+	table.sys_log_text.append_text("[01] Game started\n[02] You played 7♥\n[03] Opp played 8♣\n[01] Your turn\n")
 	table.sys_log_panel.visible = true
 	await process_frame
 	_save(table, "07_sys_log")
@@ -4986,9 +5050,7 @@ func _save(table: Node, name: String) -> void:
 	var path := "user://shots/%s.png" % name
 	img.save_png(path)
 	print("SAVED " + path)
-
 ========== END scripts\sim\screenshot.gd ==========
-
 
 ========== scripts\tests\_dump_deck_pngs.gd ==========
 extends SceneTree
@@ -5021,9 +5083,7 @@ func _initialize() -> void:
 			count += 1
 	print("DUMPED ", count)
 	quit(0)
-
 ========== END scripts\tests\_dump_deck_pngs.gd ==========
-
 
 ========== scripts\tests\deck_art_test.gd ==========
 extends SceneTree
@@ -5314,9 +5374,7 @@ func _restore_save() -> void:
 			file.close()
 	elif FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-
 ========== END scripts\tests\deck_art_test.gd ==========
-
 
 ========== scripts\tests\niko_test.gd ==========
 extends SceneTree
@@ -5340,9 +5398,7 @@ func _run() -> void:
 	print("_update_niko_kadi_button_style did not crash")
 
 	quit(0)
-
 ========== END scripts\tests\niko_test.gd ==========
-
 
 ========== scripts\tests\opponent_finish_repro.gd ==========
 extends SceneTree
@@ -5594,9 +5650,7 @@ func _scenario_random_game() -> bool:
 			print("FAIL: random game did not terminate (seed=%d)" % seed_value)
 			return false
 	return true
-
 ========== END scripts\tests\opponent_finish_repro.gd ==========
-
 
 ========== scripts\tests\rules_test.gd ==========
 extends SceneTree
@@ -6722,9 +6776,7 @@ func test_opponent_over_limit_makes_me_winner() -> bool:
 
 	print("PASS: opponent over the limit makes me the winner")
 	return true
-
 ========== END scripts\tests\rules_test.gd ==========
-
 
 ========== scripts\tests\simple_test.gd ==========
 extends SceneTree
@@ -6733,9 +6785,7 @@ extends SceneTree
 func _init() -> void:
 	print("SIMPLE_TEST_OK")
 	quit(0)
-
 ========== END scripts\tests\simple_test.gd ==========
-
 
 ========== scripts\tests\table_clock_display_test.gd ==========
 extends SceneTree
@@ -6828,9 +6878,7 @@ func _run() -> void:
 	await process_frame
 
 	quit(1 if failed else 0)
-
 ========== END scripts\tests\table_clock_display_test.gd ==========
-
 
 ========== scripts\tests\test_clock.gd ==========
 extends SceneTree
@@ -6918,7 +6966,6 @@ func _run() -> void:
 	print("\nCLOCK TESTS %s" % ("PASSED" if not _failed else "FAILED"))
 	quit(0 if not _failed else 1)
 ========== END scripts\tests\test_clock.gd ==========
-
 
 ========== scripts\tests\ui_declaration_test.gd ==========
 extends SceneTree
@@ -7193,9 +7240,7 @@ func _run() -> void:
 
 	print("\nUI DECLARATION TESTS %s" % ("PASSED" if passed else "FAILED"))
 	quit(0 if passed else 1)
-
 ========== END scripts\tests\ui_declaration_test.gd ==========
-
 
 ========== scripts\ui\arena_selection.gd ==========
 class_name ArenaSelectionScreen
@@ -7284,7 +7329,7 @@ func _refresh() -> void:
 	var owned := bool(prog.is_arena_unlocked(focused.id))
 	var equipped := focused.id == selected_id
 	_action_btn.disabled = equipped or (not owned and coins < focused.unlock_cost)
-	_action_btn.text = "ACTIVE ARENA" if equipped else ("EQUIP ARENA" if owned else "UNLOCK Â· %d COINS" % focused.unlock_cost)
+	_action_btn.text = "ACTIVE ARENA" if equipped else ("EQUIP ARENA" if owned else "UNLOCK · %d COINS" % focused.unlock_cost)
 	UrbanTheme.apply_button_variant(_action_btn, "ghost" if equipped else ("primary" if owned else "terracotta"), 24)
 
 	for c in _grid.get_children():
@@ -7316,9 +7361,7 @@ func _refresh() -> void:
 			_refresh()
 		)
 		card["panel"].add_child(pick)
-
 ========== END scripts\ui\arena_selection.gd ==========
-
 
 ========== scripts\ui\card_art.gd ==========
 class_name CardArt
@@ -7443,10 +7486,10 @@ static func card_path_for(card: Card, skin: DeckSkinData) -> String:
 # -1 when the symbol is not a known suit.
 static func suit_index_from_symbol(symbol: String) -> int:
 	match symbol.strip_edges():
-		"â™¥", "â™¡": return 0
-		"â™¦", "â™¢": return 1
-		"â™£", "â™§": return 2
-		"â™ ", "â™¤": return 3
+		"♥", "♡": return 0
+		"♦", "♢": return 1
+		"♣", "♧": return 2
+		"♠", "♤": return 3
 	return -1
 
 
@@ -7463,16 +7506,14 @@ static func rank_from_text(text: String) -> int:
 		if rank >= MIN_RANK and rank <= 10:
 			return rank
 	return -1
-
 ========== END scripts\ui\card_art.gd ==========
-
 
 ========== scripts\ui\card_preview.gd ==========
 class_name CardPreview
 extends Control
 
 @export var rank_text: String = "A" : set = set_rank_text
-@export var suit_symbol: String = "â™ " : set = set_suit_symbol
+@export var suit_symbol: String = "♠" : set = set_suit_symbol
 @export var is_red_suit: bool = false : set = set_is_red_suit
 @export var show_back: bool = false : set = set_show_back
 @export var show_rank_overlays: bool = true : set = set_show_rank_overlays
@@ -7632,7 +7673,7 @@ func _apply_deck_artwork() -> void:
 		# Top-left corner.
 		_top_rank.position = Vector2(margin.x, margin.y)
 
-		# Bottom-right corner (rotated 180Â°).
+		# Bottom-right corner (rotated 180°).
 		var bottom_right_size := _bottom_rank.get_size()
 		_bottom_rank.position = Vector2(
 			panel_size.x - margin.x - bottom_right_size.x,
@@ -7644,9 +7685,7 @@ static func _load_texture(path: String) -> Texture2D:
 	if not CardArt.file_exists(path):
 		return null
 	return load(path) as Texture2D
-
 ========== END scripts\ui\card_preview.gd ==========
-
 
 ========== scripts\ui\card_view.gd ==========
 class_name CardView
@@ -7843,7 +7882,6 @@ func contains_global_point(global_pt: Vector2) -> bool:
 	return absf(local_pt.x) <= half.x and absf(local_pt.y) <= half.y
 ========== END scripts\ui\card_view.gd ==========
 
-
 ========== scripts\ui\classic_mode.gd ==========
 class_name ClassicModeScreen
 extends Control
@@ -7852,6 +7890,7 @@ signal back_requested
 signal quick_play_requested
 signal solo_setup_requested
 signal friends_requested
+signal online_requested
 signal navigate_requested(screen_id: String)
 
 func _ready() -> void:
@@ -7861,7 +7900,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var main_vbox := UrbanTheme.make_root_shell(self, "classic_mode", 56)
-	var hdr := UrbanTheme.make_sub_header("CLASSIC MODE", "Hub", "3 MODES", func() -> void: back_requested.emit())
+	var hdr := UrbanTheme.make_sub_header("CLASSIC MODE", "Hub", "4 MODES", func() -> void: back_requested.emit())
 	main_vbox.add_child(hdr["panel"])
 
 	var body := UrbanTheme.make_scroll_body(main_vbox)
@@ -7924,7 +7963,7 @@ func _build_ui() -> void:
 	var friends_box: VBoxContainer = friends_wrap["vbox"]
 	friends_box.add_child(UrbanTheme.make_label("PLAY WITH FRIENDS", 34, UrbanTheme.INK_ESPRESSO, "display"))
 	var friends_desc := UrbanTheme.make_label(
-		"Host a 2â€“4 player room, invite friends from your roster, or fill empty seats with bots.",
+		"Host a 2–4 player room, invite friends from your roster, or fill empty seats with bots.",
 		20,
 		UrbanTheme.INK_UMBER,
 		"body"
@@ -7935,15 +7974,30 @@ func _build_ui() -> void:
 	friends_btn.pressed.connect(func() -> void: friends_requested.emit())
 	friends_box.add_child(friends_btn)
 
+	# 4. Dedicated Server Matchmaking
+	var online_wrap := UrbanTheme.make_badged_card("DEDICATED SERVER", "terracotta", "elevated", 22, 24)
+	body.add_child(online_wrap["root"])
+	var online_box: VBoxContainer = online_wrap["vbox"]
+	online_box.add_child(UrbanTheme.make_label("PLAY ONLINE", 34, UrbanTheme.INK_ESPRESSO, "display"))
+	var online_desc := UrbanTheme.make_label(
+		"Connect to the dedicated server and wait for an opponent.",
+		20,
+		UrbanTheme.INK_UMBER,
+		"body"
+	)
+	online_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	online_box.add_child(online_desc)
+	var online_btn := UrbanTheme.make_button("Find Online Match", "terracotta", 66, 23, 24)
+	online_btn.pressed.connect(func() -> void: online_requested.emit())
+	online_box.add_child(online_btn)
+
 	main_vbox.add_child(UrbanTheme.make_bottom_nav("dashboard", func(id: String) -> void: navigate_requested.emit(id)))
 
 
 func _on_quick_play_pressed(player_count: int) -> void:
 	Dashboard.start_quick_play(ModeCatalog.CLASSIC, player_count)
 	quick_play_requested.emit()
-
 ========== END scripts\ui\classic_mode.gd ==========
-
 
 ========== scripts\ui\classic_online.gd ==========
 class_name ClassicOnlineScreen
@@ -7990,7 +8044,7 @@ func _build_ui() -> void:
 	var net_card := UrbanTheme.make_glass_card("slate", 18, 20)
 	body.add_child(net_card["panel"])
 	var net_lbl := UrbanTheme.make_label(
-		"NetworkManager (/root/Network): %s" % ("Connected" if net_node != null else "Ready for /root/Network autoload â€” bot backfill active"),
+		"NetworkManager (/root/Network): %s" % ("Connected" if net_node != null else "Ready for /root/Network autoload — bot backfill active"),
 		16,
 		UrbanTheme.INK_UMBER,
 		"body"
@@ -8074,7 +8128,7 @@ func _build_ui() -> void:
 	)
 	jrow.add_child(enter_code_btn)
 
-	body.add_child(UrbanTheme.make_label("TABLE ROSTER (2â€“4 PARTICIPANTS)", 16, UrbanTheme.INK_UMBER, "ui"))
+	body.add_child(UrbanTheme.make_label("TABLE ROSTER (2–4 PARTICIPANTS)", 16, UrbanTheme.INK_UMBER, "ui"))
 	_roster_vbox = VBoxContainer.new()
 	_roster_vbox.add_theme_constant_override("separation", 10)
 	body.add_child(_roster_vbox)
@@ -8090,7 +8144,7 @@ func _build_ui() -> void:
 	fm.add_theme_constant_override("margin_bottom", 24)
 	footer.add_child(fm)
 
-	_start_btn = UrbanTheme.make_button("â–¶  START MATCH (2 SEATS)", "primary", 70, 21, 28)
+	_start_btn = UrbanTheme.make_button("▶  START MATCH (2 SEATS)", "primary", 70, 21, 28)
 	_start_btn.pressed.connect(func() -> void:
 		var filled := _filled_seat_count()
 		play_requested.emit(true, filled, false)
@@ -8154,7 +8208,7 @@ func _refresh_roster() -> void:
 			)
 			row.add_child(rdy_btn)
 			if i != 0:
-				var rm_btn := UrbanTheme.make_button("âœ•", "ghost", 52, 17, 22)
+				var rm_btn := UrbanTheme.make_button("✕", "ghost", 52, 17, 22)
 				rm_btn.pressed.connect(func() -> void:
 					_seats[seat_idx] = {"idx": seat_idx, "type": "empty", "name": "Open Seat", "ready": false}
 					_refresh_roster()
@@ -8162,11 +8216,9 @@ func _refresh_roster() -> void:
 				row.add_child(rm_btn)
 
 	_seat_count_lbl.text = "%d/4 SEATS" % filled
-	_start_btn.text = "â–¶  START MATCH (%d SEATS)" % filled
+	_start_btn.text = "▶  START MATCH (%d SEATS)" % filled
 	_start_btn.disabled = filled < 2 or not all_ready
-
 ========== END scripts\ui\classic_online.gd ==========
-
 
 ========== scripts\ui\classic_solo.gd ==========
 class_name ClassicSoloScreen
@@ -8205,7 +8257,7 @@ func _build_ui() -> void:
 	diff_row.add_theme_constant_override("separation", 12)
 	body.add_child(diff_row)
 
-	_easy_btn = UrbanTheme.make_button("Easy Â· SimpleBot", "secondary", 68, 22, 22)
+	_easy_btn = UrbanTheme.make_button("Easy · SimpleBot", "secondary", 68, 22, 22)
 	_easy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_easy_btn.pressed.connect(func() -> void:
 		_difficulty = "easy"
@@ -8213,7 +8265,7 @@ func _build_ui() -> void:
 	)
 	diff_row.add_child(_easy_btn)
 
-	_hard_btn = UrbanTheme.make_button("Hard Â· SmartBot", "primary", 68, 22, 22)
+	_hard_btn = UrbanTheme.make_button("Hard · SmartBot", "primary", 68, 22, 22)
 	_hard_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hard_btn.pressed.connect(func() -> void:
 		_difficulty = "hard"
@@ -8221,7 +8273,7 @@ func _build_ui() -> void:
 	)
 	diff_row.add_child(_hard_btn)
 
-	_seats_header_lbl = UrbanTheme.make_label("OPPONENTS Â· 2-PLAYER TABLE", 20, UrbanTheme.INK_UMBER, "ui")
+	_seats_header_lbl = UrbanTheme.make_label("OPPONENTS · 2-PLAYER TABLE", 20, UrbanTheme.INK_UMBER, "ui")
 	body.add_child(_seats_header_lbl)
 
 	var count_row := HBoxContainer.new()
@@ -8248,7 +8300,7 @@ func _build_ui() -> void:
 	var wbox: VBoxContainer = well["vbox"]
 	wbox.add_theme_constant_override("separation", 22)
 
-	_north_lbl = UrbanTheme.make_label("Bot 1 Â· North", 22, UrbanTheme.INK_ESPRESSO, "ui")
+	_north_lbl = UrbanTheme.make_label("Bot 1 · North", 22, UrbanTheme.INK_ESPRESSO, "ui")
 	_north_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(_north_lbl)
 
@@ -8267,7 +8319,7 @@ func _build_ui() -> void:
 	mid_row.add_child(_east_lbl)
 
 	var prog := get_node("/root/Progression")
-	var south_lbl := UrbanTheme.make_label("%s Â· South" % str(prog.player_name), 22, UrbanTheme.ACCENT_OXBLOOD, "ui")
+	var south_lbl := UrbanTheme.make_label("%s · South" % str(prog.player_name), 22, UrbanTheme.ACCENT_OXBLOOD, "ui")
 	south_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(south_lbl)
 
@@ -8281,7 +8333,7 @@ func _build_ui() -> void:
 	fm.add_theme_constant_override("margin_bottom", 22)
 	footer.add_child(fm)
 
-	_start_btn = UrbanTheme.make_button("â–¶  Start Solo Match (2 Players)", "terracotta", 70, 24, 26)
+	_start_btn = UrbanTheme.make_button("▶  Start Solo Match (2 Players)", "terracotta", 70, 24, 26)
 	_start_btn.pressed.connect(_on_start_pressed)
 	fm.add_child(_start_btn)
 
@@ -8295,12 +8347,12 @@ func _refresh() -> void:
 		UrbanTheme.apply_button_variant(_count_buttons[i], "primary" if is_sel else "secondary", 22)
 
 	var total := _bot_count + 1
-	_seats_header_lbl.text = "OPPONENTS Â· %d-PLAYER TABLE" % total
-	_start_btn.text = "â–¶  Start Solo Match (%d Players)" % total
+	_seats_header_lbl.text = "OPPONENTS · %d-PLAYER TABLE" % total
+	_start_btn.text = "▶  Start Solo Match (%d Players)" % total
 
 	match _bot_count:
 		1:
-			_north_lbl.text = "Bot 1 Â· North"
+			_north_lbl.text = "Bot 1 · North"
 			_west_lbl.text = "Open"
 			_east_lbl.text = "Open"
 		2:
@@ -8308,7 +8360,7 @@ func _refresh() -> void:
 			_west_lbl.text = "Bot 1 (W)"
 			_east_lbl.text = "Bot 2 (E)"
 		3:
-			_north_lbl.text = "Bot 2 Â· North"
+			_north_lbl.text = "Bot 2 · North"
 			_west_lbl.text = "Bot 1 (W)"
 			_east_lbl.text = "Bot 3 (E)"
 
@@ -8320,9 +8372,7 @@ func _on_start_pressed() -> void:
 	setup.origin_mode = "solo"
 	Dashboard.set_match_setup(setup)
 	solo_table_requested.emit()
-
 ========== END scripts\ui\classic_solo.gd ==========
-
 
 ========== scripts\ui\collection.gd ==========
 class_name CollectionScreen
@@ -8516,7 +8566,7 @@ func _build_frames_and_effects_tab(prog: Node, coins: int) -> void:
 		ring.custom_minimum_size = Vector2(62, 62)
 		ring.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.SURFACE_IVORY, eff["tint"], 18, 4, 0.0))
 		row.add_child(ring)
-		var icon := UrbanTheme.make_label("âœ¦", 28, eff["tint"], "ui")
+		var icon := UrbanTheme.make_label("✦", 28, eff["tint"], "ui")
 		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ring.add_child(icon)
@@ -8588,7 +8638,7 @@ func _build_deck_card(deck: DeckSkinData, prog: Node, selected_id: String, coins
 	var title := UrbanTheme.make_label(deck.display_name, 21, UrbanTheme.INK_ESPRESSO, "ui")
 	title.clip_text = true
 	box.add_child(title)
-	box.add_child(UrbanTheme.make_label("OWNED Â· 53 SVGS" if owned else "%d COINS" % deck.unlock_cost, 18, UrbanTheme.INK_MUTED, "condensed"))
+	box.add_child(UrbanTheme.make_label("OWNED · 53 SVGS" if owned else "%d COINS" % deck.unlock_cost, 18, UrbanTheme.INK_MUTED, "condensed"))
 
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 8)
@@ -8628,7 +8678,7 @@ func _open_inspect(deck: DeckSkinData) -> void:
 	var t_lbl := UrbanTheme.make_label(deck.display_name.to_upper(), 32, UrbanTheme.INK_ESPRESSO, "display")
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t_lbl)
-	var close_btn := UrbanTheme.make_button("âœ•", "secondary", 54, 24, 27, "ui_back")
+	var close_btn := UrbanTheme.make_button("✕", "secondary", 54, 24, 27, "ui_back")
 	close_btn.custom_minimum_size = Vector2(54, 54)
 	close_btn.pressed.connect(func() -> void: _preview_modal.visible = false)
 	top.add_child(close_btn)
@@ -8656,9 +8706,7 @@ func _open_inspect(deck: DeckSkinData) -> void:
 func _on_deck_action(deck: DeckSkinData) -> void:
 	if get_node("/root/Progression").unlock_and_select_deck(deck):
 		_rebuild_list()
-
 ========== END scripts\ui\collection.gd ==========
-
 
 ========== scripts\ui\components\card_backdrop_canvas.gd ==========
 class_name CardBackdropCanvas
@@ -8820,8 +8868,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C1"),
 				"scrim_color": Color(0.918, 0.886, 0.824, 0.36),
 				"suits": [
-					{"glyph": "â™ ", "nx": -0.10, "ny": 0.06, "scale": 0.52, "rot": -12.0, "color": Color(0.102, 0.086, 0.071, 0.065)},
-					{"glyph": "â™¥", "nx": 0.65, "ny": 0.64, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.08)},
+					{"glyph": "♠", "nx": -0.10, "ny": 0.06, "scale": 0.52, "rot": -12.0, "color": Color(0.102, 0.086, 0.071, 0.065)},
+					{"glyph": "♥", "nx": 0.65, "ny": 0.64, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.08)},
 				],
 				"cards": [
 					{"deck_id": "modernist_folio", "suit": 3, "rank": 14, "nx": -0.08, "ny": -0.04, "width_ratio": 0.42, "rot": -19.0, "alpha": 0.62},
@@ -8835,8 +8883,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C1"),
 				"scrim_color": Color(0.922, 0.890, 0.831, 0.38),
 				"suits": [
-					{"glyph": "â™ ", "nx": -0.08, "ny": 0.14, "scale": 0.50, "rot": -10.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
-					{"glyph": "â™¥", "nx": 0.64, "ny": 0.66, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
+					{"glyph": "♠", "nx": -0.08, "ny": 0.14, "scale": 0.50, "rot": -10.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♥", "nx": 0.64, "ny": 0.66, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
 				],
 				"cards": [
 					{"deck_id": "active", "suit": 3, "rank": 14, "nx": 0.64, "ny": 0.10, "width_ratio": 0.40, "rot": 14.0, "alpha": 0.56},
@@ -8848,8 +8896,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C1"),
 				"scrim_color": Color(0.922, 0.890, 0.831, 0.40),
 				"suits": [
-					{"glyph": "â™ ", "nx": 0.24, "ny": 0.14, "scale": 0.56, "rot": -6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
-					{"glyph": "â™¦", "nx": 0.62, "ny": 0.68, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
+					{"glyph": "♠", "nx": 0.24, "ny": 0.14, "scale": 0.56, "rot": -6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♦", "nx": 0.62, "ny": 0.68, "scale": 0.44, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
 				],
 				"cards": [
 					{"deck_id": "modernist_folio", "suit": 3, "rank": 14, "nx": -0.08, "ny": 0.10, "width_ratio": 0.40, "rot": -15.0, "alpha": 0.50},
@@ -8861,8 +8909,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DBD0BE"),
 				"scrim_color": Color(0.918, 0.882, 0.824, 0.38),
 				"suits": [
-					{"glyph": "â™£", "nx": -0.08, "ny": 0.14, "scale": 0.52, "rot": 6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
-					{"glyph": "â™ ", "nx": 0.66, "ny": 0.68, "scale": 0.44, "rot": -12.0, "color": Color(0.176, 0.227, 0.294, 0.07)},
+					{"glyph": "♣", "nx": -0.08, "ny": 0.14, "scale": 0.52, "rot": 6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♠", "nx": 0.66, "ny": 0.68, "scale": 0.44, "rot": -12.0, "color": Color(0.176, 0.227, 0.294, 0.07)},
 				],
 				"cards": [
 					{"deck_id": "woodcut_crest", "suit": 2, "rank": 11, "nx": -0.08, "ny": 0.10, "width_ratio": 0.42, "rot": -14.0, "alpha": 0.56},
@@ -8875,7 +8923,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C2"),
 				"scrim_color": Color(0.922, 0.890, 0.831, 0.40),
 				"suits": [
-					{"glyph": "â™¦", "nx": 0.26, "ny": 0.18, "scale": 0.58, "rot": 0.0, "color": Color(0.557, 0.122, 0.153, 0.065)},
+					{"glyph": "♦", "nx": 0.26, "ny": 0.18, "scale": 0.58, "rot": 0.0, "color": Color(0.557, 0.122, 0.153, 0.065)},
 				],
 				"cards": [
 					{"deck_id": "geometric_quilt", "suit": 1, "rank": 12, "nx": -0.08, "ny": 0.08, "width_ratio": 0.38, "rot": -16.0, "alpha": 0.46},
@@ -8889,7 +8937,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD1BF"),
 				"scrim_color": Color(0.910, 0.875, 0.812, 0.40),
 				"suits": [
-					{"glyph": "â™ ", "nx": 0.22, "ny": 0.08, "scale": 0.60, "rot": 0.0, "color": Color(0.557, 0.122, 0.153, 0.075)},
+					{"glyph": "♠", "nx": 0.22, "ny": 0.08, "scale": 0.60, "rot": 0.0, "color": Color(0.557, 0.122, 0.153, 0.075)},
 				],
 				"cards": [
 					{"deck_id": "crimson_filigree", "suit": 0, "rank": 13, "nx": -0.06, "ny": 0.12, "width_ratio": 0.44, "rot": -14.0, "alpha": 0.54},
@@ -8902,7 +8950,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C2"),
 				"scrim_color": Color(0.922, 0.890, 0.835, 0.38),
 				"suits": [
-					{"glyph": "â™¥", "nx": 0.64, "ny": 0.22, "scale": 0.52, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.065)},
+					{"glyph": "♥", "nx": 0.64, "ny": 0.22, "scale": 0.52, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.065)},
 				],
 				"cards": [
 					{"deck_id": "modernist_folio", "suit": 3, "rank": 12, "nx": 0.64, "ny": 0.12, "width_ratio": 0.46, "rot": 11.0, "alpha": 0.58},
@@ -8914,7 +8962,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DCD0BE"),
 				"scrim_color": Color(0.918, 0.882, 0.824, 0.38),
 				"suits": [
-					{"glyph": "â™¦", "nx": -0.08, "ny": 0.16, "scale": 0.54, "rot": -12.0, "color": Color(0.557, 0.122, 0.153, 0.075)},
+					{"glyph": "♦", "nx": -0.08, "ny": 0.16, "scale": 0.54, "rot": -12.0, "color": Color(0.557, 0.122, 0.153, 0.075)},
 				],
 				"cards": [
 					{"deck_id": "crimson_filigree", "suit": 1, "rank": 14, "nx": 0.64, "ny": 0.10, "width_ratio": 0.44, "rot": 14.0, "alpha": 0.54},
@@ -8927,7 +8975,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD2C1"),
 				"scrim_color": Color(0.922, 0.886, 0.831, 0.38),
 				"suits": [
-					{"glyph": "â™£", "nx": 0.60, "ny": 0.64, "scale": 0.56, "rot": -12.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♣", "nx": 0.60, "ny": 0.64, "scale": 0.56, "rot": -12.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
 				],
 				"cards": [
 					{"deck_id": "modernist_folio", "suit": 1, "rank": 14, "nx": -0.08, "ny": 0.14, "width_ratio": 0.42, "rot": -18.0, "alpha": 0.52},
@@ -8940,8 +8988,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C1"),
 				"scrim_color": Color(0.925, 0.894, 0.839, 0.38),
 				"suits": [
-					{"glyph": "â™ ", "nx": -0.06, "ny": 0.10, "scale": 0.48, "rot": -6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
-					{"glyph": "â™¥", "nx": 0.64, "ny": 0.66, "scale": 0.48, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
+					{"glyph": "♠", "nx": -0.06, "ny": 0.10, "scale": 0.48, "rot": -6.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♥", "nx": 0.64, "ny": 0.66, "scale": 0.48, "rot": 12.0, "color": Color(0.557, 0.122, 0.153, 0.07)},
 				],
 				"cards": [
 					{"deck_id": "zipper_cut", "suit": 0, "rank": 14, "nx": -0.06, "ny": 0.20, "width_ratio": 0.38, "rot": -16.0, "alpha": 0.48},
@@ -8954,7 +9002,7 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DBD0BE"),
 				"scrim_color": Color(0.918, 0.886, 0.824, 0.38),
 				"suits": [
-					{"glyph": "â™¦", "nx": 0.62, "ny": 0.12, "scale": 0.52, "rot": 12.0, "color": Color(0.102, 0.086, 0.071, 0.055)},
+					{"glyph": "♦", "nx": 0.62, "ny": 0.12, "scale": 0.52, "rot": 12.0, "color": Color(0.102, 0.086, 0.071, 0.055)},
 				],
 				"cards": [
 					{"deck_id": "frontier_sheriff", "back": true, "nx": -0.08, "ny": 0.66, "width_ratio": 0.42, "rot": 15.0, "alpha": 0.50},
@@ -8966,8 +9014,8 @@ func _preset_config(id: String) -> Dictionary:
 				"base_color": Color("#DDD3C1"),
 				"scrim_color": Color(0.925, 0.894, 0.839, 0.36),
 				"suits": [
-					{"glyph": "â™ ", "nx": 0.58, "ny": 0.10, "scale": 0.58, "rot": 14.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
-					{"glyph": "â™£", "nx": -0.10, "ny": 0.68, "scale": 0.45, "rot": -12.0, "color": Color(0.176, 0.227, 0.294, 0.065)},
+					{"glyph": "♠", "nx": 0.58, "ny": 0.10, "scale": 0.58, "rot": 14.0, "color": Color(0.102, 0.086, 0.071, 0.06)},
+					{"glyph": "♣", "nx": -0.10, "ny": 0.68, "scale": 0.45, "rot": -12.0, "color": Color(0.176, 0.227, 0.294, 0.065)},
 				],
 				"cards": [
 					{"deck_id": "active", "suit": 3, "rank": 14, "nx": 0.62, "ny": 0.10, "width_ratio": 0.44, "rot": 14.0, "alpha": 0.68},
@@ -8995,9 +9043,7 @@ class _DiamondLattice extends Control:
 					Vector2(ox + step * 0.5, oy + 4.0),
 				])
 				draw_polyline(pts, stroke, 1.0, true)
-
 ========== END scripts\ui\components\card_backdrop_canvas.gd ==========
-
 
 ========== scripts\ui\components\urban_theme.gd ==========
 class_name UrbanTheme
@@ -9038,8 +9084,8 @@ const RANKED_TIERS := [
 
 const AVATAR_OPTIONS := [
 	{"id": "ace", "glyph": "A", "label": "Ace Crest"},
-	{"id": "spade", "glyph": "â™ ", "label": "Spade Ink"},
-	{"id": "crown", "glyph": "â˜…", "label": "Circuit Star"},
+	{"id": "spade", "glyph": "♠", "label": "Spade Ink"},
+	{"id": "crown", "glyph": "★", "label": "Circuit Star"},
 	{"id": "king", "glyph": "K", "label": "Sovereign"},
 ]
 
@@ -9354,7 +9400,7 @@ static func make_sub_header(title: String, back_label: String, right_text: Strin
 	row.add_theme_constant_override("separation", 12)
 	m.add_child(row)
 
-	var back_btn := make_button("â€¹ " + back_label, "secondary", 56, 22, 18, "ui_back")
+	var back_btn := make_button("‹ " + back_label, "secondary", 56, 22, 18, "ui_back")
 	back_btn.custom_minimum_size = Vector2(138, 56)
 	back_btn.pressed.connect(on_back)
 	row.add_child(back_btn)
@@ -9422,12 +9468,12 @@ static func make_bottom_nav(active_id: String, on_navigate: Callable) -> PanelCo
 	m.add_child(grid)
 
 	var tabs := [
-		{"id": "dashboard", "label": "Hub", "glyph": "â–£"},
-		{"id": "ranked", "label": "Ranked", "glyph": "â™›"},
-		{"id": "game_pass", "label": "Pass", "glyph": "âœ¦"},
-		{"id": "arenas", "label": "Arenas", "glyph": "â—ˆ"},
-		{"id": "collection", "label": "Decks", "glyph": "â™ "},
-		{"id": "profile", "label": "Profile", "glyph": "â—‰"},
+		{"id": "dashboard", "label": "Hub", "glyph": "▣"},
+		{"id": "ranked", "label": "Ranked", "glyph": "♛"},
+		{"id": "game_pass", "label": "Pass", "glyph": "✦"},
+		{"id": "arenas", "label": "Arenas", "glyph": "◈"},
+		{"id": "collection", "label": "Decks", "glyph": "♠"},
+		{"id": "profile", "label": "Profile", "glyph": "◉"},
 	]
 	for t in tabs:
 		var tab_id: String = str(t["id"])
@@ -9502,9 +9548,7 @@ static func make_deck_svg_thumb(skin: DeckSkinData, is_back: bool, suit: int, ra
 		frame.add_child(texture_rect)
 
 	return holder
-
 ========== END scripts\ui\components\urban_theme.gd ==========
-
 
 ========== scripts\ui\dashboard.gd ==========
 class_name Dashboard
@@ -9619,17 +9663,17 @@ func _build_ui() -> void:
 	_coins_lbl = UrbanTheme.make_label("250 C", 21, UrbanTheme.INK_ESPRESSO, "condensed")
 	cm.add_child(_coins_lbl)
 
-	var streak_btn := UrbanTheme.make_button("â˜…", "terracotta", 52, 22, 26)
+	var streak_btn := UrbanTheme.make_button("★", "terracotta", 52, 22, 26)
 	streak_btn.custom_minimum_size = Vector2(52, 52)
 	streak_btn.pressed.connect(_open_daily_modal)
 	hdr_row.add_child(streak_btn)
 
-	var bell_btn := UrbanTheme.make_button("â—‰", "secondary", 52, 22, 26)
+	var bell_btn := UrbanTheme.make_button("◉", "secondary", 52, 22, 26)
 	bell_btn.custom_minimum_size = Vector2(52, 52)
 	bell_btn.pressed.connect(_toggle_notifications)
 	hdr_row.add_child(bell_btn)
 
-	var gear_btn := UrbanTheme.make_button("âš™", "secondary", 52, 22, 26)
+	var gear_btn := UrbanTheme.make_button("⚙", "secondary", 52, 22, 26)
 	gear_btn.custom_minimum_size = Vector2(52, 52)
 	gear_btn.pressed.connect(func() -> void: _emit_nav("settings"))
 	hdr_row.add_child(gear_btn)
@@ -9654,7 +9698,7 @@ func _build_ui() -> void:
 	classic_copy.add_theme_constant_override("separation", 6)
 	classic_top.add_child(classic_copy)
 
-	classic_copy.add_child(UrbanTheme.make_label("10-CARD LIMIT Â· 10:00 CLOCK", 18, UrbanTheme.INK_MUTED, "ui"))
+	classic_copy.add_child(UrbanTheme.make_label("10-CARD LIMIT · 10:00 CLOCK", 18, UrbanTheme.INK_MUTED, "ui"))
 	classic_copy.add_child(UrbanTheme.make_label("CLASSIC MODE", 38, UrbanTheme.INK_ESPRESSO, "display"))
 	var classic_desc := UrbanTheme.make_label(
 		"Choose Quick Play matchmaking, Solo bot tables, or Play with Friends rooms.",
@@ -9668,11 +9712,11 @@ func _build_ui() -> void:
 
 	var classic_well := UrbanTheme.make_inset_well(12, 16)
 	classic_box.add_child(classic_well["panel"])
-	var classic_summary := UrbanTheme.make_label("QUICK PLAY  Â·  SOLO VS BOTS  Â·  FRIENDS", 18, UrbanTheme.INK_UMBER, "ui")
+	var classic_summary := UrbanTheme.make_label("QUICK PLAY  ·  SOLO VS BOTS  ·  FRIENDS", 18, UrbanTheme.INK_UMBER, "ui")
 	classic_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	classic_well["vbox"].add_child(classic_summary)
 
-	var open_classic_btn := UrbanTheme.make_button("â–¶  OPEN CLASSIC MODE", "terracotta", 68, 24, 24)
+	var open_classic_btn := UrbanTheme.make_button("▶  OPEN CLASSIC MODE", "terracotta", 68, 24, 24)
 	open_classic_btn.pressed.connect(func() -> void: classic_mode_requested.emit())
 	classic_box.add_child(open_classic_btn)
 
@@ -9689,14 +9733,14 @@ func _build_ui() -> void:
 	ranked_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ranked_copy.add_theme_constant_override("separation", 4)
 	ranked_top.add_child(ranked_copy)
-	ranked_copy.add_child(UrbanTheme.make_label("COMPETITIVE LADDER Â· SEASON 01", 18, UrbanTheme.ACCENT_OXBLOOD, "ui"))
+	ranked_copy.add_child(UrbanTheme.make_label("COMPETITIVE LADDER · SEASON 01", 18, UrbanTheme.ACCENT_OXBLOOD, "ui"))
 	ranked_copy.add_child(UrbanTheme.make_label("RANKED MODE", 38, UrbanTheme.INK_ESPRESSO, "display"))
 
 	var badge := PanelContainer.new()
 	badge.custom_minimum_size = Vector2(70, 70)
 	badge.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color("#F3E2E0"), UrbanTheme.ACCENT_OXBLOOD, 35, 2, 0.0))
 	ranked_top.add_child(badge)
-	var badge_lbl := UrbanTheme.make_label("â™›\nIII", 21, UrbanTheme.ACCENT_OXBLOOD, "condensed")
+	var badge_lbl := UrbanTheme.make_label("♛\nIII", 21, UrbanTheme.ACCENT_OXBLOOD, "condensed")
 	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(badge_lbl)
@@ -9712,10 +9756,10 @@ func _build_ui() -> void:
 	_rank_bar = UrbanTheme.make_progress_bar(40.0, UrbanTheme.ACCENT_OXBLOOD, 14)
 	ranked_box.add_child(_rank_bar)
 
-	_rank_next_lbl = UrbanTheme.make_label("1000 RP  Â·  NEXT TIER 1500 RP", 19, UrbanTheme.INK_MUTED, "condensed")
+	_rank_next_lbl = UrbanTheme.make_label("1000 RP  ·  NEXT TIER 1500 RP", 19, UrbanTheme.INK_MUTED, "condensed")
 	ranked_box.add_child(_rank_next_lbl)
 
-	var find_ranked_btn := UrbanTheme.make_button("âš”  FIND RANKED MATCH", "oxblood", 68, 24, 24)
+	var find_ranked_btn := UrbanTheme.make_button("⚔  FIND RANKED MATCH", "oxblood", 68, 24, 24)
 	find_ranked_btn.pressed.connect(func() -> void: _emit_nav("ranked"))
 	ranked_box.add_child(find_ranked_btn)
 
@@ -9772,7 +9816,7 @@ func _build_ui() -> void:
 	pcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	pm.add_child(pcol)
 	pcol.add_child(UrbanTheme.make_label("GAME PASS", 16, UrbanTheme.INK_MUTED, "ui"))
-	_pass_tier_lbl = UrbanTheme.make_label("TIER 1 Â· 0/5", 26, UrbanTheme.INK_ESPRESSO, "condensed")
+	_pass_tier_lbl = UrbanTheme.make_label("TIER 1 · 0/5", 26, UrbanTheme.INK_ESPRESSO, "condensed")
 	pcol.add_child(_pass_tier_lbl)
 
 	# --- 3-COLUMN UTILITY ROW ---
@@ -9784,7 +9828,7 @@ func _build_ui() -> void:
 	for item in [
 		{"id": "arenas", "title": "ARENAS", "sub": "4 TABLES"},
 		{"id": "rules", "title": "RULES", "sub": "HOW TO PLAY"},
-		{"id": "settings", "title": "SETTINGS", "sub": "AUDIO Â· MIX"},
+		{"id": "settings", "title": "SETTINGS", "sub": "AUDIO · MIX"},
 	]:
 		var ubtn := UrbanTheme.make_button("", "secondary", 86, 19, 20)
 		ubtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -9828,7 +9872,7 @@ func _build_ui() -> void:
 	ncol.add_theme_constant_override("separation", 10)
 	nm.add_child(ncol)
 	ncol.add_child(UrbanTheme.make_label("CIRCUIT NOTICES", 21, UrbanTheme.INK_ESPRESSO, "ui"))
-	var n1 := UrbanTheme.make_label("â€¢ Season 01 Pass active â€” earn XP in Solo, Quick Play, or Friends rooms.", 19, UrbanTheme.INK_UMBER, "body")
+	var n1 := UrbanTheme.make_label("• Season 01 Pass active — earn XP in Solo, Quick Play, or Friends rooms.", 19, UrbanTheme.INK_UMBER, "body")
 	n1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ncol.add_child(n1)
 	var rules_btn := UrbanTheme.make_button("Open How to Play / Rules", "primary", 52, 20, 18)
@@ -9870,7 +9914,7 @@ func _build_daily_modal() -> void:
 	var vbox: VBoxContainer = badged["vbox"]
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_theme_constant_override("separation", 16)
-	_daily_streak_lbl = UrbanTheme.make_label("DAILY STREAK Â· DAY 1", 26, UrbanTheme.INK_ESPRESSO, "ui")
+	_daily_streak_lbl = UrbanTheme.make_label("DAILY STREAK · DAY 1", 26, UrbanTheme.INK_ESPRESSO, "ui")
 	_daily_streak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_daily_streak_lbl)
 
@@ -9908,7 +9952,7 @@ func _refresh_daily_modal() -> void:
 	var current_day := int(prog.daily_streak_day)
 	var next_day := (current_day % 7) + 1
 	var next_coins := int(prog.next_daily_reward_coins())
-	_daily_streak_lbl.text = "DAILY STREAK Â· DAY %d / 7" % (next_day if can_claim else maxi(1, current_day))
+	_daily_streak_lbl.text = "DAILY STREAK · DAY %d / 7" % (next_day if can_claim else maxi(1, current_day))
 	_daily_reward_lbl.text = "+%d COINS" % next_coins if can_claim else "CLAIMED TODAY"
 
 	for c in _daily_grid.get_children():
@@ -9962,7 +10006,7 @@ func refresh_from_progress() -> void:
 	_xp_bar.value = float(max(8, xp_in_lvl))
 	_xp_lbl.text = "%d/100 XP" % xp_in_lvl
 	_coins_lbl.text = "%d C" % int(prog.coins)
-	_pass_tier_lbl.text = "TIER %d Â· %d/5" % [int(prog.season_level), prog.claimed_pass_tiers.size()]
+	_pass_tier_lbl.text = "TIER %d · %d/5" % [int(prog.season_level), prog.claimed_pass_tiers.size()]
 	_deck_name_lbl.text = CosmeticsCatalog.get_deck(str(prog.selected_deck_id)).display_name
 
 	var rp := int(prog.rank_points)
@@ -9971,7 +10015,7 @@ func refresh_from_progress() -> void:
 	_rank_div_lbl.text = "%s DIVISION" % str(tier["name"]).to_upper()
 	_rank_rp_lbl.text = "%d RP" % rp
 	_rank_bar.value = clampf(float(rp - int(tier["min_rp"])) * 100.0 / span, 6.0, 100.0)
-	_rank_next_lbl.text = "%d RP  Â·  NEXT TIER %d RP" % [int(tier["min_rp"]), int(tier["max_rp"]) + 1]
+	_rank_next_lbl.text = "%d RP  ·  NEXT TIER %d RP" % [int(tier["min_rp"]), int(tier["max_rp"]) + 1]
 
 
 func get_tutorial_targets() -> Dictionary:
@@ -9992,9 +10036,7 @@ func _connect_progress_signals() -> void:
 	if not prog.pass_changed.is_connected(refresh_from_progress):
 		prog.pass_changed.connect(refresh_from_progress)
 	prog.coins_changed.connect(func(_bal: int) -> void: refresh_from_progress())
-
 ========== END scripts\ui\dashboard.gd ==========
-
 
 ========== scripts\ui\dashboard_tutorial.gd ==========
 extends Control
@@ -10130,9 +10172,7 @@ func _position_tooltip(r: Rect2, vp: Vector2) -> void:
 	var space_below := vp.y - r.end.y
 	var y := r.end.y + 18.0 if space_below >= card_size.y + 36.0 else maxf(24.0, r.position.y - card_size.y - 18.0)
 	_tooltip_card.position = Vector2(x, y)
-
 ========== END scripts\ui\dashboard_tutorial.gd ==========
-
 
 ========== scripts\ui\game_pass.gd ==========
 class_name GamePassScreen
@@ -10226,7 +10266,7 @@ func _refresh() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		info.add_child(UrbanTheme.make_label(str(tier_info["title"]), 23, UrbanTheme.INK_ESPRESSO, "ui"))
-		info.add_child(UrbanTheme.make_label("FREE: %s  Â·  PREMIUM READY" % str(tier_info["label"]), 18, UrbanTheme.INK_UMBER, "body"))
+		info.add_child(UrbanTheme.make_label("FREE: %s  ·  PREMIUM READY" % str(tier_info["label"]), 18, UrbanTheme.INK_UMBER, "body"))
 
 		var btn := UrbanTheme.make_button("Claimed" if claimed else ("Claim" if can_claim else ("Claim" if unlocked else "Locked")), "terracotta" if can_claim else "ghost", 56, 20, 20)
 		btn.custom_minimum_size = Vector2(132, 56)
@@ -10236,9 +10276,100 @@ func _refresh() -> void:
 				_refresh()
 		)
 		row.add_child(btn)
-
 ========== END scripts\ui\game_pass.gd ==========
 
+========== scripts\ui\online_wait_screen.gd ==========
+class_name OnlineWaitScreen
+extends Control
+
+signal cancelled
+signal match_requested(setup: MatchSetup)
+
+const ServerConfig := preload("res://scripts/net/ServerConfig.gd")
+
+var _net: Node
+var _status_label: Label
+var _back_button: Button
+
+
+func _ready() -> void:
+	_net = get_node("/root/Net")
+	_net.server_url = ServerConfig.SERVER_URL
+	_build_ui()
+	_net.connection_status_changed.connect(_on_connection_status_changed)
+	_net.waiting_for_opponent.connect(_on_waiting_for_opponent)
+	_net.match_start_received.connect(_on_match_start_received)
+	_net.network_error.connect(_on_network_error)
+	_net.connect_online()
+
+
+func _exit_tree() -> void:
+	_net.connection_status_changed.disconnect(_on_connection_status_changed)
+	_net.waiting_for_opponent.disconnect(_on_waiting_for_opponent)
+	_net.match_start_received.disconnect(_on_match_start_received)
+	_net.network_error.disconnect(_on_network_error)
+
+
+func _build_ui() -> void:
+	var main_vbox := UrbanTheme.make_root_shell(self, "quick_play", 56)
+	var header := UrbanTheme.make_sub_header("PLAY ONLINE", "Cancel", "DEDICATED SERVER", _on_cancel_pressed)
+	main_vbox.add_child(header["panel"])
+	_back_button = header["back_button"]
+
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_vbox.add_child(center)
+
+	var frame := Control.new()
+	frame.custom_minimum_size = Vector2(600, 300)
+	center.add_child(frame)
+
+	var card := UrbanTheme.make_badged_card("MATCHMAKING", "terracotta", "elevated", 28, 26)
+	card["root"].set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.add_child(card["root"])
+
+	var box: VBoxContainer = card["vbox"]
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+
+	var title := UrbanTheme.make_label("FINDING AN OPPONENT", 38, UrbanTheme.INK_ESPRESSO, "display")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	_status_label = UrbanTheme.make_label("Connecting...", 25, UrbanTheme.INK_UMBER, "ui")
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_status_label)
+
+
+func _on_connection_status_changed(status_text: String, connected: bool) -> void:
+	if connected or status_text.begins_with("Connecting"):
+		return
+	_show_error(status_text)
+
+
+func _on_waiting_for_opponent(message: String) -> void:
+	_status_label.text = message
+
+
+func _on_match_start_received(setup: MatchSetup) -> void:
+	match_requested.emit(setup)
+
+
+func _on_network_error(message: String) -> void:
+	_show_error(message)
+
+
+func _on_cancel_pressed() -> void:
+	_net.disconnect_all()
+	cancelled.emit()
+
+
+func _show_error(message: String) -> void:
+	_status_label.text = message
+	_back_button.text = "‹ Back"
+========== END scripts\ui\online_wait_screen.gd ==========
 
 ========== scripts\ui\profile.gd ==========
 class_name ProfileScreen
@@ -10309,7 +10440,7 @@ func _build_ui() -> void:
 	save_btn.pressed.connect(_on_save_name)
 	name_row.add_child(save_btn)
 
-	_rank_sub_lbl = UrbanTheme.make_label("LVL 1 Â· BRONZE Â· 1180 RP", 20, UrbanTheme.ACCENT_OXBLOOD, "condensed")
+	_rank_sub_lbl = UrbanTheme.make_label("LVL 1 · BRONZE · 1180 RP", 20, UrbanTheme.ACCENT_OXBLOOD, "condensed")
 	id_col.add_child(_rank_sub_lbl)
 	_xp_bar = UrbanTheme.make_progress_bar(10.0, UrbanTheme.INK_ESPRESSO, 12)
 	id_col.add_child(_xp_bar)
@@ -10397,7 +10528,7 @@ func _refresh() -> void:
 	var rp := int(prog.rank_points)
 	var tier := UrbanTheme.get_tier_for_rp(rp)
 	var lvl := int(prog.season_level)
-	_rank_sub_lbl.text = "LVL %d  Â·  %s  Â·  %d RP" % [lvl, str(tier["name"]).to_upper(), rp]
+	_rank_sub_lbl.text = "LVL %d  ·  %s  ·  %d RP" % [lvl, str(tier["name"]).to_upper(), rp]
 	var xp_in := int(prog.season_xp) % 100
 	_xp_bar.value = float(max(8, xp_in))
 	_xp_lbl.text = "%d / 100 XP TO LEVEL %d" % [xp_in, lvl + 1]
@@ -10428,9 +10559,7 @@ func _refresh() -> void:
 		info.add_child(UrbanTheme.make_label(str(item["title"]), 22, UrbanTheme.INK_ESPRESSO if unlocked else UrbanTheme.INK_MUTED, "ui"))
 		info.add_child(UrbanTheme.make_label(str(item["description"]), 18, UrbanTheme.INK_UMBER, "body"))
 		row.add_child(UrbanTheme.make_label("UNLOCKED" if unlocked else "LOCKED", 18, UrbanTheme.ACCENT_TERRACOTTA if unlocked else UrbanTheme.INK_MUTED, "condensed"))
-
 ========== END scripts\ui\profile.gd ==========
-
 
 ========== scripts\ui\quick_play_screen.gd ==========
 extends Control
@@ -10510,7 +10639,7 @@ func _build_ui() -> void:
 	_countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(_countdown_label)
 
-	var cancel_btn := UrbanTheme.make_button("â€¹ Cancel Matchmaking", "secondary", 68, 24, 24, "ui_back")
+	var cancel_btn := UrbanTheme.make_button("‹ Cancel Matchmaking", "secondary", 68, 24, 24, "ui_back")
 	cancel_btn.pressed.connect(_on_cancel_pressed)
 	box.add_child(cancel_btn)
 
@@ -10535,9 +10664,7 @@ func _on_cancel_pressed() -> void:
 	_handed_off = true
 	_service.cancel_quick_play()
 	cancelled.emit()
-
 ========== END scripts\ui\quick_play_screen.gd ==========
-
 
 ========== scripts\ui\ranked.gd ==========
 class_name RankedScreen
@@ -10581,7 +10708,7 @@ func _build_ui() -> void:
 	crest.custom_minimum_size = Vector2(84, 84)
 	crest.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(tier["bg"], tier["accent"], 42, 3, 0.0))
 	hrow.add_child(crest)
-	var crest_lbl := UrbanTheme.make_label("â™›\n%s" % str(tier["code"]), 24, tier["accent"], "condensed")
+	var crest_lbl := UrbanTheme.make_label("♛\n%s" % str(tier["code"]), 24, tier["accent"], "condensed")
 	crest_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	crest_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	crest.add_child(crest_lbl)
@@ -10649,11 +10776,11 @@ func _build_ui() -> void:
 
 	var qcard := UrbanTheme.make_glass_card("elevated", 20, 24)
 	body.add_child(qcard["panel"])
-	_queue_btn = UrbanTheme.make_button("âš”  FIND RANKED MATCH", "oxblood", 68, 24, 26)
+	_queue_btn = UrbanTheme.make_button("⚔  FIND RANKED MATCH", "oxblood", 68, 24, 26)
 	_queue_btn.pressed.connect(_on_toggle_queue)
 	qcard["vbox"].add_child(_queue_btn)
 
-	_enter_match_btn = UrbanTheme.make_button("â–¶  MATCH FOUND â€” ENTER TABLE", "terracotta", 68, 23, 26)
+	_enter_match_btn = UrbanTheme.make_button("▶  MATCH FOUND — ENTER TABLE", "terracotta", 68, 23, 26)
 	_enter_match_btn.visible = false
 	_enter_match_btn.pressed.connect(func() -> void:
 		assert(RoomSession.is_installed(), "RoomSession must be installed before ranked launch")
@@ -10666,7 +10793,7 @@ func _build_ui() -> void:
 	)
 	qcard["vbox"].add_child(_enter_match_btn)
 
-	_queue_hint = UrbanTheme.make_label("10:00 ChessClock Â· Lag Credit Â· Competitive RP Ladder", 19, UrbanTheme.INK_MUTED, "body")
+	_queue_hint = UrbanTheme.make_label("10:00 ChessClock · Lag Credit · Competitive RP Ladder", 19, UrbanTheme.INK_MUTED, "body")
 	_queue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qcard["vbox"].add_child(_queue_hint)
 
@@ -10679,15 +10806,13 @@ func _on_toggle_queue() -> void:
 		_queue_btn.text = "Cancel Queue"
 		UrbanTheme.apply_button_variant(_queue_btn, "ghost", 26)
 		_enter_match_btn.visible = true
-		_queue_hint.text = "Searching pool â€” or tap Enter Table above"
+		_queue_hint.text = "Searching pool — or tap Enter Table above"
 	else:
-		_queue_btn.text = "âš”  FIND RANKED MATCH"
+		_queue_btn.text = "⚔  FIND RANKED MATCH"
 		UrbanTheme.apply_button_variant(_queue_btn, "oxblood", 26)
 		_enter_match_btn.visible = false
-		_queue_hint.text = "10:00 ChessClock Â· Lag Credit Â· Competitive RP Ladder"
-
+		_queue_hint.text = "10:00 ChessClock · Lag Credit · Competitive RP Ladder"
 ========== END scripts\ui\ranked.gd ==========
-
 
 ========== scripts\ui\room_screen.gd ==========
 extends Control
@@ -11027,7 +11152,7 @@ func _build_ui() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	fcol.add_child(buttons)
 
-	var back_button := UrbanTheme.make_button("â€¹ Back", "secondary", 66, 22, 22, "ui_back")
+	var back_button := UrbanTheme.make_button("‹ Back", "secondary", 66, 22, 22, "ui_back")
 	back_button.custom_minimum_size = Vector2(132, 66)
 	back_button.pressed.connect(_on_back_pressed)
 	buttons.add_child(back_button)
@@ -11042,7 +11167,7 @@ func _build_ui() -> void:
 	_ready_button.pressed.connect(_on_toggle_guest_ready)
 	buttons.add_child(_ready_button)
 
-	_start_button = UrbanTheme.make_button("â–¶ Start Match", "terracotta", 66, 24, 24)
+	_start_button = UrbanTheme.make_button("▶ Start Match", "terracotta", 66, 24, 24)
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_button.pressed.connect(_on_start_pressed)
 	buttons.add_child(_start_button)
@@ -11066,7 +11191,7 @@ func _activate_mode(new_transport: String, new_role: String) -> void:
 		if _transport == "lan":
 			_net().host_lan_room(_room)
 			if _net().is_host():
-				_status_message = "LAN Host active Â· Same Wi-Fi or Hotspot players can join!"
+				_status_message = "LAN Host active · Same Wi-Fi or Hotspot players can join!"
 		else:
 			_status_message = "Connecting to Online Relay to create a room..."
 			_net().host_online_room(_room.mode_id, _room.player_count())
@@ -11128,11 +11253,11 @@ func _on_room_synced(room_dict: Dictionary) -> void:
 		if my_idx != -1:
 			_guest_ready = _room.seats[my_idx].ready
 		_status_is_error = false
-		_status_message = "Seated in Room %s â€” tap Ready Up!" % _room.room_code
+		_status_message = "Seated in Room %s — tap Ready Up!" % _room.room_code
 	else:
 		_status_is_error = false
 		if _transport == "online":
-			_status_message = "Online Room %s active â€” share this code with friends!" % _room.room_code
+			_status_message = "Online Room %s active — share this code with friends!" % _room.room_code
 	_refresh()
 
 
@@ -11194,7 +11319,7 @@ func _refresh() -> void:
 	elif _joined_as_guest:
 		_blocker_label.visible = true
 		_blocker_label.text = "Waiting for Host (%s) to start the match..." % _room.seats[0].display_name if not _room.seats.is_empty() else "Waiting for Host..."
-		_ready_button.text = "âœ“ Ready! (Tap to Cancel)" if _guest_ready else "Ready Up"
+		_ready_button.text = "✓ Ready! (Tap to Cancel)" if _guest_ready else "Ready Up"
 		UrbanTheme.apply_button_variant(_ready_button, "primary" if _guest_ready else "terracotta", 24)
 	else:
 		_blocker_label.visible = false
@@ -11226,7 +11351,7 @@ func _refresh_lan_list() -> void:
 		var cur := int(info.get("current_players", info.get("players", 1)))
 		var mx := int(info.get("player_count", info.get("max_players", 2)))
 
-		var lbl := UrbanTheme.make_label("%s Â· %s (%d/%d)\n%s:%d" % [hname, code, cur, mx, ip, port], 19, UrbanTheme.INK_ESPRESSO, "ui")
+		var lbl := UrbanTheme.make_label("%s · %s (%d/%d)\n%s:%d" % [hname, code, cur, mx, ip, port], 19, UrbanTheme.INK_ESPRESSO, "ui")
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
 
@@ -11391,9 +11516,7 @@ func _on_back_pressed() -> void:
 	if _service.room != null:
 		_service.leave_room()
 	back_requested.emit()
-
 ========== END scripts\ui\room_screen.gd ==========
-
 
 ========== scripts\ui\rules_screen.gd ==========
 class_name RulesScreen
@@ -11463,8 +11586,8 @@ func _rebuild_content() -> void:
 			_add_rule_card(
 				"DEAL & SETUP",
 				"espresso",
-				"4 Cards Each Â· 10-Card Ceiling",
-				"Every player is dealt 4 cards from a standard 52-card deck with 1 starter card face up. Stay under the 10-card limitâ€”holding 10 or more cards eliminates you immediately."
+				"4 Cards Each · 10-Card Ceiling",
+				"Every player is dealt 4 cards from a standard 52-card deck with 1 starter card face up. Stay under the 10-card limit—holding 10 or more cards eliminates you immediately."
 			)
 			_add_rule_card(
 				"MATCHING & CHAINS",
@@ -11480,25 +11603,25 @@ func _rebuild_content() -> void:
 			)
 		"specials":
 			_add_rule_card(
-				"2 AND 3 Â· PENALTIES",
+				"2 AND 3 · PENALTIES",
 				"oxblood",
 				"Stackable Pickups (+2 / +3)",
-				"Forces the next player to pick up 2 or 3 cards. They may stack another 2 or 3 on top to pass the combined penalty forwardâ€”or block the entire stack with an Ace."
+				"Forces the next player to pick up 2 or 3 cards. They may stack another 2 or 3 on top to pass the combined penalty forward—or block the entire stack with an Ace."
 			)
 			_add_rule_card(
-				"ACE (A) Â· SUIT & BLOCK",
+				"ACE (A) · SUIT & BLOCK",
 				"espresso",
 				"Control Suit or Clear Penalties",
 				"Play a single Ace to cancel an incoming 2/3 stack or choose a new active suit. Play two Aces together to call an exact rank and suit."
 			)
 			_add_rule_card(
-				"J & K Â· SKIP & REVERSE",
+				"J & K · SKIP & REVERSE",
 				"terracotta",
 				"Turn Control & Chaining",
-				"Jack skips the next seat; King reverses table direction (acts as a skip in 2-player games). Opponents may counter with a matching J or Kâ€”whoever plays last claims the next turn."
+				"Jack skips the next seat; King reverses table direction (acts as a skip in 2-player games). Opponents may counter with a matching J or K—whoever plays last claims the next turn."
 			)
 			_add_rule_card(
-				"Q & 8 Â· QUESTIONS",
+				"Q & 8 · QUESTIONS",
 				"slate",
 				"Must Be Answered Same Turn",
 				"Queen and 8 are Question cards. Pair them with a matching-suit card right away. If left unanswered, you must pick 1 card and pass the turn."
@@ -11514,10 +11637,10 @@ func _rebuild_content() -> void:
 				"WINNING THE HAND",
 				"terracotta",
 				"Finish With a Plain Card",
-				"You win only by shedding a plain card (4â€“10) after declaring Niko Kadi. Finishing on an Action Card (2, 3, 8, Q, J, K, A) never wins the match."
+				"You win only by shedding a plain card (4–10) after declaring Niko Kadi. Finishing on an Action Card (2, 3, 8, Q, J, K, A) never wins the match."
 			)
 
-	var play_btn := UrbanTheme.make_button("â–¶  PLAY CLASSIC MATCH", "terracotta", 74, 26, 28)
+	var play_btn := UrbanTheme.make_button("▶  PLAY CLASSIC MATCH", "terracotta", 74, 26, 28)
 	play_btn.pressed.connect(func() -> void: navigate_requested.emit("classic_mode"))
 	_content_vbox.add_child(play_btn)
 
@@ -11530,9 +11653,7 @@ func _add_rule_card(badge: String, tone: String, title: String, body_txt: String
 	var desc := UrbanTheme.make_label(body_txt, 24, UrbanTheme.INK_UMBER, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(desc)
-
 ========== END scripts\ui\rules_screen.gd ==========
-
 
 ========== scripts\ui\settings.gd ==========
 class_name SettingsScreen
@@ -11674,9 +11795,7 @@ func _add_segmented(parent: VBoxContainer, opts: Array, active_val: String, acti
 			on_pick.call(val)
 		)
 		row.add_child(btn)
-
 ========== END scripts\ui\settings.gd ==========
-
 
 ========== scripts\ui\smoked_glass_panel.gd ==========
 class_name SmokedGlassPanel
@@ -11739,9 +11858,7 @@ func _apply_style() -> void:
 		mat.set_shader_parameter("blur_amount", blur_strength)
 		mat.set_shader_parameter("smoke_tint", sb.bg_color)
 		material = mat
-
 ========== END scripts\ui\smoked_glass_panel.gd ==========
-
 
 ========== scripts\ui\sub_screen_header.gd ==========
 class_name SubScreenHeader
@@ -11792,9 +11909,7 @@ func _sync_coins() -> void:
 		_coins_label.text = "250 Coins"
 	else:
 		_coins_label.text = "%d Coins" % int(prog.coins)
-
 ========== END scripts\ui\sub_screen_header.gd ==========
-
 
 ========== scripts\ui\table.gd ==========
 class_name Table
@@ -11832,8 +11947,9 @@ const MY_HAND_POS := Vector2(360.0, 944.0)
 const CARD_VIEW_SCENE := preload("res://scenes/card_view.tscn")
 const SIMPLE_BOT := preload("res://scripts/bot/simple_bot.gd")
 const SMART_BOT := preload("res://scripts/bot/smart_bot.gd")
+const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
 
-const SUIT_SYMBOLS := ["â™¥", "â™¦", "â™£", "â™ "]
+const SUIT_SYMBOLS := ["♥", "♦", "♣", "♠"]
 
 var setup: MatchSetup
 var game: GameState
@@ -11895,6 +12011,7 @@ var _history_row: HBoxContainer = null
 var _history_slots: Array[Dictionary] = []
 var _recent_moves: Array[Dictionary] = []
 var _last_recorded_top_card: Card = null
+var _last_recorded_top_signature: Dictionary = {}
 
 var is_niko_kadi_declared: bool = false
 var is_suit_picker_niko: bool = false
@@ -11928,13 +12045,15 @@ var my_hand_views: Array[CardView] = []
 var draw_pile_view: CardView = null
 var staged_chain: Array[Card] = []
 
-var _arena_theme: ArenaThemeData = null
 var _deck_skin: DeckSkinData = null
 
 enum Seat { BOTTOM_LEFT, TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT }
 var _seat_of_player: Array[int] = []
 var _opp_ui: Array[Dictionary] = []
 var _bot_loop_running: bool = false
+var _remote_mode: bool = false
+var _remote_snapshot_applied: bool = false
+var _awaiting_server: bool = false
 
 var _bg_fill: ColorRect = null
 var _arena_board: Panel = null
@@ -11948,19 +12067,31 @@ var _hand_pill_label: Label = null
 var _end_modal: PanelContainer = null
 var _end_home_btn: Button = null
 
+
+func _net() -> Node:
+	return get_node_or_null("/root/Net")
+
+
+func _request_exit_to_dashboard() -> void:
+	if _remote_mode:
+		_net().disconnect_all()
+	exit_to_dashboard_requested.emit()
+
+
 func _ready() -> void:
 	setup = RoomSession.setup
 	assert(setup != null, "RoomSession.setup must be set before the table opens")
 	RoomSession.setup = null  # consumed, so a stale setup can never be reused
-	for p in range(1, setup.player_count):
-		assert(setup.is_bot[p], "Online players are not supported yet")
+	_remote_mode = setup.network_mode.begins_with("online")
+	if not _remote_mode:
+		for p in range(1, setup.player_count):
+			assert(setup.is_bot[p], "Online players are not supported yet")
 
 	var prog := get_node("/root/Progression")
-	_arena_theme = CosmeticsCatalog.get_arena(str(prog.selected_arena_id))
 	_deck_skin = CosmeticsCatalog.get_deck(str(prog.selected_deck_id))
 
 	_build_framed_arena()
-	_apply_arena_theme(_arena_theme)
+	_apply_table_palette()
 	_apply_cream_layout()
 	_build_move_history_strip()
 	_build_call_picker()
@@ -11969,11 +12100,29 @@ func _ready() -> void:
 	var mode := ModeCatalog.create(setup.mode_id, setup.player_count)
 	game = GameState.new(mode, setup.player_count)
 	clock = ChessClock.new(setup.player_count, mode.rules.clock_ms)
-	game.player_eliminated.connect(_on_player_eliminated)
-	game.start_game()
 	_seat_of_player = _seats_for(setup.player_count)
 	_build_opponent_ui()
 
+	if _remote_mode:
+		var net := _net()
+		assert(net != null, "Net autoload must exist for online matches")
+		if not net.match_snapshot_received.is_connected(_on_remote_snapshot_received):
+			net.match_snapshot_received.connect(_on_remote_snapshot_received)
+		if not net.connection_status_changed.is_connected(_on_remote_connection_status_changed):
+			net.connection_status_changed.connect(_on_remote_connection_status_changed)
+		if not net.opponent_left.is_connected(_on_remote_opponent_left):
+			net.opponent_left.connect(_on_remote_opponent_left)
+		if not net.network_error.is_connected(_on_remote_network_error):
+			net.network_error.connect(_on_remote_network_error)
+
+		_update_player_names()
+		_update_avatars()
+		if not net.latest_snapshot.is_empty():
+			_apply_remote_snapshot(net.latest_snapshot)
+		return
+
+	game.player_eliminated.connect(_on_player_eliminated)
+	game.start_game()
 	var initial_top: Card = game.top_card()
 	if initial_top != null:
 		_record_move_card(initial_top)
@@ -11991,6 +12140,110 @@ func _ready() -> void:
 	_update_ui_state()
 	_start_turn_clock(0)
 	_maybe_start_bot()
+
+
+func _exit_tree() -> void:
+	if not _remote_mode:
+		return
+	var net := _net()
+	if net == null:
+		return
+	if net.match_snapshot_received.is_connected(_on_remote_snapshot_received):
+		net.match_snapshot_received.disconnect(_on_remote_snapshot_received)
+	if net.connection_status_changed.is_connected(_on_remote_connection_status_changed):
+		net.connection_status_changed.disconnect(_on_remote_connection_status_changed)
+	if net.opponent_left.is_connected(_on_remote_opponent_left):
+		net.opponent_left.disconnect(_on_remote_opponent_left)
+	if net.network_error.is_connected(_on_remote_network_error):
+		net.network_error.disconnect(_on_remote_network_error)
+
+
+func _on_remote_snapshot_received(snapshot: Dictionary) -> void:
+	if _remote_mode:
+		_apply_remote_snapshot(snapshot)
+
+
+func _apply_remote_snapshot(snapshot: Dictionary) -> void:
+	var first_snapshot := not _remote_snapshot_applied
+	var discards := LanMatchHost.apply_snapshot_to_mirror(game, snapshot)
+	var top := game.top_card()
+	if first_snapshot:
+		for discarded in discards:
+			_record_move_card(discarded)
+		_remote_snapshot_applied = true
+	elif top != null:
+		var top_signature := {"rank": top.rank, "suit": top.suit}
+		if top_signature != _last_recorded_top_signature:
+			_record_move_card(top)
+
+	if top != null:
+		_last_recorded_top_signature = {"rank": top.rank, "suit": top.suit}
+		_last_recorded_top_card = top
+
+	_awaiting_server = false
+	_update_remote_clock(snapshot)
+	if game.current_player != 0 or _is_over():
+		staged_chain.clear()
+		suit_picker_overlay.visible = false
+		call_picker_overlay.visible = false
+		is_call_picker_niko = false
+
+	_update_niko_kadi_button_style()
+	_update_hand_count_labels()
+	_update_move_history_ui()
+	_show_deal()
+	_update_suit_indicator()
+	_update_ui_state()
+	_check_game_over()
+
+	if game.current_player == 0 and not _is_over():
+		if game.awaiting_suit_choice:
+			_show_suit_picker()
+		elif game.awaiting_call:
+			_show_call_picker()
+
+
+func _update_remote_clock(snapshot: Dictionary) -> void:
+	var remaining: Array = snapshot.get("clock_remaining_ms", [])
+	assert(remaining.size() == game.player_count, "Snapshot clock_remaining_ms mismatch")
+	clock.remaining_ms.clear()
+	for value in remaining:
+		clock.remaining_ms.append(int(value))
+	for p in game.player_count:
+		clock.retired[p] = not game.active[p]
+	clock.running_player = -1
+	var running_player := int(snapshot.get("clock_running_player", -1))
+	if running_player != -1:
+		clock.start(running_player, Time.get_ticks_msec())
+	_update_clock_display()
+
+
+func _on_remote_connection_status_changed(_status_text: String, is_connected: bool) -> void:
+	if _remote_mode and not is_connected:
+		_request_exit_to_dashboard()
+
+
+func _on_remote_opponent_left(_message: String) -> void:
+	if _remote_mode:
+		_request_exit_to_dashboard()
+
+
+func _on_remote_network_error(message: String) -> void:
+	if _remote_mode:
+		print("Online match error: %s" % message)
+
+
+func _send_remote_action(action: String, payload: Dictionary = {}) -> void:
+	assert(_remote_mode, "Remote action used outside online mode")
+	assert(_remote_snapshot_applied or action == "declare_late", "Cannot send an online action before the first snapshot")
+	assert(not _awaiting_server, "Cannot send an online action while waiting for a snapshot")
+	_net().send_match_action(action, payload)
+	if action != "declare_late":
+		_awaiting_server = true
+		_update_niko_kadi_button_style()
+		if call_picker_overlay.visible:
+			_refresh_call_picker()
+
 
 func _notification(what: int) -> void:
 	match what:
@@ -12145,7 +12398,7 @@ func _build_framed_arena() -> void:
 	top_bar.add_child(top_info)
 	var prog := get_node("/root/Progression")
 	_top_info_label = _make_panel_label(top_info, Vector2.ZERO, top_info.size, 14)
-	_top_info_label.text = "%d COINS Â· %d RP" % [int(prog.coins), int(prog.rank_points)]
+	_top_info_label.text = "%d COINS · %d RP" % [int(prog.coins), int(prog.rank_points)]
 	_top_info_label.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
 
 	# Central Framed Tabletop Board
@@ -12356,19 +12609,17 @@ func _style_panel(ctrl: Control, bg: Color, border: Color, border_w: int, radius
 	else:
 		ctrl.add_theme_stylebox_override("panel", sb)
 
-func _apply_arena_theme(theme: ArenaThemeData) -> void:
+func _apply_table_palette() -> void:
 	for legacy_bg in [background, felt_texture, draw_pile_slot, discard_slot]:
 		if legacy_bg != null:
 			legacy_bg.visible = false
 	if vignette != null:
 		vignette.visible = false
 
-	var is_light := (theme == null or theme.id == "emerald_lounge")
 	if _bg_fill != null:
-		_bg_fill.color = UrbanTheme.BG_DIRTY_CREAM if is_light else theme.primary_tint.darkened(0.48)
+		_bg_fill.color = UrbanTheme.BG_DIRTY_CREAM
 	if _arena_board != null:
-		var board_col := Color("#F3EBDD") if is_light else theme.primary_tint.darkened(0.32)
-		_style_panel(_arena_board, board_col, Color("#3B291C"), 8, 28)
+		_style_panel(_arena_board, Color("#F3EBDD"), Color("#3B291C"), 8, 28)
 
 func _update_player_names() -> void:
 	my_name_label.text = setup.display_names[0]
@@ -12376,7 +12627,7 @@ func _update_player_names() -> void:
 		_opp_ui[p]["name"].text = setup.display_names[p]
 
 func _update_avatars() -> void:
-	my_avatar_label.text = "â™¥"
+	my_avatar_label.text = "♥"
 
 func _update_hand_count_labels() -> void:
 	var limit: int = game.mode.rules.max_hand
@@ -12391,12 +12642,12 @@ func _update_hand_count_labels() -> void:
 		label.text = "%d/%d" % [n, limit]
 		label.add_theme_color_override("font_color", warning if n >= limit - 1 else normal)
 	if _hand_pill_label != null:
-		_hand_pill_label.text = "HAND Â· %d/%d" % [game.hands[0].size(), limit]
+		_hand_pill_label.text = "HAND · %d/%d" % [game.hands[0].size(), limit]
 
 func _update_niko_kadi_button_style() -> void:
 	var standby := not _can_show_niko_kadi() and not _late_declare_open
 	niko_kadi_button.visible = not _is_over()
-	niko_kadi_button.disabled = standby
+	niko_kadi_button.disabled = standby or (_remote_mode and _awaiting_server)
 
 	if is_niko_kadi_declared or _late_declare_open:
 		niko_kadi_button.text = "NIKO KADI!"
@@ -12440,9 +12691,8 @@ func _process(delta: float) -> void:
 
 	_pulse_time += delta
 	if _turn_ring != null:
-		var is_light := (_arena_theme == null or _arena_theme.id == "emerald_lounge")
 		var active_seat: int = _seat_of_player[game.current_player] if (not _is_over() and game.current_player < _seat_of_player.size()) else -1
-		_turn_ring.set_turn_state(active_seat, _pulse_time, is_light)
+		_turn_ring.set_turn_state(active_seat, _pulse_time, true)
 
 	var wave := 0.5 + 0.5 * sin(_pulse_time * 8.0)
 	for banner in [opponent_banner, player_banner]:
@@ -12539,7 +12789,7 @@ func _update_penalty_badges() -> void:
 			badge.modulate = badge_mod
 
 func _check_clock_flag() -> void:
-	if not clock or _is_over():
+	if _remote_mode or not clock or _is_over():
 		return
 	var flagged: int = clock.flagged_player(Time.get_ticks_msec())
 	if flagged == -1:
@@ -12561,7 +12811,10 @@ func _check_clock_flag() -> void:
 			_maybe_start_bot()
 
 func _send_ping() -> void:
-	pass
+	if _remote_mode:
+		var net := _net()
+		if net != null and net.is_network_active():
+			net.send_online_ping()
 
 func _start_turn_clock(player: int) -> void:
 	if clock and clock.running_player == -1:
@@ -12572,6 +12825,10 @@ func _stop_turn_clock(_player: int) -> void:
 		clock.stop(Time.get_ticks_msec(), 0)
 
 func _check_jump_state() -> void:
+	if _remote_mode:
+		_jump_state_active = false
+		_jump_waiting_for_input = false
+		return
 	var active := game.current_player == 0 and game.pending_jump_rank != 0 and not _is_over()
 	if not active:
 		_jump_state_active = false
@@ -12614,6 +12871,10 @@ func _do_accept_skip() -> void:
 	_cancel_jump_flow()
 	if game.current_player != 0 or game.pending_jump_rank == 0 or _is_over():
 		return
+	if _remote_mode:
+		if not _awaiting_server:
+			_send_remote_action("accept_jump")
+		return
 	_stop_turn_clock(0)
 	if not game.accept_jump(0):
 		return
@@ -12624,9 +12885,12 @@ func _do_accept_skip() -> void:
 	_maybe_start_bot()
 
 func _on_niko_kadi_toggled() -> void:
-	if not input_enabled or not _can_show_niko_kadi():
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or not _can_show_niko_kadi():
 		return
 	if game.hands[0].size() == 1:
+		if _remote_mode:
+			_send_remote_action("declare_now")
+			return
 		game.declare_now(0)
 		_update_ui_state()
 		return
@@ -12634,7 +12898,7 @@ func _on_niko_kadi_toggled() -> void:
 	_update_niko_kadi_button_style()
 
 func _on_suit_picker_niko_toggled() -> void:
-	if not input_enabled or game.current_player != 0 or game.hands[0].size() != 1:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or game.hands[0].size() != 1:
 		return
 	is_suit_picker_niko = not is_suit_picker_niko
 	_update_suit_picker_niko_style()
@@ -12669,9 +12933,16 @@ func _show_suit_picker() -> void:
 	tween.parallel().tween_property(suit_picker_bg, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _on_suit_chosen(suit: int) -> void:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return
 	var declare: bool = is_suit_picker_niko
 	if declare:
 		assert(game.hands[0].size() == 1, "Suit-picker declaration requires exactly one card")
+	if _remote_mode:
+		_send_remote_action("choose_suit", {"suit": suit, "declare": declare})
+		is_suit_picker_niko = false
+		suit_picker_overlay.visible = false
+		return
 	_stop_turn_clock(0)
 	if not game.choose_suit(0, suit, declare):
 		return
@@ -12824,7 +13095,7 @@ func _make_seat_tile(pos: Vector2, ribbon_bg: Color, ribbon_border: Color) -> Di
 	holder.add_child(pfp)
 
 	var pfp_glyph := _make_panel_label(pfp, Vector2.ZERO, OPP_PFP_SIZE, 22)
-	pfp_glyph.text = "â™ "
+	pfp_glyph.text = "♠"
 	pfp_glyph.add_theme_color_override("font_color", UrbanTheme.SURFACE_IVORY)
 
 	var panel := Panel.new()
@@ -12886,10 +13157,12 @@ func _refresh_call_picker() -> void:
 	UrbanTheme.apply_button_variant(_call_niko_button, "oxblood" if is_call_picker_niko else "secondary", 18)
 
 	var call_selection_ready := _call_selected_rank != 0 and _call_selected_suit != -1
-	_call_confirm_button.disabled = not call_selection_ready
+	_call_confirm_button.disabled = not call_selection_ready or _awaiting_server
 	UrbanTheme.apply_button_variant(_call_confirm_button, "terracotta" if call_selection_ready else "ghost", 22)
 
 func _handle_call_picker_click(click_pos: Vector2) -> void:
+	if _awaiting_server:
+		return
 	for i in _call_rank_buttons.size():
 		if _call_rank_buttons[i].get_global_rect().has_point(click_pos):
 			_call_selected_rank = i + 2
@@ -12908,8 +13181,19 @@ func _handle_call_picker_click(click_pos: Vector2) -> void:
 		_on_call_confirmed()
 
 func _on_call_confirmed() -> void:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return
 	assert(_call_selected_rank >= 2 and _call_selected_rank <= 13, "No rank selected")
 	assert(_call_selected_suit >= 0 and _call_selected_suit <= 3, "No suit selected")
+	if _remote_mode:
+		_send_remote_action("choose_call", {
+			"rank": _call_selected_rank,
+			"suit": _call_selected_suit,
+			"declare": is_call_picker_niko,
+		})
+		call_picker_overlay.visible = false
+		is_call_picker_niko = false
+		return
 	var ok := game.choose_call(0, _call_selected_rank, _call_selected_suit, is_call_picker_niko)
 	assert(ok, "choose_call was rejected")
 	_stop_turn_clock(0)
@@ -12922,6 +13206,8 @@ func _on_call_confirmed() -> void:
 	_maybe_start_bot()
 
 func _check_forced_pickup() -> void:
+	if _remote_mode:
+		return
 	var needed: bool = (
 		not _is_over()
 		and game.current_player == 0
@@ -12948,7 +13234,7 @@ func _check_forced_pickup() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
-		if input_enabled and game != null and game.current_player == 0 and not my_hand_views.is_empty():
+		if input_enabled and not _awaiting_server and game != null and game.current_player == 0 and not my_hand_views.is_empty():
 			var hit_found := false
 			for i in range(my_hand_views.size() - 1, -1, -1):
 				var cv := my_hand_views[i]
@@ -12966,18 +13252,18 @@ func _input(event: InputEvent) -> void:
 
 	if _end_modal != null and _end_modal.visible:
 		if _end_home_btn != null and _end_home_btn.get_global_rect().has_point(click_pos):
-			exit_to_dashboard_requested.emit()
+			_request_exit_to_dashboard()
 		return
 
 	if lobby_button != null and lobby_button.get_global_rect().has_point(click_pos):
-		exit_to_dashboard_requested.emit()
+		_request_exit_to_dashboard()
 		return
 
 	if _late_declare_open and niko_kadi_button.get_global_rect().has_point(click_pos):
 		_take_late_declaration()
 		return
 
-	if not input_enabled or game.current_player != 0 or _is_over():
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over():
 		return
 
 	if suit_picker_overlay.visible:
@@ -13100,11 +13386,15 @@ func _offer_late_declaration() -> void:
 	_update_niko_kadi_button_style()
 
 func _take_late_declaration() -> void:
+	if _remote_mode:
+		_send_remote_action("declare_late")
+		_late_declare_open = false
+		return
 	game.declare_late(0)
 	_late_declare_open = false
 
 func _maybe_start_bot() -> void:
-	if _bot_loop_running:
+	if _remote_mode or _bot_loop_running:
 		return
 	if game.current_player == 0 or not input_enabled or _is_over():
 		return
@@ -13181,7 +13471,7 @@ func _start_answer_countdown() -> void:
 		_maybe_start_bot()
 
 func _on_card_clicked(card: Card) -> bool:
-	if not input_enabled or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call:
 		return false
 
 	if card in staged_chain:
@@ -13214,7 +13504,7 @@ func _on_card_clicked(card: Card) -> bool:
 	return _commit_cards([card])
 
 func _commit_staged_chain() -> void:
-	if staged_chain.is_empty() or not input_enabled or game.current_player != 0 or _is_over():
+	if staged_chain.is_empty() or not input_enabled or _awaiting_server or game.current_player != 0 or _is_over():
 		return
 	var cards_to_play: Array[Card] = []
 	cards_to_play.assign(staged_chain)
@@ -13223,10 +13513,24 @@ func _commit_staged_chain() -> void:
 	_commit_cards(cards_to_play)
 
 func _commit_cards(cards: Array[Card]) -> bool:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
+		return false
 	var typed_cards: Array[Card] = []
 	typed_cards.assign(cards)
 
 	var declare_flag := is_niko_kadi_declared and game.can_declare_on_play(0, typed_cards)
+	if _remote_mode:
+		var remote_cards: Array[Dictionary] = []
+		for card in typed_cards:
+			remote_cards.append({"rank": card.rank, "suit": card.suit})
+		_cancel_jump_flow()
+		_answer_timer_token += 1
+		is_niko_kadi_declared = false
+		staged_chain.clear()
+		_refresh_staged_visuals()
+		_send_remote_action("play_cards", {"cards": remote_cards, "declare": declare_flag})
+		return true
+
 	if game.play_cards(0, typed_cards, declare_flag):
 		_cancel_jump_flow()
 		_answer_timer_token += 1
@@ -13265,11 +13569,14 @@ func _commit_cards(cards: Array[Card]) -> bool:
 		return false
 
 func _on_draw_pile_clicked() -> void:
-	if not input_enabled or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call or game.pending_jump_rank != 0:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call or game.pending_jump_rank != 0:
 		return
 	staged_chain.clear()
 	_refresh_staged_visuals()
 	_answer_timer_token += 1
+	if _remote_mode:
+		_send_remote_action("pick_up")
+		return
 	_stop_turn_clock(0)
 	game.pick_up(0)
 	is_niko_kadi_declared = false
@@ -13362,7 +13669,7 @@ func _show_tactile_end_card(player_won: bool) -> void:
 	seal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	seal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.ACCENT_TERRACOTTA if player_won else UrbanTheme.ACCENT_OXBLOOD_BRIGHT, UrbanTheme.INK_ESPRESSO, 38, 2, 0.0))
 	vbox.add_child(seal)
-	var seal_lbl := UrbanTheme.make_label("â˜…" if player_won else "âœ•", 30, UrbanTheme.SURFACE_IVORY, "ui")
+	var seal_lbl := UrbanTheme.make_label("★" if player_won else "✕", 30, UrbanTheme.SURFACE_IVORY, "ui")
 	seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	seal.add_child(seal_lbl)
@@ -13393,7 +13700,7 @@ func _show_tactile_end_card(player_won: bool) -> void:
 		b.add_child(kl)
 
 	_end_home_btn = UrbanTheme.make_button("CONTINUE", "terracotta" if player_won else "primary", 54, 17, 24)
-	_end_home_btn.pressed.connect(func() -> void: exit_to_dashboard_requested.emit())
+	_end_home_btn.pressed.connect(_request_exit_to_dashboard)
 	vbox.add_child(_end_home_btn)
 
 func _can_extend_chain(card: Card) -> bool:
@@ -13419,7 +13726,8 @@ func _has_declaration_play() -> bool:
 		return false
 	if hand.size() == 2:
 		for card in hand:
-			if game.can_play(card):
+			var single_card: Array[Card] = [card]
+			if game.can_declare_on_play(0, single_card):
 				return true
 		return false
 	var needed := hand.size() - 1
@@ -13581,9 +13889,7 @@ class CenterTurnRing extends Control:
 		# Center hub medallion ringed in the active player's color
 		draw_circle(center, 14.0, hub_fill)
 		draw_arc(center, 14.0, 0.0, TAU, 32, active_col, 3.0, true)
-
 ========== END scripts\ui\table.gd ==========
-
 
 ========== scripts\ui\welcome.gd ==========
 class_name WelcomeScreen
@@ -13600,7 +13906,7 @@ const SLIDES := [
 	{
 		"badge": "PLAY WITH FRIENDS",
 		"title": "Tabletop Rooms",
-		"body": "Invite friends into 2â€“4 player rooms or fill empty seats with bots whenever you want a quick round.",
+		"body": "Invite friends into 2–4 player rooms or fill empty seats with bots whenever you want a quick round.",
 	},
 	{
 		"badge": "COMPETE & WIN",
@@ -13749,9 +14055,66 @@ func _submit_welcome() -> void:
 		chosen = "Player"
 	_cta_btn.disabled = true
 	welcome_completed.emit(chosen)
-
 ========== END scripts\ui\welcome.gd ==========
 
+========== tests\test_action_validation.gd ==========
+extends SceneTree
+
+const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
+
+
+func _new_host() -> LanMatchHost:
+	return LanMatchHost.new(ModeCatalog.create(ModeCatalog.CLASSIC, 2), 2, {1: 0, 42: 1}, 1_000)
+
+
+func _prepare_play_state(host: LanMatchHost) -> void:
+	host.game.current_player = 0
+	host.game.hands[0] = [Card.new(6, Card.Suit.HEARTS), Card.new(9, Card.Suit.CLUBS)]
+	host.game.discard_pile = [Card.new(5, Card.Suit.HEARTS)]
+	host.game.current_suit = Card.Suit.HEARTS
+	host.game.pending_penalty = 0
+	host.game.pending_jump_rank = 0
+	host.game.awaiting_answer = false
+	host.game.awaiting_suit_choice = false
+	host.game.awaiting_call = false
+	host.game.call_rank = 0
+
+
+func _assert_rejected_unchanged(host: LanMatchHost, peer_id: int, action: String, payload: Dictionary) -> void:
+	var before: Dictionary = host.build_snapshot_for(0, 1_000)
+	assert(not host.validate_action(peer_id, action, payload).is_empty(), "%s should be rejected" % action)
+	var after: Dictionary = host.build_snapshot_for(0, 1_000)
+	assert(before == after, "%s validation must not change game state" % action)
+
+
+func _initialize() -> void:
+	var host := _new_host()
+	_prepare_play_state(host)
+	_assert_rejected_unchanged(host, 1, "unknown_action", {})
+	_assert_rejected_unchanged(host, 1, "play_cards", {"declare": false})
+	_assert_rejected_unchanged(host, 1, "play_cards", {
+		"cards": [{"rank": 7, "suit": Card.Suit.HEARTS}],
+		"declare": false
+	})
+	_assert_rejected_unchanged(host, 1, "play_cards", {
+		"cards": [{"rank": 9, "suit": Card.Suit.CLUBS}],
+		"declare": false
+	})
+	_assert_rejected_unchanged(host, 42, "pick_up", {})
+
+	host.game.awaiting_suit_choice = true
+	_assert_rejected_unchanged(host, 1, "choose_suit", {"suit": 4, "declare": false})
+
+	host.game.awaiting_suit_choice = false
+	assert(host.validate_action(1, "pick_up", {}) == "", "Legal pick_up should be accepted")
+	assert(host.validate_action(1, "play_cards", {
+		"cards": [{"rank": 6, "suit": Card.Suit.HEARTS}],
+		"declare": false
+	}) == "", "Legal play_cards should be accepted")
+
+	print("PASS: LAN action validation")
+	quit()
+========== END tests\test_action_validation.gd ==========
 
 ========== tests\test_lan_match.gd ==========
 extends SceneTree
@@ -13865,23 +14228,6 @@ func test_04_get_local_ip_not_loopback() -> void:
 	net.free()
 
 
-func test_05_identical_snapshots_keep_signature_unchanged() -> void:
-	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
-	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, 1_000)
-	var guest_mirror := GameState.new(mode, 2)
-
-	var snap1 := host.build_snapshot_for(1, 1_000)
-	LanMatchHost.apply_snapshot_to_mirror(guest_mirror, snap1)
-	var sig1: Dictionary = TableScript.visible_state_signature(guest_mirror)
-
-	# Two seconds later, periodic ping sends a new snapshot with updated clock_remaining_ms only
-	var snap2 := host.build_snapshot_for(1, 3_000)
-	LanMatchHost.apply_snapshot_to_mirror(guest_mirror, snap2)
-	var sig2: Dictionary = TableScript.visible_state_signature(guest_mirror)
-
-	assert(sig1 == sig2, "Two identical game-state snapshots (with only clock ticking) must produce an unchanged signature")
-
-
 func test_06_two_card_declaration_eligibility() -> void:
 	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
 	var g := GameState.new(mode, 2)
@@ -13899,19 +14245,19 @@ func test_06_two_card_declaration_eligibility() -> void:
 	var tbl: Node2D = TableScript.new()
 	tbl.game = g
 
-	# [Aâ™ , 8â™¥] with only Aâ™  playable -> remaining 8â™¥ is special -> cannot declare
+	# [A♠, 8♥] with only A♠ playable -> remaining 8♥ is special -> cannot declare
 	g.hands[0] = [Card.new(14, Card.Suit.SPADES), Card.new(8, Card.Suit.HEARTS)]
-	assert(not tbl._has_declaration_play(), "[Aâ™ , 8â™¥] must disable NIKO KADI")
+	assert(not tbl._has_declaration_play(), "[A♠, 8♥] must disable NIKO KADI")
 
-	# [Aâ™ , 7â™£] with Aâ™  playable -> remaining 7â™£ is plain -> can declare
+	# [A♠, 7♣] with A♠ playable -> remaining 7♣ is plain -> can declare
 	g.hands[0] = [Card.new(14, Card.Suit.SPADES), Card.new(7, Card.Suit.CLUBS)]
-	assert(tbl._has_declaration_play(), "[Aâ™ , 7â™£] must enable NIKO KADI")
+	assert(tbl._has_declaration_play(), "[A♠, 7♣] must enable NIKO KADI")
 
-	# [7â™£, 8â™¥] with 7â™£ playable -> remaining 8â™¥ is special -> cannot declare
+	# [7♣, 8♥] with 7♣ playable -> remaining 8♥ is special -> cannot declare
 	g.discard_pile = [Card.new(5, Card.Suit.CLUBS)]
 	g.current_suit = Card.Suit.CLUBS
 	g.hands[0] = [Card.new(7, Card.Suit.CLUBS), Card.new(8, Card.Suit.HEARTS)]
-	assert(not tbl._has_declaration_play(), "[7â™£, 8â™¥] must disable NIKO KADI")
+	assert(not tbl._has_declaration_play(), "[7♣, 8♥] must disable NIKO KADI")
 
 	tbl.free()
 
@@ -13945,7 +14291,7 @@ func test_08_lone_playable_card_not_chain_extendable_after_second_snapshot() -> 
 	host.game.awaiting_suit_choice = false
 	host.game.awaiting_call = false
 	host.game.call_rank = 0
-	# Hand with no duplicate ranks: 6â™¥ (playable), 9â™ , 10â™¦
+	# Hand with no duplicate ranks: 6♥ (playable), 9♠, 10♦
 	host.game.hands[1] = [Card.new(6, Card.Suit.HEARTS), Card.new(9, Card.Suit.SPADES), Card.new(10, Card.Suit.DIAMONDS)]
 
 	var mirror := GameState.new(mode, 2)
@@ -13963,54 +14309,17 @@ func test_08_lone_playable_card_not_chain_extendable_after_second_snapshot() -> 
 	tbl.free()
 
 
-func test_09_staged_chain_preserves_identity_on_identical_snapshot() -> void:
-	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
-	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, 1_000)
-	host.game.current_player = 1
-	host.game.current_suit = Card.Suit.HEARTS
-	host.game.discard_pile = [Card.new(5, Card.Suit.HEARTS)]
-	host.game.pending_penalty = 0
-	host.game.pending_jump_rank = 0
-	host.game.awaiting_answer = false
-	host.game.awaiting_suit_choice = false
-	host.game.awaiting_call = false
-	host.game.call_rank = 0
-	host.game.hands[1] = [Card.new(6, Card.Suit.HEARTS), Card.new(6, Card.Suit.CLUBS), Card.new(9, Card.Suit.SPADES)]
-
-	var mirror := GameState.new(mode, 2)
-	var tbl: Node2D = TableScript.new()
-	tbl.game = mirror
-
-	var snap1 := host.build_snapshot_for(1, 1_000)
-	LanMatchHost.apply_snapshot_to_mirror(mirror, snap1)
-	tbl.staged_chain.assign([mirror.hands[0][0], mirror.hands[0][1]])
-
-	var snap2 := host.build_snapshot_for(1, 3_000)
-	var sig_before := TableScript.visible_state_signature(mirror)
-	LanMatchHost.apply_snapshot_to_mirror(mirror, snap2)
-	assert(TableScript.visible_state_signature(mirror) == sig_before, "Signature unchanged on identical snapshot")
-
-	assert(tbl.staged_chain.size() == 2, "Both staged cards remain staged")
-	for sc in tbl.staged_chain:
-		assert(mirror.hands[0].has(sc), "Staged card must be in game.hands[0] by object identity")
-	tbl.free()
-
-
 func _init() -> void:
 	run_test("01. Snapshots isolate hands and rotate fields", test_01_snapshots_isolate_hands_and_rotate_fields)
 	run_test("02. Actions, lag_credit_ms, and winner rotation", test_02_actions_lag_credit_and_winner_rotation)
 	run_test("03. Host disconnect resolution", test_03_host_timers_and_disconnect_resolution)
 	run_test("04. Net._get_local_ip returns real LAN IP", test_04_get_local_ip_not_loopback)
-	run_test("05. Identical snapshots keep visible signature unchanged", test_05_identical_snapshots_keep_signature_unchanged)
 	run_test("06. Two-card declaration eligibility matches can_declare_on_play", test_06_two_card_declaration_eligibility)
 	run_test("07. apply_snapshot_to_mirror reuses Card objects", test_07_apply_snapshot_reuses_card_objects)
 	run_test("08. Lone playable card not chain-extendable after second snapshot", test_08_lone_playable_card_not_chain_extendable_after_second_snapshot)
-	run_test("09. Staged chain preserves identity on identical snapshot", test_09_staged_chain_preserves_identity_on_identical_snapshot)
 	print("\n=== ALL LAN MATCH TESTS PASSED ===")
 	quit()
-
 ========== END tests\test_lan_match.gd ==========
-
 
 ========== tests\test_multiplayer.gd ==========
 extends SceneTree
@@ -14231,9 +14540,79 @@ func _run_all() -> void:
 	await run_test("05. room_screen tab switching & back button", test_05_room_screen_tab_switching_no_crash)
 	print("\n=== ALL MULTIPLAYER TESTS PASSED ===")
 	quit()
-
 ========== END tests\test_multiplayer.gd ==========
 
+========== tests\test_online_wait.gd ==========
+extends SceneTree
+
+const ServerConfig := preload("res://scripts/net/ServerConfig.gd")
+
+
+class MockNet extends Node:
+	signal connection_status_changed(status_text: String, is_connected: bool)
+	signal waiting_for_opponent(message: String)
+	signal match_start_received(setup: MatchSetup)
+	signal network_error(message: String)
+
+	var server_url: String = ""
+	var connect_called: bool = false
+
+	func connect_online() -> void:
+		connect_called = true
+
+	func disconnect_all() -> void:
+		pass
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var real_net := root.get_node("Net")
+	root.remove_child(real_net)
+	real_net.free()
+	var mock_net := MockNet.new()
+	mock_net.name = "Net"
+	root.add_child(mock_net)
+
+	var screen := OnlineWaitScreen.new()
+	root.add_child(screen)
+	await process_frame
+
+	assert(mock_net.server_url == ServerConfig.SERVER_URL, "Online screen uses the configured server URL")
+	assert(mock_net.connect_called, "Online screen starts the connection")
+	assert(screen._status_label.text == "Connecting...", "Online screen begins with a connecting status")
+
+	mock_net.waiting_for_opponent.emit("Waiting for another player...")
+	assert(screen._status_label.text == "Waiting for another player...", "Waiting message is shown")
+
+	var setup := MatchSetup.new("classic", ["player-1", "player-2"], ["Player 1", "Player 2"], [false, false])
+	var received := [0]
+	screen.match_requested.connect(func(received_setup: MatchSetup) -> void:
+		assert(received_setup == setup, "Match setup is forwarded")
+		received[0] += 1
+	)
+	mock_net.match_start_received.emit(setup)
+	assert(received[0] == 1, "Match start is emitted once")
+
+	mock_net.connection_status_changed.emit("Connection failed", false)
+	assert(screen._status_label.text == "Connection failed", "Failed connection is shown")
+	assert(screen._back_button.text == "‹ Back", "Failed connection changes Cancel to Back")
+
+	mock_net.network_error.emit("Server unavailable")
+	assert(screen._status_label.text == "Server unavailable", "Network error is shown")
+	assert(screen._back_button.text == "‹ Back", "Cancel is replaced with Back")
+
+	var waiting_handler := Callable(screen, "_on_waiting_for_opponent")
+	screen.queue_free()
+	await process_frame
+	assert(not mock_net.waiting_for_opponent.is_connected(waiting_handler), "Online screen disconnects its signals")
+	mock_net.queue_free()
+	await process_frame
+	print("PASS: online wait status, match handoff, and network error")
+	quit()
+========== END tests\test_online_wait.gd ==========
 
 ========== tests\test_rooms.gd ==========
 extends SceneTree
@@ -14507,9 +14886,7 @@ func _init() -> void:
 	run_test("19. LocalRoomService quick_play complete and cancel", test_19_local_room_service_quick_play_flow)
 	print("\\n=== ALL ROOM TESTS PASSED ===")
 	quit()
-
 ========== END tests\test_rooms.gd ==========
-
 
 ========== tests\test_rules.gd ==========
 extends SceneTree
@@ -14799,8 +15176,8 @@ func test_rule9_8_triggers_question() -> void:
 
 func test_rule9_answer_must_match_suit() -> void:
 	var g := make_game([[c(5, 0), c(7, 1)]], [c(12, 0)], [], 1, 0, false, 0, 0, 0, true, 0)
-	assert(g.can_play(c(5, 0)) == true, "Rule 9: same suit (â™¥) can answer")
-	assert(g.can_play(c(7, 1)) == false, "Rule 9: different suit (â™¦) cannot answer")
+	assert(g.can_play(c(5, 0)) == true, "Rule 9: same suit (♥) can answer")
+	assert(g.can_play(c(7, 1)) == false, "Rule 9: different suit (♦) cannot answer")
 
 
 func test_rule9_ace_can_always_answer_question() -> void:
@@ -14938,7 +15315,7 @@ func test_choose_call_sets_call_rank_and_suit() -> void:
 	var g := make_game([[c(14, 0), c(14, 1)], []], [c(14, 0), c(14, 1)], [], 0, 0, false, 0, 0, 0, false, -1, true, 0, -1)
 	assert(g.choose_call(0, 7, 2, false) == true, "choose_call should succeed")
 	assert(g.call_rank == 7, "Call rank should be 7")
-	assert(g.call_suit == 2, "Call suit should be 2 (â™£)")
+	assert(g.call_suit == 2, "Call suit should be 2 (♣)")
 	assert(g.current_suit == 2, "Current suit should become called suit")
 	assert(g.awaiting_call == false, "awaiting_call should be cleared")
 
@@ -15388,7 +15765,7 @@ func _setup_call_game() -> GameState:
 	assert(g.awaiting_call == true, "call: two Aces set awaiting_call")
 	g.choose_call(0, 7, 0, false)
 	assert(g.call_rank == 7, "call: call_rank is 7")
-	assert(g.call_suit == 0, "call: call_suit is 0 (â™¥)")
+	assert(g.call_suit == 0, "call: call_suit is 0 (♥)")
 	assert(g.call_by == 0, "call: call_by is 0")
 	assert(g.call_round == 1, "call: call_round is 1")
 	assert(g.current_player == 1, "call: current_player is 1")
@@ -15397,7 +15774,7 @@ func _setup_call_game() -> GameState:
 
 func test_call_round1_no_one_has_card() -> void:
 	var g := _setup_call_game()
-	# P1, P2, P3 don't have 7â™¥, each picks up +1
+	# P1, P2, P3 don't have 7♥, each picks up +1
 	var s1 := g.hands[1].size()
 	g.pick_up(1)
 	assert(g.hands[1].size() == s1 + 1, "call: P1 picks up 1 in round 1")
@@ -15408,7 +15785,7 @@ func test_call_round1_no_one_has_card() -> void:
 	var s3 := g.hands[3].size()
 	g.pick_up(3)
 	assert(g.hands[3].size() == s3 + 1, "call: P3 picks up 1 in round 1")
-	# P0 (caller) doesn't have 7â™¥, picks up +2 (caller_pass_penalty)
+	# P0 (caller) doesn't have 7♥, picks up +2 (caller_pass_penalty)
 	var s0 := g.hands[0].size()
 	assert(g.can_pick_up(0), "call: caller can pick up in round 1")
 	g.pick_up(0)
@@ -15426,11 +15803,11 @@ func test_call_round2_caller_fails() -> void:
 	var s0 := g.hands[0].size()
 	g.pick_up(0)  # caller +2, round advances to 2
 	assert(g.call_round == 2, "call: round is 2")
-	# Round 2: P1, P2, P3 don't have 7â™¥, pick up +1 each
+	# Round 2: P1, P2, P3 don't have 7♥, pick up +1 each
 	g.pick_up(1)
 	g.pick_up(2)
 	g.pick_up(3)
-	# P0 (caller) doesn't have 7â™¥, picks up +4 (caller_failed_penalty), call ends
+	# P0 (caller) doesn't have 7♥, picks up +4 (caller_failed_penalty), call ends
 	s0 = g.hands[0].size()
 	assert(g.can_pick_up(0), "call: caller can pick up in round 2 without the card")
 	g.pick_up(0)
@@ -15443,27 +15820,27 @@ func test_call_round2_caller_fails() -> void:
 
 func test_call_caller_holds_card() -> void:
 	var g := _setup_call_game()
-	# Give P0 the 7â™¥
+	# Give P0 the 7♥
 	var c7 := c(7, 0)
 	g.hands[0].append(c7)
 	# Round 1: everyone else picks up
 	g.pick_up(1)
 	g.pick_up(2)
 	g.pick_up(3)
-	# P0 (caller) has 7â™¥, can still pick up in round 1 (+2)
+	# P0 (caller) has 7♥, can still pick up in round 1 (+2)
 	var s0 := g.hands[0].size()
 	assert(g.can_pick_up(0), "call: caller can pick up in round 1 even with the card")
 	g.pick_up(0)
 	assert(g.call_round == 2, "call: round advances to 2")
 	assert(g.current_player == 1, "call: current_player is 1")
-	# Round 2: P1, P2, P3 don't have 7â™¥, pick up +1 each
+	# Round 2: P1, P2, P3 don't have 7♥, pick up +1 each
 	g.pick_up(1)
 	g.pick_up(2)
 	g.pick_up(3)
-	# P0 holds 7â™¥, can_pick_up is false
+	# P0 holds 7♥, can_pick_up is false
 	assert(not g.can_pick_up(0), "call: caller holding card cannot pick up in round 2")
-	# P0 plays 7â™¥ to end the call
-	assert(g.can_play(c7), "call: 7â™¥ should be playable to end call")
+	# P0 plays 7♥ to end the call
+	assert(g.can_play(c7), "call: 7♥ should be playable to end call")
 	g.play_cards(0, [c7], false)
 	assert(g.call_rank == 0, "call: call ends after playing called card")
 	assert(g.call_by == -1, "call: call_by cleared")
@@ -15472,12 +15849,12 @@ func test_call_caller_holds_card() -> void:
 func test_call_caller_plays_card_after_round1() -> void:
 	var g := _setup_call_game()
 	var c7 := c(7, 0)
-	g.hands[0].append(c7)  # P0 holds 7â™¥
+	g.hands[0].append(c7)  # P0 holds 7♥
 	# Round 1: everyone else picks up
 	g.pick_up(1)
 	g.pick_up(2)
 	g.pick_up(3)
-	# P0 plays 7â™¥ right after round 1, call ends with no penalty
+	# P0 plays 7♥ right after round 1, call ends with no penalty
 	g.play_cards(0, [c7], false)
 	assert(g.call_rank == 0, "call: call ends when caller plays called card")
 	assert(g.call_by == -1, "call: call_by cleared")
@@ -15486,10 +15863,10 @@ func test_call_caller_plays_card_after_round1() -> void:
 func test_call_opponent_holds_card() -> void:
 	var g := _setup_call_game()
 	var c7 := c(7, 0)
-	g.hands[1].append(c7)  # P1 holds 7â™¥
+	g.hands[1].append(c7)  # P1 holds 7♥
 	# Round 1: P1 cannot pick up (must play the called card)
 	assert(not g.can_pick_up(1), "call: opponent holding called card cannot pick up in round 1")
-	# P1 plays 7â™¥, call ends with no penalty for A
+	# P1 plays 7♥, call ends with no penalty for A
 	g.play_cards(1, [c7], false)
 	assert(g.call_rank == 0, "call: call ends when opponent plays called card")
 	assert(g.call_by == -1, "call: call_by cleared")
@@ -15497,15 +15874,15 @@ func test_call_opponent_holds_card() -> void:
 
 func test_call_opponent_draws_called_card_round2() -> void:
 	var g := _setup_call_game()
-	# Round 1: P1 picks up and gets 7â™¥ (simulate by adding to hand)
+	# Round 1: P1 picks up and gets 7♥ (simulate by adding to hand)
 	g.pick_up(1)
-	g.hands[1].append(c(7, 0))  # P1 drew 7â™¥
+	g.hands[1].append(c(7, 0))  # P1 drew 7♥
 	g.pick_up(2)
 	g.pick_up(3)
 	var s0 := g.hands[0].size()
 	g.pick_up(0)  # caller +2, round 2
 	assert(g.call_round == 2, "call: round is 2")
-	# P1 now holds 7â™¥, cannot pick up in round 2
+	# P1 now holds 7♥, cannot pick up in round 2
 	assert(not g.can_pick_up(1), "call: opponent holding called card cannot pick up in round 2")
 
 
@@ -15555,7 +15932,7 @@ func test_call_4card_penalty_eliminates_caller() -> void:
 	g.pick_up(1)
 	g.pick_up(2)
 	g.pick_up(3)
-	# Round 2: P0 doesn't have 7â™¥, picks up +4, eliminated
+	# Round 2: P0 doesn't have 7♥, picks up +4, eliminated
 	g.pick_up(0)
 	assert(not g.active[0], "call: caller eliminated by 4-card penalty")
 	assert(g.out_reason[0] == GameState.OutReason.OVER_LIMIT, "call: out_reason is OVER_LIMIT")
@@ -15664,6 +16041,97 @@ func test_call_default_scope_next_player() -> void:
 	quit()
 ========== END tests\test_rules.gd ==========
 
+========== tests\test_table_remote.gd ==========
+extends SceneTree
+
+const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
+const TableScene := preload("res://scenes/table.tscn")
+
+
+func _initialize() -> void:
+	await _run()
+
+
+func _run() -> void:
+	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
+	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, Time.get_ticks_msec())
+	var initial_snapshot: Dictionary = host.build_snapshot_for(0, Time.get_ticks_msec())
+	var setup := MatchSetup.new("classic", ["local", "remote"], ["You", "Opponent"], [false, false])
+	setup.network_mode = "online_host"
+
+	var prog := root.get_node("Progression")
+	var saved_arena_id: String = prog.selected_arena_id
+	prog.selected_arena_id = "imperial_jade"
+
+	var net := root.get_node("Net")
+	net.latest_snapshot.clear()
+	RoomSession.setup = setup
+	var table := TableScene.instantiate() as Table
+	root.add_child(table)
+	await process_frame
+
+	assert(table._bg_fill.color == UrbanTheme.BG_DIRTY_CREAM, "Remote table keeps the cream palette for every selected arena")
+	var board_style := table._arena_board.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(board_style.bg_color == Color("#F3EBDD"), "Remote board uses the shared solo table surface")
+	assert(table._remote_mode, "Online setup selects remote table mode")
+	assert(not table._remote_snapshot_applied and table.game.draw_pile == null, "Remote table waits without starting a local game")
+	net.rpc_receive_match_snapshot(initial_snapshot)
+	assert(table._remote_snapshot_applied, "First network snapshot is applied")
+	assert(table.game.hands[0].size() == initial_snapshot["hand"].size(), "Initial local hand comes from snapshot")
+	assert(table._recent_moves.size() == initial_snapshot["last_discards"].size(), "Initial history is seeded from last_discards")
+
+	var exit_requests := [0]
+	table.exit_to_dashboard_requested.connect(func() -> void: exit_requests[0] += 1)
+	table._on_remote_network_error("not your turn")
+	assert(exit_requests[0] == 0, "A server rule error does not exit to the dashboard")
+	table._on_remote_connection_status_changed("Connected", true)
+	assert(exit_requests[0] == 0, "A connected status does not exit to the dashboard")
+	table._on_remote_connection_status_changed("Disconnected", false)
+	table._on_remote_opponent_left("Opponent left")
+	assert(exit_requests[0] == 2, "Disconnect and opponent-left events exit to the dashboard")
+	assert(net.latest_snapshot.is_empty(), "Remote exits disconnect Net and clear cached state")
+
+	var moves_before_repeat := table._recent_moves.size()
+	table._apply_remote_snapshot(host.build_snapshot_for(0, Time.get_ticks_msec()))
+	assert(table._recent_moves.size() == moves_before_repeat, "Repeated snapshot with new Card objects adds no move")
+
+	var top: Card = host.game.top_card()
+	host.game.discard_pile.append(Card.new(top.rank, top.suit))
+	table._apply_remote_snapshot(host.build_snapshot_for(0, Time.get_ticks_msec()))
+	assert(table._recent_moves.size() == moves_before_repeat, "Same rank and suit does not count as a new move")
+
+	host.game.discard_pile.append(Card.new(7 if top.rank != 7 else 9, Card.Suit.SPADES))
+	table._apply_remote_snapshot(host.build_snapshot_for(0, Time.get_ticks_msec()))
+	assert(table._recent_moves.size() == moves_before_repeat + 1, "Changed top-card rank or suit records one move")
+
+	table._awaiting_server = true
+	var hand_size := table.game.hands[0].size()
+	table._on_draw_pile_clicked()
+	assert(table.game.hands[0].size() == hand_size, "Draw tap is ignored while awaiting a snapshot")
+	table._on_call_confirmed()
+	assert(table._awaiting_server, "Picker confirmation does not clear the in-flight lock")
+
+	table.staged_chain.assign([table.game.hands[0][0]])
+	host.game.current_player = 1
+	table._apply_remote_snapshot(host.build_snapshot_for(0, Time.get_ticks_msec()))
+	assert(table.staged_chain.is_empty(), "Staged cards clear when snapshot moves turn to opponent")
+	assert(not table.suit_picker_overlay.visible and not table.call_picker_overlay.visible, "Pickers hide when snapshot moves turn to opponent")
+
+	net.latest_snapshot = host.build_snapshot_for(0, Time.get_ticks_msec())
+	RoomSession.setup = setup
+	var cached_table := TableScene.instantiate() as Table
+	root.add_child(cached_table)
+	await process_frame
+	assert(cached_table._remote_snapshot_applied, "Cached snapshot is applied during table ready")
+
+	table.queue_free()
+	cached_table.queue_free()
+	await process_frame
+	RoomSession.setup = null
+	prog.selected_arena_id = saved_arena_id
+	print("PASS: remote table snapshots, move history, and in-flight input lock")
+	quit()
+========== END tests\test_table_remote.gd ==========
 
 ========== tools\test_net_online.gd ==========
 extends SceneTree
@@ -15676,8 +16144,8 @@ func _init() -> void:
 
 	var net := NetScript.new()
 	var env_url := OS.get_environment("SERVER_URL")
-	if not env_url.is_empty():
-		net.server_url = env_url
+	assert(not env_url.is_empty(), "SERVER_URL environment variable is required")
+	net.server_url = env_url
 	net.init("test_user", "Test Player")
 
 	var errors: Array[String] = []
@@ -15714,7 +16182,7 @@ func _init() -> void:
 		quit(0)
 		return
 
-	# Live mode against running container at Net.SERVER_URL (ws://192.168.1.65:8080)
+	# Live mode against the server configured by SERVER_URL.
 	net.connect_online()
 	var start_ms := Time.get_ticks_msec()
 	while setups.is_empty() and errors.is_empty() and Time.get_ticks_msec() - start_ms < 10000:
@@ -15780,9 +16248,7 @@ func _init() -> void:
 	net.disconnect_all()
 	net.free()
 	quit(0)
-
 ========== END tools\test_net_online.gd ==========
-
 
 ========== tools\test_net_two_clients.gd ==========
 extends SceneTree
@@ -15920,9 +16386,7 @@ func _init() -> void:
 	client_a.free()
 	client_b.free()
 	quit(0)
-
 ========== END tools\test_net_two_clients.gd ==========
-
 
 ========== tools\test_server_four_clients.gd ==========
 extends SceneTree
@@ -16157,9 +16621,7 @@ func _init() -> void:
 
 	_cleanup_clients([clients[0]])
 	quit(0)
-
 ========== END tools\test_server_four_clients.gd ==========
-
 
 ========== tools\test_server_two_clients.gd ==========
 extends SceneTree
@@ -16441,9 +16903,7 @@ func _init() -> void:
 
 	_cleanup_clients(all_clients)
 	quit(0)
-
 ========== END tools\test_server_two_clients.gd ==========
-
 
 ========== tools\test_server_ws_ping.gd ==========
 extends SceneTree
@@ -16501,6 +16961,5 @@ func _init() -> void:
 	ws.close()
 	print("PASS: Received pong reply from %s" % SERVER_URL)
 	quit(0)
-
 ========== END tools\test_server_ws_ping.gd ==========
 
