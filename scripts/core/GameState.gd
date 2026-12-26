@@ -137,7 +137,8 @@ func can_play(card: Card) -> bool:
 		var is_pick_card: bool = card.rank == 2 or card.rank == 3
 		return is_pick_card and (card.suit == current_suit or card.rank == top_card().rank)
 	if awaiting_answer:
-		return card.suit == question_suit
+		# K/J cannot answer a Q/8 question, even in the matching suit.
+		return card.suit == question_suit and card.rank != 11 and card.rank != 13
 	return card.suit == current_suit or card.rank == top_card().rank
 
 

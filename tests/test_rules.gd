@@ -289,6 +289,18 @@ func test_rule9_answer_must_match_suit() -> void:
 	assert(g.can_play(c(7, 1)) == false, "Rule 9: different suit (♦) cannot answer")
 
 
+func test_rule9_j_and_k_cannot_answer_question() -> void:
+	var g := make_game([[c(8, 0), c(11, 0), c(13, 0), c(5, 0)]], [c(4, 0)], [], 0, 0)
+	assert(g.play_cards(0, [c(8, 0)], false) == true, "Rule 9: playing 8 should succeed")
+	assert(g.awaiting_answer == true, "Rule 9: 8 should open a question")
+	assert(g.can_play(c(11, 0)) == false, "Rule 9: J cannot answer a question even in the same suit")
+	assert(g.can_play(c(13, 0)) == false, "Rule 9: K cannot answer a question even in the same suit")
+	assert(g.play_cards(0, [c(11, 0)], false) == false, "Rule 9: J answer should be rejected")
+	assert(g.play_cards(0, [c(13, 0)], false) == false, "Rule 9: K answer should be rejected")
+	assert(g.can_play(c(5, 0)) == true, "Rule 9: matching-suit plain card can still answer")
+	assert(g.awaiting_answer == true, "Rule 9: rejected J/K answers must leave the question open")
+
+
 func test_rule9_ace_can_always_answer_question() -> void:
 	var g := make_game([[c(14, 1)]], [c(12, 0)], [], 1, 0, false, 0, 0, 0, true, 0)
 	assert(g.can_play(c(14, 1)) == true, "Rule 9: Ace can answer any question (always playable)")
@@ -492,6 +504,7 @@ func _init() -> void:
 	run_test("Rule 9: Q triggers question", test_rule9_q_triggers_question)
 	run_test("Rule 9: 8 triggers question", test_rule9_8_triggers_question)
 	run_test("Rule 9: answer must match suit", test_rule9_answer_must_match_suit)
+	run_test("Rule 9: J/K cannot answer a question", test_rule9_j_and_k_cannot_answer_question)
 	run_test("Rule 9: Ace always answers question", test_rule9_ace_can_always_answer_question)
 	run_test("Rule 9: unanswered question picks up 1", test_rule9_unanswered_question_pickup_one_card)
 	run_test("Rule 9: picked card not played same turn", test_rule9_picked_card_cannot_be_played_same_turn)
