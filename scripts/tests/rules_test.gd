@@ -28,6 +28,7 @@ func _init() -> void:
 	# Chain / question-card tests
 	all_passed = test_chain_answer_after_queen() and all_passed
 	all_passed = test_queen_answers_eight_and_plain() and all_passed
+	all_passed = test_jack_or_king_cannot_answer_eight() and all_passed
 	all_passed = test_chain_queen_question_suit() and all_passed
 	all_passed = test_wrong_suit_answer_rejected() and all_passed
 	all_passed = test_ace_of_other_suit_answers() and all_passed
@@ -622,6 +623,46 @@ func test_queen_answers_eight_and_plain() -> bool:
 		return false
 
 	print("PASS: an 8H answer opens a new question and a 5H ends it")
+	return true
+
+
+func test_jack_or_king_cannot_answer_eight() -> bool:
+	var game := GameState.new(ClassicMode.new(), 2)
+	game.start_game()
+	game.discard_pile = [Card.new(9, 0)]
+	game.current_suit = 0
+	game.current_player = 0
+
+	var eight := Card.new(8, 0)
+	var jack := Card.new(11, 0)
+	var king := Card.new(13, 0)
+	var five := Card.new(5, 0)
+	game.hands[0] = [eight, jack, king, five, Card.new(7, 2)]
+	game.hands[1] = [Card.new(6, 0), Card.new(6, 1)]
+
+	if not game.play_card(0, eight, false):
+		print("FAIL: test_jack_or_king_cannot_answer_eight (play 8H)")
+		return false
+	if not game.awaiting_answer or game.question_suit != 0:
+		print("FAIL: test_jack_or_king_cannot_answer_eight (question after 8H)")
+		return false
+	if game.can_play(jack) or game.can_play(king):
+		print("FAIL: test_jack_or_king_cannot_answer_eight (J/K should not be answers)")
+		return false
+	if game.play_card(0, jack, false) or game.play_card(0, king, false):
+		print("FAIL: test_jack_or_king_cannot_answer_eight (J/K answer accepted)")
+		return false
+	if not game.awaiting_answer or game.question_suit != 0:
+		print("FAIL: test_jack_or_king_cannot_answer_eight (rejected J/K changed question)")
+		return false
+	if not game.play_card(0, five, false):
+		print("FAIL: test_jack_or_king_cannot_answer_eight (5H answer rejected)")
+		return false
+	if game.awaiting_answer or game.current_player != 1:
+		print("FAIL: test_jack_or_king_cannot_answer_eight (5H did not end question)")
+		return false
+
+	print("PASS: J and K cannot answer an 8 question")
 	return true
 
 
