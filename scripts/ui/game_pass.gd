@@ -9,10 +9,14 @@ var _level_lbl: Label
 var _xp_bar: ProgressBar
 var _xp_lbl: Label
 var _tier_list: VBoxContainer
+var _preview_xp_btn: Button = null
 
 
 func _ready() -> void:
 	_build_ui()
+	var prog := get_node_or_null("/root/Progression")
+	if prog != null and not prog.pass_changed.is_connected(_refresh):
+		prog.pass_changed.connect(_refresh)
 	_refresh()
 
 
@@ -34,12 +38,15 @@ func _build_ui() -> void:
 	_level_lbl = UrbanTheme.make_label("PASS LEVEL 1", 36, UrbanTheme.INK_ESPRESSO, "display")
 	hcol.add_child(_level_lbl)
 
-	var preview_xp_btn := UrbanTheme.make_button("+100 XP", "terracotta", 56, 20, 20)
-	preview_xp_btn.pressed.connect(func() -> void:
-		get_node("/root/Progression").add_season_xp(100)
-		_refresh()
-	)
-	htop.add_child(preview_xp_btn)
+	if OS.is_debug_build():
+		_preview_xp_btn = UrbanTheme.make_button("+100 XP", "terracotta", 56, 20, 20)
+		_preview_xp_btn.pressed.connect(func() -> void:
+			var prog := get_node_or_null("/root/Progression")
+			if prog == null or _is_pass_maxed():
+				return
+			prog.add_season_xp(100)
+		)
+		htop.add_child(_preview_xp_btn)
 
 	_xp_bar = UrbanTheme.make_progress_bar(10.0, UrbanTheme.ACCENT_OXBLOOD, 14)
 	hero["vbox"].add_child(_xp_bar)
@@ -54,18 +61,27 @@ func _build_ui() -> void:
 
 
 func _refresh() -> void:
-	var prog := get_node("/root/Progression")
-	var level := int(prog.season_level)
+	var prog := get_node_or_null("/root/Progression")
+	if prog == null:
+		return
+	var max_tier := _max_pass_tier()
+	var level := clampi(int(prog.season_level), 1, max_tier)
 	var xp := int(prog.season_xp)
 	_coins_lbl.text = "%d C" % int(prog.coins)
 
-	var xp_in := xp % 100
 	_level_lbl.text = "PASS LEVEL %d" % level
-	_xp_bar.value = float(max(10, xp_in))
-	_xp_lbl.text = "%d/100 XP TO TIER %d" % [xp_in, level + 1]
+	if level >= max_tier:
+		_xp_bar.value = 100.0
+		_xp_lbl.text = "MAX TIER %d REACHED" % max_tier
+	else:
+		var xp_in := clampi(xp % 100, 0, 100)
+		_xp_bar.value = float(xp_in)
+		_xp_lbl.text = "%d/100 XP TO TIER %d" % [xp_in, level + 1]
 
-	for c in _tier_list.get_children():
-		c.queue_free()
+	if _preview_xp_btn != null:
+		_preview_xp_btn.disabled = level >= max_tier
+
+	UrbanTheme.clear_old_children(_tier_list)
 
 	for tier_info in CosmeticsCatalog.get_pass_tiers():
 		var t_num := int(tier_info["tier"])
@@ -95,7 +111,20 @@ func _refresh() -> void:
 		btn.custom_minimum_size = Vector2(132, 56)
 		btn.disabled = claimed or not can_claim
 		btn.pressed.connect(func() -> void:
-			if prog.claim_pass_tier(t_num, reward):
-				_refresh()
+			prog.claim_pass_tier(t_num, reward)
 		)
 		row.add_child(btn)
+
+
+func _max_pass_tier() -> int:
+	var max_tier := 1
+	for tier_info in CosmeticsCatalog.get_pass_tiers():
+		max_tier = maxi(max_tier, int(tier_info["tier"]))
+	return max_tier
+
+
+func _is_pass_maxed() -> bool:
+	var prog := get_node_or_null("/root/Progression")
+	if prog == null:
+		return true
+	return int(prog.season_level) >= _max_pass_tier()
