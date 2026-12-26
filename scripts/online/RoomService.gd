@@ -1,7 +1,7 @@
 class_name RoomService
 extends RefCounted
 
-const ONLINE_PLAY_AVAILABLE := false
+const ONLINE_PLAY_AVAILABLE := true
 
 var room: Room = null
 var search: QuickPlaySearch = null

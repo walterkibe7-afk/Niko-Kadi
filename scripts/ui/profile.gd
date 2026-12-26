@@ -4,17 +4,13 @@ extends Control
 signal back_requested
 signal navigate_requested(screen_id: String)
 
-var _coins_lbl: Label
 var _avatar_btn: Button
-var _avatar_picker: GridContainer
-var _name_input: LineEdit
-var _rank_sub_lbl: Label
-var _xp_bar: ProgressBar
-var _xp_lbl: Label
+var _name_lbl: Label
+var _rank_badge_lbl: Label
 var _stat_labels: Array[Label] = []
-var _fav_arena_lbl: Label
-var _fav_deck_lbl: Label
-var _achievements_vbox: VBoxContainer
+var _achievements_lbl: Label
+var _name_modal: PanelContainer
+var _name_input: LineEdit
 
 
 func _ready() -> void:
@@ -24,8 +20,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var main_vbox := UrbanTheme.make_root_shell(self, "profile", 56)
-	var hdr := UrbanTheme.make_header_panel("PLAYER PROFILE", "Hub", "250 C", func() -> void: back_requested.emit())
-	_coins_lbl = hdr["right_label"]
+	var hdr := UrbanTheme.make_header_panel("PLAYER PROFILE", "Hub", "PLAYER", func() -> void: back_requested.emit())
 	main_vbox.add_child(hdr["panel"])
 
 	var body := UrbanTheme.make_scroll_body(main_vbox)
@@ -36,69 +31,52 @@ func _build_ui() -> void:
 	id_row.add_theme_constant_override("separation", 16)
 	id_wrap["vbox"].add_child(id_row)
 
+	var avatar_col := VBoxContainer.new()
+	avatar_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	avatar_col.add_theme_constant_override("separation", 6)
+	id_row.add_child(avatar_col)
+
 	_avatar_btn = UrbanTheme.make_button("A", "primary", 86, 36, 43)
 	_avatar_btn.custom_minimum_size = Vector2(86, 86)
-	_avatar_btn.pressed.connect(func() -> void: _avatar_picker.visible = not _avatar_picker.visible)
-	id_row.add_child(_avatar_btn)
+	_avatar_btn.pressed.connect(func() -> void: navigate_requested.emit("collection_avatars"))
+	avatar_col.add_child(_avatar_btn)
+
+	var avatar_hint := UrbanTheme.make_label("Tap to change", 15, UrbanTheme.INK_MUTED, "condensed")
+	avatar_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	avatar_col.add_child(avatar_hint)
 
 	var id_col := VBoxContainer.new()
 	id_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	id_col.add_theme_constant_override("separation", 8)
+	id_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	id_col.add_theme_constant_override("separation", 10)
 	id_row.add_child(id_col)
 
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
 	id_col.add_child(name_row)
 
-	_name_input = LineEdit.new()
-	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_input.max_length = 18
-	_name_input.custom_minimum_size = Vector2(0, 56)
-	_name_input.add_theme_font_override("font", UrbanTheme.font_ui())
-	_name_input.add_theme_font_size_override("font_size", 22)
-	_name_input.add_theme_stylebox_override("normal", UrbanTheme.make_panel_style(UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 16, 2, 0.0))
-	_name_input.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
-	_name_input.text_submitted.connect(func(_t: String) -> void: _on_save_name())
-	name_row.add_child(_name_input)
+	_name_lbl = UrbanTheme.make_label("Player", 32, UrbanTheme.INK_ESPRESSO, "ui")
+	_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_lbl.clip_text = true
+	name_row.add_child(_name_lbl)
 
-	var save_btn := UrbanTheme.make_button("Save", "oxblood", 56, 21, 20)
-	save_btn.custom_minimum_size = Vector2(104, 56)
-	save_btn.pressed.connect(_on_save_name)
-	name_row.add_child(save_btn)
+	var edit_btn := UrbanTheme.make_button("Edit", "secondary", 52, 20, 20)
+	edit_btn.custom_minimum_size = Vector2(86, 52)
+	edit_btn.pressed.connect(_open_name_modal)
+	name_row.add_child(edit_btn)
 
-	_rank_sub_lbl = UrbanTheme.make_label("LVL 1 · BRONZE · 1180 RP", 20, UrbanTheme.ACCENT_OXBLOOD, "condensed")
-	id_col.add_child(_rank_sub_lbl)
-	_xp_bar = UrbanTheme.make_progress_bar(10.0, UrbanTheme.INK_ESPRESSO, 12)
-	id_col.add_child(_xp_bar)
-	_xp_lbl = UrbanTheme.make_label("0 / 100 XP TO LEVEL 2", 18, UrbanTheme.INK_MUTED, "condensed")
-	id_col.add_child(_xp_lbl)
-
-	_avatar_picker = GridContainer.new()
-	_avatar_picker.columns = 2
-	_avatar_picker.visible = false
-	_avatar_picker.add_theme_constant_override("h_separation", 10)
-	_avatar_picker.add_theme_constant_override("v_separation", 10)
-	id_wrap["vbox"].add_child(_avatar_picker)
-	for opt in UrbanTheme.AVATAR_OPTIONS:
-		var ab := UrbanTheme.make_button("%s  %s" % [str(opt["glyph"]), str(opt["label"])], "secondary", 62, 20, 18)
-		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var av_id: String = str(opt["id"])
-		ab.pressed.connect(func() -> void:
-			get_node("/root/Progression").set_avatar_id(av_id)
-			_avatar_picker.visible = false
-			_refresh()
-		)
-		_avatar_picker.add_child(ab)
+	_rank_badge_lbl = UrbanTheme.make_label("LVL 1 · BRONZE", 20, UrbanTheme.ACCENT_OXBLOOD, "condensed")
+	id_col.add_child(_rank_badge_lbl)
 
 	var stat_well := UrbanTheme.make_inset_well(16, 20)
 	body.add_child(stat_well["panel"])
 	var stat_grid := GridContainer.new()
-	stat_grid.columns = 3
+	stat_grid.columns = 4
 	stat_grid.add_theme_constant_override("h_separation", 12)
 	stat_grid.add_theme_constant_override("v_separation", 16)
 	stat_well["vbox"].add_child(stat_grid)
 	_stat_labels.clear()
-	for title in ["MATCHES", "WINS", "LOSSES", "WIN RATE", "BEST STREAK", "RANKED RP"]:
+	for title in ["MATCHES", "WINS", "LOSSES", "WIN RATE"]:
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -111,38 +89,84 @@ func _build_ui() -> void:
 		_stat_labels.append(val)
 		box.add_child(val)
 
-	var fav_grid := GridContainer.new()
-	fav_grid.columns = 2
-	fav_grid.add_theme_constant_override("h_separation", 12)
-	body.add_child(fav_grid)
-	var fa := UrbanTheme.make_glass_card("base", 16, 20)
-	fav_grid.add_child(fa["panel"])
-	fa["vbox"].add_child(UrbanTheme.make_label("FAVORITE ARENA", 16, UrbanTheme.INK_MUTED, "ui"))
-	_fav_arena_lbl = UrbanTheme.make_label("Parlor Cream", 22, UrbanTheme.INK_ESPRESSO, "ui")
-	fa["vbox"].add_child(_fav_arena_lbl)
-
-	var fd := UrbanTheme.make_glass_card("base", 16, 20)
-	fav_grid.add_child(fd["panel"])
-	fd["vbox"].add_child(UrbanTheme.make_label("FAVORITE DECK", 16, UrbanTheme.INK_MUTED, "ui"))
-	_fav_deck_lbl = UrbanTheme.make_label("Niko Kadi Classic", 22, UrbanTheme.INK_ESPRESSO, "ui")
-	fd["vbox"].add_child(_fav_deck_lbl)
-
 	body.add_child(UrbanTheme.make_label("ACHIEVEMENTS", 20, UrbanTheme.INK_UMBER, "ui"))
-	_achievements_vbox = VBoxContainer.new()
-	_achievements_vbox.add_theme_constant_override("separation", 12)
-	body.add_child(_achievements_vbox)
+	var ach_card := UrbanTheme.make_glass_card("base", 16, 20)
+	body.add_child(ach_card["panel"])
+	var ach_row := HBoxContainer.new()
+	ach_row.add_theme_constant_override("separation", 12)
+	ach_card["vbox"].add_child(ach_row)
+	_achievements_lbl = UrbanTheme.make_label("0 / 5 UNLOCKED", 22, UrbanTheme.INK_ESPRESSO, "condensed")
+	_achievements_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_achievements_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ach_row.add_child(_achievements_lbl)
+	var view_all_btn := UrbanTheme.make_button("View all", "terracotta", 54, 20, 20)
+	view_all_btn.custom_minimum_size = Vector2(132, 54)
+	view_all_btn.pressed.connect(func() -> void: navigate_requested.emit("achievements"))
+	ach_row.add_child(view_all_btn)
 
 	main_vbox.add_child(UrbanTheme.make_bottom_nav("profile", func(id: String) -> void: navigate_requested.emit(id)))
 
+	_name_modal = PanelContainer.new()
+	_name_modal.visible = false
+	_name_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_name_modal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(UrbanTheme.BG_DIRTY_CREAM, 0.96), Color(0, 0, 0, 0), 0, 0, 0.0))
+	add_child(_name_modal)
+
+
+func _open_name_modal() -> void:
+	UrbanTheme.clear_old_children(_name_modal)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 68)
+	margin.add_theme_constant_override("margin_bottom", 32)
+	_name_modal.add_child(margin)
+
+	var center := CenterContainer.new()
+	margin.add_child(center)
+
+	var card := UrbanTheme.make_glass_card("elevated", 22, 24)
+	card["panel"].custom_minimum_size = Vector2(540, 0)
+	center.add_child(card["panel"])
+	card["vbox"].add_child(UrbanTheme.make_label("EDIT CALLSIGN", 26, UrbanTheme.INK_ESPRESSO, "display"))
+
+	_name_input = LineEdit.new()
+	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_input.max_length = 18
+	_name_input.custom_minimum_size = Vector2(0, 58)
+	_name_input.add_theme_font_override("font", UrbanTheme.font_ui())
+	_name_input.add_theme_font_size_override("font_size", 22)
+	_name_input.add_theme_stylebox_override("normal", UrbanTheme.make_panel_style(UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 16, 2, 0.0))
+	_name_input.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
+	_name_input.text = str(get_node("/root/Progression").player_name)
+	_name_input.text_submitted.connect(func(_t: String) -> void: _on_save_name())
+	card["vbox"].add_child(_name_input)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	card["vbox"].add_child(btn_row)
+	var cancel_btn := UrbanTheme.make_button("Cancel", "secondary", 56, 21, 20)
+	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel_btn.pressed.connect(func() -> void: _name_modal.visible = false)
+	btn_row.add_child(cancel_btn)
+	var save_btn := UrbanTheme.make_button("Save", "oxblood", 56, 21, 20)
+	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_btn.pressed.connect(_on_save_name)
+	btn_row.add_child(save_btn)
+
+	_name_modal.visible = true
+
 
 func _on_save_name() -> void:
-	get_node("/root/Progression").set_player_name(_name_input.text)
+	if _name_input != null:
+		get_node("/root/Progression").set_player_name(_name_input.text)
+	_name_modal.visible = false
 	_refresh()
 
 
 func _refresh() -> void:
 	var prog := get_node("/root/Progression")
-	_coins_lbl.text = "%d C" % int(prog.coins)
 	_avatar_btn.text = UrbanTheme.get_avatar_glyph(str(prog.avatar_id))
 
 	var frame := CosmeticsCatalog.get_frame(str(prog.selected_frame_id))
@@ -150,38 +174,23 @@ func _refresh() -> void:
 	_avatar_btn.add_theme_stylebox_override("normal", frame_sb)
 	_avatar_btn.add_theme_color_override("font_color", frame["border_color"])
 
-	_name_input.text = str(prog.player_name)
+	_name_lbl.text = str(prog.player_name)
 	var rp := int(prog.rank_points)
 	var tier := UrbanTheme.get_tier_for_rp(rp)
 	var lvl := int(prog.season_level)
-	_rank_sub_lbl.text = "LVL %d  ·  %s  ·  %d RP" % [lvl, str(tier["name"]).to_upper(), rp]
-	var xp_in := int(prog.season_xp) % 100
-	_xp_bar.value = float(max(8, xp_in))
-	_xp_lbl.text = "%d / 100 XP TO LEVEL %d" % [xp_in, lvl + 1]
+	_rank_badge_lbl.text = "LVL %d  ·  %s" % [lvl, str(tier["name"]).to_upper()]
 
 	var played := int(prog.matches_played)
 	var won := int(prog.matches_won)
 	var losses := maxi(0, played - won)
 	var rate := int(round(float(won) * 100.0 / float(played))) if played > 0 else 0
-	var vals := [str(played), str(won), str(losses), "%d%%" % rate, str(int(prog.best_win_streak)), str(rp)]
+	var vals := [str(played), str(won), str(losses), "%d%%" % rate]
 	for i in range(vals.size()):
 		_stat_labels[i].text = vals[i]
 
-	_fav_arena_lbl.text = CosmeticsCatalog.get_arena(str(prog.selected_arena_id)).display_name
-	_fav_deck_lbl.text = CosmeticsCatalog.get_deck(str(prog.selected_deck_id)).display_name
-
-	for c in _achievements_vbox.get_children():
-		c.queue_free()
-	for item in CosmeticsCatalog.get_achievements(played, won, prog.unlocked_deck_ids.size(), prog.unlocked_arena_ids.size()):
-		var unlocked := bool(item["unlocked"])
-		var card := UrbanTheme.make_glass_card("elevated" if unlocked else "base", 16, 20)
-		_achievements_vbox.add_child(card["panel"])
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		card["vbox"].add_child(row)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(info)
-		info.add_child(UrbanTheme.make_label(str(item["title"]), 22, UrbanTheme.INK_ESPRESSO if unlocked else UrbanTheme.INK_MUTED, "ui"))
-		info.add_child(UrbanTheme.make_label(str(item["description"]), 18, UrbanTheme.INK_UMBER, "body"))
-		row.add_child(UrbanTheme.make_label("UNLOCKED" if unlocked else "LOCKED", 18, UrbanTheme.ACCENT_TERRACOTTA if unlocked else UrbanTheme.INK_MUTED, "condensed"))
+	var achievements := CosmeticsCatalog.get_achievements(played, won, prog.unlocked_deck_ids.size(), prog.unlocked_arena_ids.size())
+	var unlocked_count := 0
+	for item in achievements:
+		if bool(item["unlocked"]):
+			unlocked_count += 1
+	_achievements_lbl.text = "%d / %d UNLOCKED" % [unlocked_count, achievements.size()]

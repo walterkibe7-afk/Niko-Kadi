@@ -5,29 +5,44 @@ signal client_connected(peer_id: int)
 signal client_disconnected(peer_id: int)
 
 const TICK_INTERVAL_MS = 16
+const UNCLASSIFIED_TIMEOUT_MS = 3000
 
-var _tcp_server: TCPServer = null
-var _pending_peers: Dictionary = {}  # peer_id -> WebSocketPeer
-var _clients: Dictionary = {}  # peer_id -> WebSocketPeer
-var _closing_peers: Dictionary = {}  # peer_id -> { "peer": WebSocketPeer, "deadline_ms": int }
-var _peer_counter: int = 1
+var _connections: ServerConnections = null
+var _rooms: ServerRooms = null
+var _matchmaking: ServerMatchmaking = null
+var _allocator: ServerAllocations = null
+
 var _target_players: int = 2
-var _host: LanMatchHost = null
-var _game_mode: GameMode = null
 var _tick_timer: int = 0
 var _now_ms: int = 0
+var _unclassified: Dictionary = {}  # peer_id -> first_seen_ms
+
+# --- Managed mode config ---
+var _mode: String = "standalone"
+var _port: int = 0
+var _max_matches: int = 0
+
+
+func _init() -> void:
+	_connections = ServerConnections.new()
+	_rooms = ServerRooms.new(_connections)
+	_matchmaking = ServerMatchmaking.new(_connections, _rooms)
+	_allocator = ServerAllocations.new()
+
+	_connections.peer_opened.connect(_on_peer_opened)
+	_connections.peer_closed.connect(_on_peer_closed)
+	_connections.message_received.connect(_handle_client_message)
+	_rooms.queue_peer_released.connect(_on_queue_peer_released)
+	_rooms.managed_room_closed.connect(_on_managed_room_closed)
+
 
 func _ready() -> void:
-	var port_str := OS.get_environment("PORT")
-	assert(not port_str.is_empty(), "PORT environment variable must be set")
-	if port_str.is_empty():
-		OS.crash("PORT environment variable must be set")
-	
-	var port := int(port_str)
-	assert(port > 0 and port <= 65535, "PORT must be a valid port (1-65535), got: %s" % port_str)
-	if port <= 0 or port > 65535:
-		OS.crash("PORT must be a valid port (1-65535), got: %s" % port_str)
+	var config_error := _configure_from_environment()
+	if not config_error.is_empty():
+		OS.crash(config_error)
+		return
 
+	# --- PLAYER_COUNT (standalone only) ---
 	var pc_str := OS.get_environment("PLAYER_COUNT")
 	if not pc_str.is_empty():
 		assert(pc_str.is_valid_int(), "PLAYER_COUNT must be an integer (2-4), got: %s" % pc_str)
@@ -37,275 +52,266 @@ func _ready() -> void:
 		assert(_target_players >= 2 and _target_players <= 4, "PLAYER_COUNT must be 2-4, got: %d" % _target_players)
 		if _target_players < 2 or _target_players > 4:
 			OS.crash("PLAYER_COUNT must be 2-4, got: %d" % _target_players)
-	
-	_setup_websocket_server(port)
-	
+	_matchmaking.target_players = _target_players
+	_sync_allocator_config()
+	if _mode == "managed":
+		_connections.enable_managed_limits(_max_matches)
+
+	_setup_websocket_server(_port)
+
 	set_process_mode(Node.PROCESS_MODE_ALWAYS)
-	print("Kadi server started on port %d (debug=%s, players=%d), waiting for %d clients" % [port, OS.is_debug_build(), _target_players, _target_players])
+	print("Kadi server started on port %d (mode=%s, debug=%s, queue_players=%d)" % [_port, _mode, OS.is_debug_build(), _target_players])
+
+
+func _configure_from_environment() -> String:
+	# --- MODE (defaults to standalone when absent) ---
+	var mode := "standalone"
+	if OS.has_environment("MODE"):
+		mode = OS.get_environment("MODE").strip_edges().to_lower()
+		if mode != "standalone" and mode != "managed":
+			return "Invalid MODE value: '%s'. Must be 'standalone' or 'managed'." % mode
+
+	# --- PORT (required in all modes) ---
+	var port_str := OS.get_environment("PORT")
+	if port_str.is_empty():
+		return "PORT environment variable must be set"
+
+	var normalized_port_str := port_str.strip_edges()
+	if not normalized_port_str.is_valid_int():
+		return "PORT must be a valid port (1-65535), got: %s" % port_str
+	var port := int(normalized_port_str)
+	if port <= 0 or port > 65535:
+		return "PORT must be a valid port (1-65535), got: %s" % port_str
+
+	# --- MAX_MATCHES (required in managed mode) ---
+	var max_matches := 0
+	if mode == "managed":
+		var max_matches_str := OS.get_environment("MAX_MATCHES")
+		if max_matches_str.is_empty():
+			return "MAX_MATCHES environment variable must be set in managed mode"
+		if not max_matches_str.is_valid_int():
+			return "MAX_MATCHES must be a positive integer, got: %s" % max_matches_str
+		max_matches = int(max_matches_str)
+		if max_matches <= 0:
+			return "MAX_MATCHES must be a positive integer, got: %s" % max_matches_str
+
+	_mode = mode
+	_port = port
+	_max_matches = max_matches
+	return ""
+
 
 func _setup_websocket_server(port: int) -> void:
-	_tcp_server = TCPServer.new()
-	var err := _tcp_server.listen(port)
+	var err := _connections.listen(port)
 	assert(err == OK, "Failed to start TCP/WebSocket server on port %d: %s" % [port, err])
 	if err != OK:
 		OS.crash("Failed to start TCP/WebSocket server on port %d: %s" % [port, err])
-	
+
 	print("WebSocket server listening on port %d (TCPServer + WebSocketPeer)" % port)
 
-func _start_match() -> void:
-	assert(_host == null, "_start_match called while match already active")
-	assert(_clients.size() == _target_players, "_start_match requires %d clients, got %d" % [_target_players, _clients.size()])
-	var pids: Array = _clients.keys()
-	pids.sort()
-	_game_mode = ModeCatalog.create("classic", _target_players)
-	var peer_to_player := {}
-	for i in _target_players:
-		peer_to_player[int(pids[i])] = i
-	_now_ms = Time.get_ticks_msec()
-	_tick_timer = 0
-	_host = LanMatchHost.new(_game_mode, _target_players, peer_to_player, _now_ms)
-	print("Match initialized: classic %d-player (peers=%s, now_ms=%d)" % [_target_players, str(pids), _now_ms])
-	for pid in pids:
-		_send_match_start(int(pid))
-		_send_snapshot_to(int(pid))
-
-
-func _reset_to_waiting() -> void:
-	_host = null
-	_game_mode = null
-	_tick_timer = 0
-	print("Server returned to waiting state")
 
 func _process(_delta: float) -> void:
-	_poll_network()
-	
+	_connections.poll()
+
 	_now_ms = Time.get_ticks_msec()
+	_rooms.now_ms = _now_ms
 	_tick_timer += int(_delta * 1000)
-	
+
 	while _tick_timer >= TICK_INTERVAL_MS:
 		_tick()
 		_tick_timer -= TICK_INTERVAL_MS
 
-func _poll_network() -> void:
-	if _tcp_server != null:
-		while _tcp_server.is_connection_available():
-			var tcp_peer := _tcp_server.take_connection()
-			if tcp_peer != null:
-				var ws_peer := WebSocketPeer.new()
-				var err := ws_peer.accept_stream(tcp_peer)
-				if err == OK:
-					var peer_id := _peer_counter
-					_peer_counter += 1
-					_pending_peers[peer_id] = ws_peer
-				else:
-					push_error("Failed to accept WebSocket stream: %s" % err)
-	
-	for peer_id in _pending_peers.keys():
-		var peer: WebSocketPeer = _pending_peers[peer_id]
-		peer.poll()
-		var state := peer.get_ready_state()
-		if state == WebSocketPeer.STATE_OPEN:
-			_pending_peers.erase(peer_id)
-			_on_client_connected(peer_id, peer)
-		elif state == WebSocketPeer.STATE_CLOSED:
-			_pending_peers.erase(peer_id)
-	
-	for peer_id in _clients.keys():
-		var peer: WebSocketPeer = _clients.get(peer_id)
-		if peer == null:
-			continue
-		peer.poll()
-		var state := peer.get_ready_state()
-		if state == WebSocketPeer.STATE_OPEN:
-			while peer.get_available_packet_count() > 0:
-				var packet := peer.get_packet()
-				var text := packet.get_string_from_utf8()
-				var data = JSON.parse_string(text)
-				if data is Dictionary:
-					_handle_client_message(peer_id, data)
-		elif state == WebSocketPeer.STATE_CLOSED:
-			_handle_disconnect(peer_id)
-	
-	for peer_id in _closing_peers.keys():
-		var entry: Dictionary = _closing_peers[peer_id]
-		var peer: WebSocketPeer = entry["peer"]
-		peer.poll()
-		var state := peer.get_ready_state()
-		if state == WebSocketPeer.STATE_CLOSED:
-			_closing_peers.erase(peer_id)
-		elif peer.get_current_outbound_buffered_amount() == 0 or Time.get_ticks_msec() >= int(entry["deadline_ms"]):
-			peer.close(1008, "Match already in progress")
-			_closing_peers.erase(peer_id)
+	_classify_idle_peers()
+
 
 func _tick() -> void:
-	if _host == null:
-		return
-	
-	var changed := _host.tick(_now_ms)
-	if changed:
-		_broadcast_snapshots()
+	if _mode == "managed":
+		for expired_id in _allocator.expire_incomplete(_now_ms):
+			print("Managed allocation expired: match_id=%s" % expired_id)
+			for peer_id in _rooms.close_managed_room(expired_id, "Match allocation expired"):
+				_connections.kick(peer_id, 1000, "Allocation expired")
 
-func _on_client_connected(peer_id: int, peer: WebSocketPeer) -> void:
-	if _host != null or _clients.size() >= _target_players:
-		print("Rejecting extra client peer_id=%d (match active or room full)" % peer_id)
-		var err_json := JSON.stringify({
-			"type": "error",
-			"message": "Match already in progress: server full"
-		})
-		peer.put_packet(err_json.to_utf8_buffer())
-		peer.poll()
-		_closing_peers[peer_id] = {
-			"peer": peer,
-			"deadline_ms": Time.get_ticks_msec() + 500
-		}
-		return
+	_rooms.tick()
 
-	_clients[peer_id] = peer
+
+func _classify_idle_peers() -> void:
+	if _mode == "managed":
+		return
+	for peer_id in _unclassified.keys():
+		if not _connections.has_peer(peer_id):
+			_unclassified.erase(peer_id)
+			continue
+		if _now_ms - int(_unclassified[peer_id]) >= UNCLASSIFIED_TIMEOUT_MS:
+			_unclassified.erase(peer_id)
+			_matchmaking.enqueue(int(peer_id))
+
+
+func _on_peer_opened(peer_id: int) -> void:
+	if _mode != "managed":
+		_unclassified[peer_id] = Time.get_ticks_msec()
 	client_connected.emit(peer_id)
-	print("Client connected: peer_id=%d (connected=%d/%d)" % [peer_id, _clients.size(), _target_players])
-	
-	if _clients.size() < _target_players:
-		var msg := "Waiting for opponent to join..." if _target_players == 2 else "Waiting for opponents (%d/%d players connected)..." % [_clients.size(), _target_players]
-		for pid in _clients:
-			_send_to_peer(int(pid), {
-				"type": "waiting_for_opponent",
-				"message": msg
-			})
-	elif _clients.size() == _target_players:
-		_start_match()
-	else:
-		assert(false, "Unexpected _clients.size()=%d in _on_client_connected" % _clients.size())
+	print("Client connected: peer_id=%d (connected=%d)" % [peer_id, _connections.peer_count()])
 
-func _handle_disconnect(peer_id: int) -> void:
-	if _clients.has(peer_id):
-		_clients.erase(peer_id)
-	
+
+func _on_peer_closed(peer_id: int) -> void:
+	_matchmaking.dequeue(peer_id)
+	_unclassified.erase(peer_id)
+	_rooms.now_ms = Time.get_ticks_msec()
+	_rooms.handle_disconnect(peer_id)
+
 	client_disconnected.emit(peer_id)
-	print("Client disconnected: peer_id=%d (remaining=%d)" % [peer_id, _clients.size()])
-	
-	if _host != null:
-		if _host.game.is_game_over() == 0:
-			_host.handle_disconnect(peer_id, _now_ms)
-		if _host.game.is_game_over() == 0 and _clients.size() >= 2:
-			_broadcast_snapshots()
-		else:
-			if _clients.size() == 1:
-				var remaining_peer_id := int(_clients.keys()[0])
-				_send_to_peer(remaining_peer_id, {
-					"type": "opponent_left",
-					"message": "Opponent disconnected. Match ended."
-				})
-			_reset_to_waiting()
-	elif _clients.is_empty():
-		_reset_to_waiting()
-	else:
-		var msg := "Waiting for opponent to join..." if _target_players == 2 else "Waiting for opponents (%d/%d players connected)..." % [_clients.size(), _target_players]
-		for pid in _clients:
-			_send_to_peer(int(pid), {
-				"type": "waiting_for_opponent",
-				"message": msg
-			})
+	print("Client disconnected: peer_id=%d (remaining=%d)" % [peer_id, _connections.peer_count()])
+
+
+func _on_queue_peer_released(peer_id: int) -> void:
+	_matchmaking.enqueue(peer_id)
+
+
+func _on_managed_room_closed(match_id: String) -> void:
+	if _allocator.release_match(match_id):
+		print("Managed allocation released: match_id=%s" % match_id)
+
 
 func _handle_client_message(peer_id: int, data: Dictionary) -> void:
+	if _mode == "managed":
+		_handle_managed_message(peer_id, data)
+		return
+
 	var msg_type = data.get("type", "")
-	
+	_rooms.remember_identity(peer_id, data)
+
 	match msg_type:
+		"queue":
+			_unclassified.erase(peer_id)
+			_matchmaking.handle_queue_message(peer_id, str(data.get("queue_type", "casual")))
+		"create_room":
+			_unclassified.erase(peer_id)
+			_matchmaking.dequeue(peer_id)
+			_rooms.handle_create_room(peer_id, data)
+		"join_room":
+			_unclassified.erase(peer_id)
+			_matchmaking.dequeue(peer_id)
+			_rooms.handle_join_room(peer_id, data)
+		"configure_room":
+			_rooms.handle_configure_room(peer_id, data)
+		"request_start":
+			_rooms.handle_request_start(peer_id)
+		"guest_ready":
+			_rooms.handle_guest_ready(peer_id, data)
+		"leave_room":
+			_rooms.leave(peer_id)
 		"action":
-			var action = str(data.get("action", ""))
-			var payload = data.get("payload")
-			var lag_credit = int(data.get("lag_credit_ms", 0))
-			if _host == null:
-				_send_to_peer(peer_id, {
-					"type": "error",
-					"message": "Action '%s' rejected: match has not started" % action
-				})
-				return
-			var validation_error := _host.validate_action(peer_id, action, payload)
-			if not validation_error.is_empty():
-				_send_to_peer(peer_id, {
-					"type": "error",
-					"message": validation_error
-				})
-				return
-			_host.handle_action(peer_id, action, payload, _now_ms, lag_credit)
-			_broadcast_snapshots()
+			_rooms.handle_action(peer_id, data)
+		"rematch":
+			_rooms.handle_rematch_request(peer_id)
 		"ping":
-			_send_pong(peer_id)
+			_connections.send(peer_id, {"type": "pong"})
 		_:
 			push_warning("Unknown message type from peer %d: %s" % [peer_id, msg_type])
-			_send_to_peer(peer_id, {
-				"type": "error",
-				"message": "Unknown message type: %s" % str(msg_type)
-			})
+			_connections.send_error(peer_id, "Unknown message type: %s" % str(msg_type))
 
-func _send_match_start(peer_id: int) -> void:
-	assert(_host != null, "_send_match_start requires active _host")
-	var peer = _clients.get(peer_id)
-	if peer == null:
+
+# Managed peers must present an allocation ticket before any room or match
+# message is accepted. Client-provided identity is never trusted in this mode.
+func _handle_managed_message(peer_id: int, data: Dictionary) -> void:
+	var raw_type = data.get("type", "")
+	var msg_type: String = raw_type if raw_type is String else ""
+
+	if not _connections.is_admitted(peer_id):
+		if msg_type == "hello":
+			_handle_hello(peer_id, data)
+		else:
+			_connections.send_error(peer_id, "Admission required")
+			_connections.kick(peer_id, 1008, "Admission required")
 		return
-	
-	var user_ids: Array[String] = []
-	var display_names: Array[String] = []
-	var is_bot: Array[bool] = []
-	for i in _target_players:
-		user_ids.append("server_player_%d" % i)
-		display_names.append("Player %d" % (i + 1))
-		is_bot.append(false)
-	
-	var setup = MatchSetup.new(
-		"classic",
-		user_ids,
-		display_names,
-		is_bot
-	)
-	setup.network_mode = "lan_host"
-	setup.origin_mode = "server"
-	
-	var seat := _host.player_for_peer(peer_id)
-	var msg = {
-		"type": "match_start",
-		"seat": seat,
-		"user_id": setup.user_ids[seat],
-		"setup": _match_setup_to_dict(setup)
-	}
-	_send_to_peer(peer_id, msg)
 
-func _send_snapshot_to(peer_id: int) -> void:
-	if _host == null:
+	match msg_type:
+		"action":
+			var sanitized := data.duplicate()
+			sanitized["lag_credit_ms"] = 0
+			_rooms.handle_action(peer_id, sanitized)
+		"rematch":
+			_rooms.handle_rematch_request(peer_id)
+		"leave_room":
+			_rooms.leave(peer_id)
+		"ping":
+			_connections.send(peer_id, {"type": "pong"})
+		_:
+			_connections.send_error(peer_id, "Message not allowed")
+
+
+func _handle_hello(peer_id: int, data: Dictionary) -> void:
+	var version = data.get("protocol_version")
+	var match_id_value = data.get("match_id")
+	var ticket_value = data.get("match_ticket")
+	if not (version is String and match_id_value is String and ticket_value is String):
+		_deny_admission(peer_id, "malformed_hello")
 		return
-	var snap = _host.build_snapshot_for(_host.player_for_peer(peer_id), _now_ms)
-	_send_to_peer(peer_id, {
-		"type": "snapshot",
-		"snapshot": snap
-	})
-
-func _broadcast_snapshots() -> void:
-	if _host == null:
+	if version != ServerAllocations.PROTOCOL_VERSION:
+		_deny_admission(peer_id, "unsupported_protocol_version")
 		return
-	
-	for peer_id in _clients:
-		_send_snapshot_to(peer_id)
 
-func _send_pong(peer_id: int) -> void:
-	var msg = {"type": "pong"}
-	_send_to_peer(peer_id, msg)
-
-func _send_to_peer(peer_id: int, msg: Dictionary) -> void:
-	var peer = _clients.get(peer_id)
-	if peer == null or peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	var match_id: String = match_id_value
+	var ticket: String = ticket_value
+	var grant := _allocator.authorize_ticket(match_id, ticket, Time.get_ticks_msec())
+	if not bool(grant.get("ok", false)):
+		_deny_admission(peer_id, str(grant.get("reason", "denied")))
 		return
-	var json = JSON.stringify(msg)
-	peer.put_packet(json.to_utf8_buffer())
 
-func _match_setup_to_dict(setup: MatchSetup) -> Dictionary:
-	return {
-		"mode_id": setup.mode_id,
-		"user_ids": setup.user_ids,
-		"display_names": setup.display_names,
-		"is_bot": setup.is_bot,
-		"bot_difficulty": setup.bot_difficulty,
-		"origin_mode": setup.origin_mode,
-		"network_mode": setup.network_mode,
-		"room_code": setup.room_code,
-		"host_address": setup.host_address
-	}
+	var seat := int(grant["seat"])
+	if not _rooms.admit_managed_peer(peer_id, grant):
+		_deny_admission(peer_id, "attach_failed")
+		return
+
+	if not _allocator.mark_seat_joined(match_id, seat):
+		_rooms.handle_disconnect(peer_id)
+		_deny_admission(peer_id, "ticket_consumed")
+		return
+
+	_connections.mark_admitted(peer_id)
+	print("Managed peer admitted: peer_id=%d match_id=%s seat=%d" % [peer_id, match_id, seat])
+	if not _rooms.try_start_managed_match(match_id):
+		_connections.send(peer_id, {
+			"type": "waiting_for_opponent",
+			"message": "Waiting for opponent to join..."
+		})
+
+
+func _deny_admission(peer_id: int, reason: String) -> void:
+	print("Managed admission rejected: peer_id=%d reason=%s" % [peer_id, reason])
+	_connections.send_error(peer_id, "Admission rejected")
+	_connections.kick(peer_id, 1008, "Admission rejected")
+
+
+# --- Managed mode allocation (delegates to ServerAllocations) ---
+
+func register_managed_allocation(allocation: Dictionary) -> Dictionary:
+	_sync_allocator_config()
+	return _allocator.register_managed_allocation(allocation)
+
+
+func get_pending_control_events() -> Array[Dictionary]:
+	return _allocator.get_pending_control_events()
+
+
+func acknowledge_control_event(event_id: String) -> bool:
+	return _allocator.acknowledge_control_event(event_id)
+
+
+# New: frees the capacity held by a managed allocation when its match ends.
+# Returns true exactly once per allocation.
+func release_managed_allocation(match_id: String) -> bool:
+	return _allocator.release_match(match_id)
+
+
+# New: records that a seat of a managed allocation has joined, which keeps the
+# allocation from expiring once every seat has joined.
+func mark_managed_seat_joined(match_id: String, seat: int) -> bool:
+	return _allocator.mark_seat_joined(match_id, seat)
+
+
+# _mode / _max_matches stay on ServerMain (parsed in _configure_from_environment).
+# Syncing on each register call preserves the original behaviour for anything
+# that sets them directly, since the original read them at call time.
+func _sync_allocator_config() -> void:
+	_allocator.configure(_mode, _max_matches)

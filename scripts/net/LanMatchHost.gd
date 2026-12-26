@@ -20,6 +20,7 @@ func _init(p_mode: GameMode, p_player_count: int, p_peer_to_player: Dictionary, 
 	assert(p_player_count >= 2 and p_player_count <= 4, "LanMatchHost supports 2-4 players, got %d" % p_player_count)
 	game = GameState.new(p_mode, p_player_count)
 	clock = ChessClock.new(p_player_count, p_mode.rules.clock_ms)
+	game.player_eliminated.connect(_on_player_eliminated)
 	game.start_game()
 	for pid in p_peer_to_player:
 		var p_idx := int(p_peer_to_player[pid])
@@ -69,26 +70,26 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 			for item in cards:
 				if not item is Dictionary or not item.has("rank") or not item.has("suit"):
 					return "Invalid card"
-				if typeof(item["rank"]) != TYPE_INT or typeof(item["suit"]) != TYPE_INT:
+				if not _is_integer_value(item["rank"]) or not _is_integer_value(item["suit"]):
 					return "Invalid card"
-				var rank: int = item["rank"]
-				var suit: int = item["suit"]
-				if rank < 2 or rank > 14 or suit < 0 or suit > 3:
+				var card_rank := int(item["rank"])
+				var card_suit := int(item["suit"])
+				if card_rank < 2 or card_rank > 14 or card_suit < 0 or card_suit > 3:
 					return "Invalid card"
-				var card_key := "%d:%d" % [rank, suit]
+				var card_key := "%d:%d" % [card_rank, card_suit]
 				if seen_cards.has(card_key):
 					return "Duplicate card"
 				seen_cards[card_key] = true
 				var found := false
 				for hand_card in game.hands[player]:
-					if hand_card.rank == rank and hand_card.suit == suit:
+					if hand_card.rank == card_rank and hand_card.suit == card_suit:
 						found = true
 						if first_card == null:
 							first_card = hand_card
 						break
 				if not found:
 					return "Card not in hand"
-				if rank != first_card.rank:
+				if card_rank != first_card.rank:
 					return "Cards must share a rank"
 			if cards.size() > 1 and cards.size() >= game.hands[player].size():
 				return "A chain cannot empty your hand"
@@ -98,26 +99,29 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 			if not game.can_pick_up(player):
 				return "Cannot pick up now"
 		"choose_suit":
-			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+			if not payload.has("suit") or not _is_integer_value(payload["suit"]):
 				return "Invalid suit"
 			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
 				return "Invalid declaration"
 			if player != game.current_player or not game.awaiting_suit_choice:
 				return "No suit choice is pending"
-			if payload["suit"] < 0 or payload["suit"] > 3:
+			var chosen_suit := int(payload["suit"])
+			if chosen_suit < 0 or chosen_suit > 3:
 				return "Invalid suit"
 		"choose_call":
-			if not payload.has("rank") or typeof(payload["rank"]) != TYPE_INT:
+			if not payload.has("rank") or not _is_integer_value(payload["rank"]):
 				return "Invalid rank"
-			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+			if not payload.has("suit") or not _is_integer_value(payload["suit"]):
 				return "Invalid suit"
 			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
 				return "Invalid declaration"
 			if player != game.current_player or not game.awaiting_call:
 				return "No call is pending"
-			if payload["rank"] < 2 or payload["rank"] > 13:
+			var called_rank := int(payload["rank"])
+			var called_suit := int(payload["suit"])
+			if called_rank < 2 or called_rank > 13:
 				return "Invalid rank"
-			if payload["suit"] < 0 or payload["suit"] > 3:
+			if called_suit < 0 or called_suit > 3:
 				return "Invalid suit"
 		"accept_jump":
 			if game.pending_jump_rank == 0 or player != game.current_player:
@@ -197,6 +201,14 @@ func handle_disconnect(peer_id: int, now_ms: int) -> bool:
 	return true
 
 
+func declare_forfeit(peer_id: int, now_ms: int) -> void:
+	if not handle_disconnect(peer_id, now_ms):
+		return
+	if game.is_game_over() != 0 and clock.running_player != -1:
+		clock.stop(now_ms, 0)
+		_refresh_timer_deadlines(now_ms)
+
+
 func tick(now_ms: int) -> bool:
 	if game.is_game_over() != 0:
 		return false
@@ -205,6 +217,7 @@ func tick(now_ms: int) -> bool:
 	if flagged != -1:
 		clock.stop(now_ms, 0)
 		game.resolve_timeout(flagged)
+		clock.retire(flagged)
 		_sync_clock_after_change(-1, now_ms, 0)
 		_refresh_timer_deadlines(now_ms)
 		return true
@@ -405,6 +418,16 @@ func _resolve_hand_cards(player: int, raw_cards: Array) -> Array[Card]:
 		out.append(remaining[found_idx])
 		remaining.remove_at(found_idx)
 	return out
+
+
+func _is_integer_value(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	return typeof(value) == TYPE_FLOAT and is_finite(float(value)) and floor(float(value)) == float(value)
+
+
+func _on_player_eliminated(player: int, _reason: int) -> void:
+	clock.retire(player)
 
 
 func _sync_clock_after_change(prev_running: int, now_ms: int, lag_credit_ms: int) -> void:

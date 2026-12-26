@@ -9,6 +9,10 @@ signal pass_changed
 
 const SAVE_PATH := "user://kadi_player_progress.cfg"
 const XP_PER_TIER := 100
+const WIN_COINS_REWARD := 50
+const LOSS_COINS_REWARD := 15
+const WIN_XP_REWARD := 45
+const LOSS_XP_REWARD := 20
 
 var player_name: String = "Player"
 var avatar_id: String = "ace"
@@ -22,7 +26,7 @@ var premium_pass_active: bool = false
 
 var matches_played: int = 0
 var matches_won: int = 0
-var rank_points: int = 1180
+var rank_points: int = 0
 var ranked_matches: int = 0
 var ranked_wins: int = 0
 var current_win_streak: int = 0
@@ -73,7 +77,7 @@ func load_progress() -> void:
 
 	matches_played = int(cfg.get_value("stats", "matches_played", 0))
 	matches_won = int(cfg.get_value("stats", "matches_won", 0))
-	rank_points = int(cfg.get_value("ranked", "rank_points", 1180))
+	rank_points = int(cfg.get_value("ranked", "rank_points", 0))
 	ranked_matches = int(cfg.get_value("ranked", "ranked_matches", 0))
 	ranked_wins = int(cfg.get_value("ranked", "ranked_wins", 0))
 	current_win_streak = int(cfg.get_value("ranked", "current_streak", 0))
@@ -94,6 +98,13 @@ func load_progress() -> void:
 	language_name = str(cfg.get_value("settings", "language_name", "English"))
 	tap_to_play = bool(cfg.get_value("settings", "tap_to_play", true))
 	highlight_kadi_reminder = bool(cfg.get_value("settings", "highlight_kadi_reminder", true))
+	if not bool(cfg.get_value("meta", "ranked_zero_default_applied", false)):
+		rank_points = 0
+		ranked_matches = 0
+		ranked_wins = 0
+		current_win_streak = 0
+		best_win_streak = 0
+		save_progress()
 
 
 func _ensure_default(raw_ids, default_id: String) -> PackedStringArray:
@@ -141,6 +152,7 @@ func save_progress() -> void:
 	cfg.set_value("ranked", "ranked_wins", ranked_wins)
 	cfg.set_value("ranked", "current_streak", current_win_streak)
 	cfg.set_value("ranked", "best_streak", best_win_streak)
+	cfg.set_value("meta", "ranked_zero_default_applied", true)
 	cfg.set_value("cosmetics", "selected_deck_id", selected_deck_id)
 	cfg.set_value("cosmetics", "selected_arena_id", selected_arena_id)
 	cfg.set_value("cosmetics", "selected_frame_id", selected_frame_id)
@@ -224,31 +236,85 @@ func add_season_xp(amount: int) -> void:
 	profile_changed.emit()
 
 
-func record_match_result(player_won: bool) -> void:
+func _record_general_match(player_won: bool, coins_reward: int, xp_reward: int) -> void:
 	matches_played += 1
 	if player_won:
 		matches_won += 1
+	coins += coins_reward
+	season_xp += xp_reward
+	season_level = 1 + int(season_xp / XP_PER_TIER)
+
+
+func _update_ranked_streak(player_won: bool) -> void:
+	if player_won:
 		current_win_streak += 1
 		best_win_streak = maxi(best_win_streak, current_win_streak)
 	else:
 		current_win_streak = 0
-	coins += 50 if player_won else 15
-	season_xp += 45 if player_won else 20
-	season_level = 1 + int(season_xp / XP_PER_TIER)
+
+
+func _reward_amount(result: Dictionary, keys: Array, explicit_amount: int, fallback: int) -> int:
+	if explicit_amount >= 0:
+		return explicit_amount
+	for key in keys:
+		if result.has(key):
+			return int(result[key])
+	return fallback
+
+
+func _save_progress_signals() -> void:
 	save_progress()
 	coins_changed.emit(coins)
 	pass_changed.emit()
 	profile_changed.emit()
 
 
-func record_ranked_result(player_won: bool) -> void:
+func record_match_result(player_won: bool, coins_reward: int = -1, xp_reward: int = -1) -> Dictionary:
+	var coins_amount := coins_reward if coins_reward >= 0 else (WIN_COINS_REWARD if player_won else LOSS_COINS_REWARD)
+	var xp_amount := xp_reward if xp_reward >= 0 else (WIN_XP_REWARD if player_won else LOSS_XP_REWARD)
+	_record_general_match(player_won, coins_amount, xp_amount)
+	_save_progress_signals()
+	return {"coins": coins_amount, "xp": xp_amount}
+
+
+func record_ranked_result(player_won: bool, coins_reward: int = -1, xp_reward: int = -1) -> void:
 	ranked_matches += 1
 	if player_won:
 		ranked_wins += 1
 		rank_points += 28
 	else:
 		rank_points = maxi(0, rank_points - 14)
-	record_match_result(player_won)
+	_update_ranked_streak(player_won)
+	record_match_result(player_won, coins_reward, xp_reward)
+
+
+func apply_server_ranked_result(result_or_new_rp, player_won: bool, coins_reward: int = -1, xp_reward: int = -1) -> void:
+	var result: Dictionary = {}
+	var new_rp := rank_points
+	if typeof(result_or_new_rp) == TYPE_DICTIONARY:
+		result = result_or_new_rp
+		new_rp = int(result.get("new_rp", rank_points))
+	else:
+		new_rp = int(result_or_new_rp)
+	var coins_amount := _reward_amount(
+		result,
+		["coins", "coins_reward", "coin_reward", "coins_earned"],
+		coins_reward,
+		WIN_COINS_REWARD if player_won else LOSS_COINS_REWARD
+	)
+	var xp_amount := _reward_amount(
+		result,
+		["xp", "xp_reward", "xp_earned"],
+		xp_reward,
+		WIN_XP_REWARD if player_won else LOSS_XP_REWARD
+	)
+	rank_points = maxi(0, new_rp)
+	ranked_matches += 1
+	if player_won:
+		ranked_wins += 1
+	_update_ranked_streak(player_won)
+	_record_general_match(player_won, coins_amount, xp_amount)
+	_save_progress_signals()
 
 
 func is_deck_unlocked(deck_id: String) -> bool:

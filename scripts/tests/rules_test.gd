@@ -4,6 +4,7 @@ const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
 
 func _init() -> void:
 	var all_passed := true
+	all_passed = test_start_game_uses_requested_starter() and all_passed
 	# Original tests
 	all_passed = test_penalty_stacking_and_pickup() and all_passed
 	all_passed = test_ace_blocks_stack() and all_passed
@@ -57,6 +58,15 @@ func _init() -> void:
 	else:
 		print("\nSOME RULE TESTS FAILED")
 	quit(0 if all_passed else 1)
+
+func test_start_game_uses_requested_starter() -> bool:
+	var game := GameState.new(CLASSIC_MODE.new(), 4)
+	game.start_game(2)
+	if game.current_player != 2:
+		print("FAIL: test_start_game_uses_requested_starter")
+		return false
+	print("PASS: game starts with the requested player")
+	return true
 
 func test_penalty_stacking_and_pickup() -> bool:
 	var game := GameState.new(ClassicMode.new(), 2)

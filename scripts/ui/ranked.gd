@@ -7,12 +7,32 @@ signal solo_table_requested
 
 var _searching: bool = false
 var _queue_btn: Button
-var _enter_match_btn: Button
 var _queue_hint: Label
+var _net: Node
 
 
 func _ready() -> void:
+	_net = get_node("/root/Net")
 	_build_ui()
+	_net.connection_status_changed.connect(_on_connection_status_changed)
+	_net.waiting_for_opponent.connect(_on_waiting_for_opponent)
+	_net.match_start_received.connect(_on_match_start_received)
+	_net.network_error.connect(_on_network_error)
+
+
+func _exit_tree() -> void:
+	if _net == null:
+		return
+	if _searching:
+		_net.disconnect_all()
+	if _net.connection_status_changed.is_connected(_on_connection_status_changed):
+		_net.connection_status_changed.disconnect(_on_connection_status_changed)
+	if _net.waiting_for_opponent.is_connected(_on_waiting_for_opponent):
+		_net.waiting_for_opponent.disconnect(_on_waiting_for_opponent)
+	if _net.match_start_received.is_connected(_on_match_start_received):
+		_net.match_start_received.disconnect(_on_match_start_received)
+	if _net.network_error.is_connected(_on_network_error):
+		_net.network_error.disconnect(_on_network_error)
 
 
 func _build_ui() -> void:
@@ -111,19 +131,6 @@ func _build_ui() -> void:
 	_queue_btn.pressed.connect(_on_toggle_queue)
 	qcard["vbox"].add_child(_queue_btn)
 
-	_enter_match_btn = UrbanTheme.make_button("▶  MATCH FOUND — ENTER TABLE", "terracotta", 68, 23, 26)
-	_enter_match_btn.visible = false
-	_enter_match_btn.pressed.connect(func() -> void:
-		assert(RoomSession.is_installed(), "RoomSession must be installed before ranked launch")
-		_enter_match_btn.disabled = true
-		var setup := RoomSession.service.create_solo(ModeCatalog.CLASSIC, 2)
-		setup.origin_mode = "ranked"
-		setup.bot_difficulty = "hard"
-		Dashboard.set_match_setup(setup)
-		solo_table_requested.emit()
-	)
-	qcard["vbox"].add_child(_enter_match_btn)
-
 	_queue_hint = UrbanTheme.make_label("10:00 ChessClock · Lag Credit · Competitive RP Ladder", 19, UrbanTheme.INK_MUTED, "body")
 	_queue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qcard["vbox"].add_child(_queue_hint)
@@ -132,14 +139,43 @@ func _build_ui() -> void:
 
 
 func _on_toggle_queue() -> void:
-	_searching = not _searching
 	if _searching:
-		_queue_btn.text = "Cancel Queue"
-		UrbanTheme.apply_button_variant(_queue_btn, "ghost", 26)
-		_enter_match_btn.visible = true
-		_queue_hint.text = "Searching pool — or tap Enter Table above"
-	else:
+		_searching = false
+		_net.disconnect_all()
 		_queue_btn.text = "⚔  FIND RANKED MATCH"
 		UrbanTheme.apply_button_variant(_queue_btn, "oxblood", 26)
-		_enter_match_btn.visible = false
 		_queue_hint.text = "10:00 ChessClock · Lag Credit · Competitive RP Ladder"
+		return
+
+	_searching = true
+	_queue_btn.text = "Cancel Queue"
+	UrbanTheme.apply_button_variant(_queue_btn, "ghost", 26)
+	_queue_hint.text = "Connecting to ranked matchmaking..."
+	_net.connect_online("ranked")
+
+
+func _on_connection_status_changed(status_text: String, is_connected: bool) -> void:
+	if not _searching:
+		return
+	if is_connected:
+		_queue_hint.text = "Connected — searching for a ranked opponent..."
+	elif not status_text.begins_with("Connecting"):
+		_queue_hint.text = status_text
+
+
+func _on_waiting_for_opponent(message: String) -> void:
+	if _searching:
+		_queue_hint.text = message
+
+
+func _on_network_error(message: String) -> void:
+	if _searching:
+		_queue_hint.text = message
+
+
+func _on_match_start_received(setup: MatchSetup) -> void:
+	_searching = false
+	if setup.is_ranked:
+		setup.bot_difficulty = "hard"
+	Dashboard.set_match_setup(setup)
+	solo_table_requested.emit()

@@ -1,0 +1,2996 @@
+===== FILE: scripts\server\server_main.gd =====
+class_name ServerMain
+extends Node
+
+signal client_connected(peer_id: int)
+signal client_disconnected(peer_id: int)
+
+const TICK_INTERVAL_MS = 16
+const UNCLASSIFIED_TIMEOUT_MS = 3000
+const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+class MatchState:
+	var host: LanMatchHost = null
+	var game_mode: GameMode = null
+	var peers: Array[int] = []
+	var rematch_requests: Dictionary = {}
+
+
+class ServerRoom:
+	var code: String = ""
+	var mode_id: String = "classic"
+	var player_count: int = 2
+	var peers: Array[int] = []
+	var is_friend_room: bool = true
+	var match: MatchState = null
+
+
+var _tcp_server: TCPServer = null
+var _pending_peers: Dictionary = {}  # peer_id -> WebSocketPeer
+var _clients: Dictionary = {}  # peer_id -> WebSocketPeer
+var _closing_peers: Dictionary = {}  # peer_id -> { "peer": WebSocketPeer, "deadline_ms": int }
+var _peer_counter: int = 1
+var _target_players: int = 2
+var _tick_timer: int = 0
+var _now_ms: int = 0
+
+# Private rooms and the public matchmaking queue.
+var _queue: Array[int] = []
+var _rooms: Dictionary = {}  # room code -> ServerRoom
+var _peer_room: Dictionary = {}  # peer_id -> room code
+var _identities: Dictionary = {}  # peer_id -> { user_id, display_name, ready }
+var _unclassified: Dictionary = {}  # peer_id -> first_seen_ms
+var _room_counter: int = 0
+
+# --- Managed mode state ---
+var _mode: String = "standalone"
+var _port: int = 0
+var _max_matches: int = 0
+var _allocated_count: int = 0
+var _allocations: Dictionary = {}  # match_id -> allocation record
+var _control_events: Array[Dictionary] = []
+var _event_counter: int = 0
+
+const PROTOCOL_VERSION := "1.0"
+const VALID_QUEUE_TYPES := ["casual", "ranked"]
+
+
+func _ready() -> void:
+	var config_error := _configure_from_environment()
+	if not config_error.is_empty():
+		OS.crash(config_error)
+		return
+
+	# --- PLAYER_COUNT (standalone only) ---
+	var pc_str := OS.get_environment("PLAYER_COUNT")
+	if not pc_str.is_empty():
+		assert(pc_str.is_valid_int(), "PLAYER_COUNT must be an integer (2-4), got: %s" % pc_str)
+		if not pc_str.is_valid_int():
+			OS.crash("PLAYER_COUNT must be an integer (2-4), got: %s" % pc_str)
+		_target_players = int(pc_str)
+		assert(_target_players >= 2 and _target_players <= 4, "PLAYER_COUNT must be 2-4, got: %d" % _target_players)
+		if _target_players < 2 or _target_players > 4:
+			OS.crash("PLAYER_COUNT must be 2-4, got: %d" % _target_players)
+
+	_setup_websocket_server(_port)
+
+	set_process_mode(Node.PROCESS_MODE_ALWAYS)
+	print("Kadi server started on port %d (mode=%s, debug=%s, queue_players=%d)" % [_port, _mode, OS.is_debug_build(), _target_players])
+
+
+func _configure_from_environment() -> String:
+	# --- MODE (defaults to standalone when absent) ---
+	var mode := "standalone"
+	if OS.has_environment("MODE"):
+		mode = OS.get_environment("MODE").strip_edges().to_lower()
+		if mode != "standalone" and mode != "managed":
+			return "Invalid MODE value: '%s'. Must be 'standalone' or 'managed'." % mode
+
+	# --- PORT (required in all modes) ---
+	var port_str := OS.get_environment("PORT")
+	if port_str.is_empty():
+		return "PORT environment variable must be set"
+
+	var normalized_port_str := port_str.strip_edges()
+	if not normalized_port_str.is_valid_int():
+		return "PORT must be a valid port (1-65535), got: %s" % port_str
+	var port := int(normalized_port_str)
+	if port <= 0 or port > 65535:
+		return "PORT must be a valid port (1-65535), got: %s" % port_str
+
+	# --- MAX_MATCHES (required in managed mode) ---
+	var max_matches := 0
+	if mode == "managed":
+		var max_matches_str := OS.get_environment("MAX_MATCHES")
+		if max_matches_str.is_empty():
+			return "MAX_MATCHES environment variable must be set in managed mode"
+		if not max_matches_str.is_valid_int():
+			return "MAX_MATCHES must be a positive integer, got: %s" % max_matches_str
+		max_matches = int(max_matches_str)
+		if max_matches <= 0:
+			return "MAX_MATCHES must be a positive integer, got: %s" % max_matches_str
+
+	_mode = mode
+	_port = port
+	_max_matches = max_matches
+	return ""
+
+
+func _setup_websocket_server(port: int) -> void:
+	_tcp_server = TCPServer.new()
+	var err := _tcp_server.listen(port)
+	assert(err == OK, "Failed to start TCP/WebSocket server on port %d: %s" % [port, err])
+	if err != OK:
+		OS.crash("Failed to start TCP/WebSocket server on port %d: %s" % [port, err])
+
+	print("WebSocket server listening on port %d (TCPServer + WebSocketPeer)" % port)
+
+
+func _process(_delta: float) -> void:
+	_poll_network()
+
+	_now_ms = Time.get_ticks_msec()
+	_tick_timer += int(_delta * 1000)
+
+	while _tick_timer >= TICK_INTERVAL_MS:
+		_tick()
+		_tick_timer -= TICK_INTERVAL_MS
+
+	_classify_idle_peers()
+
+
+func _poll_network() -> void:
+	if _tcp_server != null:
+		while _tcp_server.is_connection_available():
+			var tcp_peer := _tcp_server.take_connection()
+			if tcp_peer != null:
+				var ws_peer := WebSocketPeer.new()
+				var err := ws_peer.accept_stream(tcp_peer)
+				if err == OK:
+					var peer_id := _peer_counter
+					_peer_counter += 1
+					_pending_peers[peer_id] = ws_peer
+				else:
+					push_error("Failed to accept WebSocket stream: %s" % err)
+
+	for peer_id in _pending_peers.keys():
+		var peer: WebSocketPeer = _pending_peers[peer_id]
+		peer.poll()
+		var state := peer.get_ready_state()
+		if state == WebSocketPeer.STATE_OPEN:
+			_pending_peers.erase(peer_id)
+			_on_client_connected(peer_id, peer)
+		elif state == WebSocketPeer.STATE_CLOSED:
+			_pending_peers.erase(peer_id)
+
+	for peer_id in _clients.keys():
+		var peer: WebSocketPeer = _clients.get(peer_id)
+		if peer == null:
+			continue
+		peer.poll()
+		var state := peer.get_ready_state()
+		if state == WebSocketPeer.STATE_OPEN:
+			while peer.get_available_packet_count() > 0:
+				var packet := peer.get_packet()
+				var text := packet.get_string_from_utf8()
+				var data = JSON.parse_string(text)
+				if data is Dictionary:
+					_handle_client_message(peer_id, data)
+		elif state == WebSocketPeer.STATE_CLOSED:
+			_handle_disconnect(peer_id)
+
+	for peer_id in _closing_peers.keys():
+		var entry: Dictionary = _closing_peers[peer_id]
+		var peer: WebSocketPeer = entry["peer"]
+		peer.poll()
+		var state := peer.get_ready_state()
+		if state == WebSocketPeer.STATE_CLOSED:
+			_closing_peers.erase(peer_id)
+		elif peer.get_current_outbound_buffered_amount() == 0 or Time.get_ticks_msec() >= int(entry["deadline_ms"]):
+			peer.close(1008, "Match already in progress")
+			_closing_peers.erase(peer_id)
+
+
+func _tick() -> void:
+	for room in _rooms.values():
+		var server_room: ServerRoom = room
+		if server_room.match == null:
+			continue
+		var changed: bool = server_room.match.host.tick(_now_ms)
+		if changed:
+			_broadcast_snapshots(server_room)
+
+
+func _classify_idle_peers() -> void:
+	for peer_id in _unclassified.keys():
+		if not _clients.has(peer_id):
+			_unclassified.erase(peer_id)
+			continue
+		if _now_ms - int(_unclassified[peer_id]) >= UNCLASSIFIED_TIMEOUT_MS:
+			_unclassified.erase(peer_id)
+			_enqueue_client(int(peer_id))
+
+
+func _on_client_connected(peer_id: int, peer: WebSocketPeer) -> void:
+	_clients[peer_id] = peer
+	_unclassified[peer_id] = Time.get_ticks_msec()
+	client_connected.emit(peer_id)
+	print("Client connected: peer_id=%d (connected=%d)" % [peer_id, _clients.size()])
+
+
+func _handle_disconnect(peer_id: int) -> void:
+	_queue.erase(peer_id)
+	_unclassified.erase(peer_id)
+	_remove_peer_from_room(peer_id)
+	_identities.erase(peer_id)
+	if _clients.has(peer_id):
+		_clients.erase(peer_id)
+
+	client_disconnected.emit(peer_id)
+	print("Client disconnected: peer_id=%d (remaining=%d)" % [peer_id, _clients.size()])
+
+
+func _handle_client_message(peer_id: int, data: Dictionary) -> void:
+	var msg_type = data.get("type", "")
+	_remember_identity(peer_id, data)
+
+	match msg_type:
+		"queue":
+			_unclassified.erase(peer_id)
+			if _peer_room.has(peer_id):
+				_send_error(peer_id, "Already in a room")
+			elif not _queue.has(peer_id):
+				_enqueue_client(peer_id)
+		"create_room":
+			_unclassified.erase(peer_id)
+			_handle_create_room(peer_id, data)
+		"join_room":
+			_unclassified.erase(peer_id)
+			_handle_join_room(peer_id, data)
+		"configure_room":
+			_handle_configure_room(peer_id, data)
+		"request_start":
+			_handle_request_start(peer_id)
+		"guest_ready":
+			_handle_guest_ready(peer_id, data)
+		"leave_room":
+			_remove_peer_from_room(peer_id)
+		"action":
+			_handle_action(peer_id, data)
+		"rematch":
+			_handle_rematch_request(peer_id)
+		"ping":
+			_send_pong(peer_id)
+		_:
+			push_warning("Unknown message type from peer %d: %s" % [peer_id, msg_type])
+			_send_error(peer_id, "Unknown message type: %s" % str(msg_type))
+
+
+# --- matchmaking queue ---
+
+func _enqueue_client(peer_id: int) -> void:
+	if not _clients.has(peer_id):
+		return
+	if _peer_room.has(peer_id) or _queue.has(peer_id):
+		return
+	if _has_active_queue_match():
+		_send_error(peer_id, "Match already in progress: server full")
+		_reject_peer(peer_id)
+		return
+
+	_queue.append(peer_id)
+	_send_waiting(peer_id)
+	_try_match_queue()
+
+
+func _try_match_queue() -> void:
+	while _queue.size() >= _target_players and not _has_active_queue_match():
+		var pids: Array[int] = []
+		for i in _target_players:
+			pids.append(int(_queue.pop_front()))
+
+		_room_counter += 1
+		var room := ServerRoom.new()
+		room.code = "Q%d" % _room_counter
+		room.mode_id = "classic"
+		room.player_count = _target_players
+		room.peers = pids
+		room.is_friend_room = false
+		_rooms[room.code] = room
+		for pid in pids:
+			_peer_room[pid] = room.code
+		_start_match(room, false)
+
+
+func _has_active_queue_match() -> bool:
+	for room in _rooms.values():
+		var server_room: ServerRoom = room
+		if not server_room.is_friend_room and server_room.match != null:
+			return true
+	return false
+
+
+func _send_waiting(peer_id: int) -> void:
+	var connected := _queue.size()
+	var msg := "Waiting for opponent to join..." if _target_players == 2 else "Waiting for opponents (%d/%d players connected)..." % [connected, _target_players]
+	_send_to_peer(peer_id, {
+		"type": "waiting_for_opponent",
+		"message": msg
+	})
+
+
+# --- private friend rooms ---
+
+func _handle_create_room(peer_id: int, data: Dictionary) -> void:
+	if _peer_room.has(peer_id):
+		_send_error(peer_id, "Leave the current room first")
+		return
+	_queue.erase(peer_id)
+
+	var mode_id := str(data.get("mode_id", ModeCatalog.CLASSIC))
+	var player_count := int(data.get("player_count", 2))
+	if mode_id != ModeCatalog.CLASSIC:
+		_send_error(peer_id, "Unknown game mode: %s" % mode_id)
+		return
+	if player_count < 2 or player_count > 4:
+		_send_error(peer_id, "Player count must be 2-4")
+		return
+
+	var code := _generate_room_code()
+	var room := ServerRoom.new()
+	room.code = code
+	room.mode_id = mode_id
+	room.player_count = player_count
+	room.peers = [peer_id]
+	room.is_friend_room = true
+	_rooms[code] = room
+	_peer_room[peer_id] = code
+
+	print("Room created: code=%s host_peer=%d mode=%s players=%d" % [code, peer_id, mode_id, player_count])
+	_send_to_peer(peer_id, {
+		"type": "room_created",
+		"room": _room_dict(room)
+	})
+	_send_to_peer(peer_id, {
+		"type": "room_state",
+		"room": _room_dict(room)
+	})
+
+
+func _handle_join_room(peer_id: int, data: Dictionary) -> void:
+	if _peer_room.has(peer_id):
+		_send_error(peer_id, "Leave the current room first")
+		return
+	_queue.erase(peer_id)
+
+	var code := str(data.get("room_code", "")).strip_edges().to_upper()
+	var room: ServerRoom = _rooms.get(code)
+	if room == null or not room.is_friend_room:
+		_send_error(peer_id, "Room not found: %s" % code)
+		return
+	if room.match != null:
+		_send_error(peer_id, "Match already in progress in this room")
+		return
+	if room.peers.size() >= room.player_count:
+		_send_error(peer_id, "Room is full")
+		return
+
+	room.peers.append(peer_id)
+	_peer_room[peer_id] = code
+	var ident := _identity_for(peer_id)
+	ident["ready"] = true
+	_identities[peer_id] = ident
+
+	print("Room joined: code=%s peer_id=%d (%d/%d)" % [code, peer_id, room.peers.size(), room.player_count])
+	_broadcast_room_state(room)
+
+
+func _handle_configure_room(peer_id: int, data: Dictionary) -> void:
+	var room := _room_for_peer(peer_id)
+	if room == null:
+		_send_error(peer_id, "No active room")
+		return
+	if room.peers.is_empty() or room.peers[0] != peer_id:
+		_send_error(peer_id, "Only the host can configure the room")
+		return
+	if room.match != null:
+		_send_error(peer_id, "Cannot change the room during a match")
+		return
+
+	var mode_id := str(data.get("mode_id", room.mode_id))
+	var player_count := int(data.get("player_count", room.player_count))
+	if mode_id != ModeCatalog.CLASSIC:
+		_send_error(peer_id, "Unknown game mode: %s" % mode_id)
+		return
+	if player_count < 2 or player_count > 4:
+		_send_error(peer_id, "Player count must be 2-4")
+		return
+	if player_count < room.peers.size():
+		_send_error(peer_id, "Cannot shrink below the number of joined players")
+		return
+
+	room.mode_id = mode_id
+	room.player_count = player_count
+	_broadcast_room_state(room)
+
+
+func _handle_request_start(peer_id: int) -> void:
+	var room := _room_for_peer(peer_id)
+	if room == null:
+		_send_error(peer_id, "No active room")
+		return
+	if room.peers.is_empty() or room.peers[0] != peer_id:
+		_send_error(peer_id, "Only the host can start the match")
+		return
+	if room.match != null:
+		_send_error(peer_id, "Match is already running")
+		return
+	if room.peers.size() != room.player_count:
+		_send_error(peer_id, "Waiting for players (%d/%d)" % [room.peers.size(), room.player_count])
+		return
+	for pid in room.peers:
+		var ident: Dictionary = _identities.get(int(pid), {})
+		if int(pid) != room.peers[0] and not bool(ident.get("ready", true)):
+			_send_error(peer_id, "Waiting for all players to ready up")
+			return
+
+	_start_match(room, false)
+
+
+func _handle_guest_ready(peer_id: int, data: Dictionary) -> void:
+	var room := _room_for_peer(peer_id)
+	if room == null or room.match != null:
+		return
+	if room.peers.is_empty() or room.peers[0] == peer_id:
+		return
+	var ident := _identity_for(peer_id)
+	ident["ready"] = bool(data.get("ready", true))
+	_identities[peer_id] = ident
+	_broadcast_room_state(room)
+
+
+func _room_for_peer(peer_id: int) -> ServerRoom:
+	var code := str(_peer_room.get(peer_id, ""))
+	if code.is_empty():
+		return null
+	return _rooms.get(code)
+
+
+func _room_dict(room: ServerRoom) -> Dictionary:
+	var seats: Array = []
+	for i in room.player_count:
+		if i < room.peers.size():
+			var pid := int(room.peers[i])
+			var ident := _identity_for(pid)
+			seats.append({
+				"kind": Seat.Kind.HOST if i == 0 else Seat.Kind.JOINED,
+				"user_id": str(ident.get("user_id", "")),
+				"display_name": str(ident.get("display_name", "")),
+				"ready": true if i == 0 else bool(ident.get("ready", true)),
+				"joined_at_msec": 0,
+				"invited_at_msec": 0
+			})
+		else:
+			seats.append({
+				"kind": Seat.Kind.EMPTY,
+				"user_id": "",
+				"display_name": "",
+				"ready": false,
+				"joined_at_msec": 0,
+				"invited_at_msec": 0
+			})
+
+	var host_ident := _identity_for(int(room.peers[0])) if not room.peers.is_empty() else {}
+	return {
+		"code": room.code,
+		"room_code": room.code,
+		"host_id": str(host_ident.get("user_id", "")),
+		"mode_id": room.mode_id,
+		"player_count": room.player_count,
+		"state": 0 if room.match == null else 1,
+		"seats": seats,
+		"is_quick_play": false,
+		"network_mode": "online_server"
+	}
+
+
+func _broadcast_room_state(room: ServerRoom) -> void:
+	var dict := _room_dict(room)
+	for pid in room.peers:
+		_send_to_peer(int(pid), {
+			"type": "room_state",
+			"room": dict
+		})
+
+
+func _remove_peer_from_room(peer_id: int) -> void:
+	var code := str(_peer_room.get(peer_id, ""))
+	if code.is_empty():
+		return
+	var room: ServerRoom = _rooms.get(code)
+	_peer_room.erase(peer_id)
+	if room == null:
+		return
+
+	var was_host := not room.peers.is_empty() and room.peers[0] == peer_id
+	room.peers.erase(peer_id)
+
+	if room.match != null:
+		room.match.host.handle_disconnect(peer_id, _now_ms)
+		var match_continues: bool = room.match.host.game.is_game_over() == 0 and room.peers.size() >= 2
+		if match_continues:
+			var left_name := str(_identities.get(peer_id, {}).get("display_name", "A player"))
+			for pid in room.peers:
+				_send_to_peer(int(pid), {"type": "player_left", "name": left_name})
+			_broadcast_snapshots(room)
+			if room.is_friend_room:
+				_broadcast_room_state(room)
+			return
+
+		var remaining := room.peers.duplicate()
+		var room_stays_open: bool = room.is_friend_room and not was_host and not room.peers.is_empty()
+		for pid in remaining:
+			_send_to_peer(int(pid), {
+				"type": "opponent_left",
+				"message": "Opponent disconnected. Match ended.",
+				"room_open": room_stays_open
+			})
+		room.match = null
+
+		if room.is_friend_room:
+			if was_host or room.peers.is_empty():
+				_close_room(room, "Host closed the room.")
+			else:
+				_broadcast_room_state(room)
+		else:
+			_rooms.erase(code)
+			for pid in remaining:
+				_peer_room.erase(int(pid))
+				_enqueue_client(int(pid))
+		return
+
+	if room.is_friend_room:
+		if was_host or room.peers.is_empty():
+			_close_room(room, "Host closed the room.")
+		else:
+			_broadcast_room_state(room)
+	elif room.peers.is_empty():
+		_rooms.erase(code)
+
+
+func _close_room(room: ServerRoom, message: String) -> void:
+	for pid in room.peers:
+		_send_to_peer(int(pid), {
+			"type": "opponent_left",
+			"message": message
+		})
+		_peer_room.erase(int(pid))
+	_rooms.erase(room.code)
+
+
+# --- match lifecycle ---
+
+func _start_match(room: ServerRoom, is_rematch: bool) -> void:
+	assert(room.peers.size() == room.player_count, "_start_match requires a full room")
+	var game_mode := ModeCatalog.create(room.mode_id, room.player_count)
+	var peer_to_player := {}
+	for i in room.player_count:
+		peer_to_player[int(room.peers[i])] = i
+
+	var match_state := MatchState.new()
+	match_state.game_mode = game_mode
+	match_state.peers = room.peers.duplicate()
+	match_state.host = LanMatchHost.new(game_mode, room.player_count, peer_to_player, _now_ms)
+	room.match = match_state
+
+	print("Match initialized: %s %d-player (room=%s, peers=%s, friends=%s, now_ms=%d)" % [
+		room.mode_id, room.player_count, room.code, str(room.peers), str(room.is_friend_room), _now_ms
+	])
+	for pid in room.peers:
+		if is_rematch:
+			_send_start_message(room, int(pid), "rematch_started")
+		else:
+			_send_start_message(room, int(pid), "match_start")
+		_send_snapshot_to(room, int(pid))
+
+
+func _send_start_message(room: ServerRoom, peer_id: int, message_type: String) -> void:
+	var seat := room.peers.find(peer_id)
+	assert(seat != -1, "_send_start_message peer is not in the room")
+
+	var user_ids: Array[String] = []
+	var display_names: Array[String] = []
+	var is_bot: Array[bool] = []
+	for i in room.player_count:
+		var uid := "server_player_%d" % i
+		var display_name := "Player %d" % (i + 1)
+		if i < room.peers.size():
+			var ident := _identity_for(int(room.peers[i]))
+			uid = str(ident.get("user_id", uid))
+			display_name = str(ident.get("display_name", display_name))
+		user_ids.append(uid)
+		display_names.append(display_name)
+		is_bot.append(false)
+
+	var setup = MatchSetup.new(room.mode_id, user_ids, display_names, is_bot)
+	setup.network_mode = "online_server"
+	setup.origin_mode = "friends" if room.is_friend_room else "server"
+	setup.room_code = room.code if room.is_friend_room else ""
+
+	_send_to_peer(peer_id, {
+		"type": message_type,
+		"seat": seat,
+		"user_id": user_ids[seat],
+		"setup": _match_setup_to_dict(setup)
+	})
+
+
+func _handle_action(peer_id: int, data: Dictionary) -> void:
+	var room := _room_for_peer(peer_id)
+	if room == null or room.match == null:
+		_send_error(peer_id, "Action rejected: match has not started")
+		return
+
+	var action = str(data.get("action", ""))
+	var payload = data.get("payload")
+	var lag_credit = int(data.get("lag_credit_ms", 0))
+	var validation_error: String = room.match.host.validate_action(peer_id, action, payload)
+	if not validation_error.is_empty():
+		_send_error(peer_id, validation_error)
+		return
+
+	room.match.host.handle_action(peer_id, action, payload, _now_ms, lag_credit)
+	_broadcast_snapshots(room)
+
+
+func _handle_rematch_request(peer_id: int) -> void:
+	var room := _room_for_peer(peer_id)
+	if room == null or room.match == null:
+		_send_error(peer_id, "Rematch is only available after the match has ended")
+		return
+	if room.match.host.game.is_game_over() == 0:
+		_send_error(peer_id, "Rematch is only available after the match has ended")
+		return
+	if not room.peers.has(peer_id):
+		_send_error(peer_id, "All players must remain connected to rematch")
+		return
+
+	room.match.rematch_requests[peer_id] = true
+	if room.match.rematch_requests.size() == room.player_count:
+		room.match = null
+		_start_match(room, true)
+	else:
+		_send_to_peer(peer_id, {
+			"type": "rematch_waiting",
+			"message": "Rematch requested; waiting for opponent..."
+		})
+
+
+func _send_snapshot_to(room: ServerRoom, peer_id: int) -> void:
+	if room.match == null:
+		return
+	var player := room.match.host.player_for_peer(peer_id)
+	var snap := room.match.host.build_snapshot_for(player, _now_ms)
+	_send_to_peer(peer_id, {
+		"type": "snapshot",
+		"snapshot": snap
+	})
+
+
+func _broadcast_snapshots(room: ServerRoom) -> void:
+	if room.match == null:
+		return
+	for pid in room.peers:
+		_send_snapshot_to(room, int(pid))
+
+
+# --- helpers ---
+
+func _remember_identity(peer_id: int, data: Dictionary) -> void:
+	var ident: Dictionary = _identities.get(peer_id, {})
+	if data.has("user_id"):
+		ident["user_id"] = str(data["user_id"])
+	if data.has("display_name"):
+		ident["display_name"] = str(data["display_name"])
+	if not ident.has("ready"):
+		ident["ready"] = true
+	_identities[peer_id] = ident
+
+
+func _identity_for(peer_id: int) -> Dictionary:
+	var ident: Dictionary = _identities.get(peer_id, {})
+	return {
+		"user_id": str(ident.get("user_id", "server_player_%d" % peer_id)),
+		"display_name": str(ident.get("display_name", "Player %d" % peer_id)),
+		"ready": bool(ident.get("ready", true))
+	}
+
+
+func _generate_room_code() -> String:
+	for attempt in 100:
+		var code := ""
+		for i in 6:
+			code += ROOM_CODE_CHARS[randi() % ROOM_CODE_CHARS.length()]
+		if not _rooms.has(code):
+			return code
+	OS.crash("Could not generate a unique room code")
+	return ""
+
+
+func _reject_peer(peer_id: int) -> void:
+	var peer = _clients.get(peer_id)
+	if peer == null:
+		return
+	_closing_peers[peer_id] = {
+		"peer": peer,
+		"deadline_ms": Time.get_ticks_msec() + 500
+	}
+	_clients.erase(peer_id)
+	_peer_room.erase(peer_id)
+	_queue.erase(peer_id)
+	_unclassified.erase(peer_id)
+
+
+func _send_error(peer_id: int, message: String) -> void:
+	_send_to_peer(peer_id, {
+		"type": "error",
+		"message": message
+	})
+
+
+func _send_pong(peer_id: int) -> void:
+	_send_to_peer(peer_id, {"type": "pong"})
+
+
+func _send_to_peer(peer_id: int, msg: Dictionary) -> void:
+	var peer = _clients.get(peer_id)
+	if peer == null or peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	var json = JSON.stringify(msg)
+	peer.put_packet(json.to_utf8_buffer())
+
+
+func _match_setup_to_dict(setup: MatchSetup) -> Dictionary:
+	return {
+		"mode_id": setup.mode_id,
+		"user_ids": setup.user_ids,
+		"display_names": setup.display_names,
+		"is_bot": setup.is_bot,
+		"bot_difficulty": setup.bot_difficulty,
+		"origin_mode": setup.origin_mode,
+		"network_mode": setup.network_mode,
+		"room_code": setup.room_code,
+		"host_address": setup.host_address
+	}
+
+
+# --- Managed mode allocation ---
+
+# Validates a managed allocation request without consuming capacity.
+# Returns an empty string when valid, or a machine-readable rejection reason.
+func _validate_managed_allocation(allocation: Dictionary) -> String:
+	# Protocol version
+	var protocol_version := str(allocation.get("protocol_version", ""))
+	if protocol_version.is_empty():
+		return "invalid_protocol_version"
+
+	# Match ID
+	var match_id := str(allocation.get("match_id", ""))
+	if match_id.is_empty():
+		return "invalid_match_id"
+	if _allocations.has(match_id):
+		return "duplicate_match_id"
+
+	# Mode
+	var mode := str(allocation.get("mode", ""))
+	if not ModeCatalog.ids().has(mode):
+		return "invalid_mode"
+
+	# Queue type
+	var queue_type := str(allocation.get("queue_type", ""))
+	if not VALID_QUEUE_TYPES.has(queue_type):
+		return "invalid_queue_type"
+
+	# Player count
+	if not allocation.has("player_count"):
+		return "invalid_player_count"
+	var player_count := int(allocation.get("player_count"))
+	var min_p := ModeCatalog.min_players(mode)
+	var max_p := ModeCatalog.max_players(mode)
+	if player_count < min_p or player_count > max_p:
+		return "invalid_player_count"
+
+	# Seats
+	if not allocation.has("seats"):
+		return "invalid_seats"
+	var seats: Variant = allocation.get("seats")
+	if not (seats is Array):
+		return "invalid_seats"
+	if seats.size() != player_count:
+		return "invalid_seat_count"
+
+	var seen_seats: Array[int] = []
+	var seen_accounts: Array[String] = []
+	var seen_tickets: Array[String] = []
+
+	for seat_entry in seats:
+		if not (seat_entry is Dictionary):
+			return "invalid_seat"
+		var seat := int(seat_entry.get("seat", -1))
+		var account_id := str(seat_entry.get("account_id", ""))
+		var ticket_hash := str(seat_entry.get("ticket_hash", ""))
+
+		if seat < 0 or seat >= player_count:
+			return "invalid_seat"
+		if seen_seats.has(seat):
+			return "duplicate_seat"
+		seen_seats.append(seat)
+
+		if account_id.is_empty():
+			return "invalid_account_id"
+		if seen_accounts.has(account_id):
+			return "duplicate_account_id"
+		seen_accounts.append(account_id)
+
+		if ticket_hash.is_empty():
+			return "invalid_ticket_hash"
+		if seen_tickets.has(ticket_hash):
+			return "duplicate_ticket_hash"
+		seen_tickets.append(ticket_hash)
+
+	# Contiguity: seats must be exactly 0..player_count-1
+	seen_seats.sort()
+	for i in player_count:
+		if seen_seats[i] != i:
+			return "non_contiguous_seats"
+
+	# Result secret
+	var result_secret := str(allocation.get("result_secret", ""))
+	if result_secret.is_empty():
+		return "invalid_result_secret"
+
+	# Grace period
+	if not allocation.has("grace_ms"):
+		return "invalid_grace_period"
+	var grace_ms := int(allocation.get("grace_ms"))
+	if grace_ms <= 0:
+		return "invalid_grace_period"
+
+	# Join deadline
+	if not allocation.has("join_deadline_ms"):
+		return "invalid_join_deadline"
+	var join_deadline_ms := int(allocation.get("join_deadline_ms"))
+	if join_deadline_ms <= 0:
+		return "invalid_join_deadline"
+
+	return ""
+
+
+# Registers a managed allocation received from the backend.
+# Returns an allocate_ack dictionary: { status: "accepted"|"rejected", match_id, reason? }.
+# Capacity is reserved only for accepted allocations; rejected allocations consume nothing.
+func register_managed_allocation(allocation: Dictionary) -> Dictionary:
+	var match_id := str(allocation.get("match_id", ""))
+
+	if _mode != "managed":
+		return {
+			"status": "rejected",
+			"reason": "not_managed_mode",
+			"match_id": match_id
+		}
+
+	var reason := _validate_managed_allocation(allocation)
+	if not reason.is_empty():
+		return {
+			"status": "rejected",
+			"reason": reason,
+			"match_id": match_id
+		}
+
+	if _allocated_count >= _max_matches:
+		return {
+			"status": "rejected",
+			"reason": "no_capacity",
+			"match_id": match_id
+		}
+
+	# Accept: reserve capacity atomically before recording the allocation.
+	_allocated_count += 1
+	_allocations[match_id] = {
+		"mode": str(allocation.get("mode", "")),
+		"queue_type": str(allocation.get("queue_type", "")),
+		"player_count": int(allocation.get("player_count", 0)),
+		"seats": allocation.get("seats", []).duplicate(),
+		"result_secret": str(allocation.get("result_secret", "")),
+		"grace_ms": int(allocation.get("grace_ms", 0)),
+		"join_deadline_ms": int(allocation.get("join_deadline_ms", 0)),
+		"allocated_at_ms": Time.get_ticks_msec()
+	}
+
+	# Emit a control event with a stable ID.
+	_event_counter += 1
+	var event_id := "evt_%d" % _event_counter
+	var event: Dictionary = {
+		"id": event_id,
+		"type": "match_allocated",
+		"match_id": match_id,
+		"acked": false,
+		"created_at_ms": Time.get_ticks_msec()
+	}
+	_control_events.append(event)
+
+	return {
+		"status": "accepted",
+		"match_id": match_id
+	}
+
+
+# Returns all control events that have not yet been acknowledged.
+# Events are returned as copies so callers cannot mutate internal state.
+func get_pending_control_events() -> Array[Dictionary]:
+	var pending: Array[Dictionary] = []
+	for event in _control_events:
+		if not bool(event.get("acked", false)):
+			pending.append(event.duplicate())
+	return pending
+
+
+# Acknowledges a control event by its stable ID.
+# Returns true if the event was found and acknowledged for the first time.
+# Returns false if the event is unknown or was already acknowledged.
+func acknowledge_control_event(event_id: String) -> bool:
+	for event in _control_events:
+		if event.get("id", "") == event_id:
+			if bool(event.get("acked", false)):
+				return false
+			event["acked"] = true
+			return true
+	return false
+
+===== FILE: scenes\server\server_main.tscn =====
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/server/server_main.gd" id="1_server_main_gd"]
+
+[node name="ServerMain" type="Node"]
+script = ExtResource("1_server_main_gd")
+
+===== FILE: scripts\net\LanMatchHost.gd =====
+class_name LanMatchHost
+extends RefCounted
+
+var game: GameState
+var clock: ChessClock
+
+var _peer_to_player: Dictionary = {}  # peer_id: int -> player_index: int
+var _player_to_peer: Dictionary = {}  # player_index: int -> peer_id: int
+
+var _answer_key := ""
+var _answer_deadline_ms := -1
+var _jump_key := ""
+var _jump_declare_delay_until_ms := -1
+var _jump_deadline_ms := -1
+var _forced_pickup_key := ""
+var _forced_pickup_deadline_ms := -1
+
+
+func _init(p_mode: GameMode, p_player_count: int, p_peer_to_player: Dictionary, now_ms: int) -> void:
+	assert(p_player_count >= 2 and p_player_count <= 4, "LanMatchHost supports 2-4 players, got %d" % p_player_count)
+	game = GameState.new(p_mode, p_player_count)
+	clock = ChessClock.new(p_player_count, p_mode.rules.clock_ms)
+	game.start_game()
+	for pid in p_peer_to_player:
+		var p_idx := int(p_peer_to_player[pid])
+		_peer_to_player[int(pid)] = p_idx
+		_player_to_peer[p_idx] = int(pid)
+	assert(_peer_to_player.size() == p_player_count, "All players must have peer mappings")
+	clock.start(game.current_player, now_ms)
+	_refresh_timer_deadlines(now_ms)
+
+
+func player_for_peer(peer_id: int) -> int:
+	assert(_peer_to_player.has(peer_id), "Unknown peer_id: %d" % peer_id)
+	return int(_peer_to_player[peer_id])
+
+
+func peer_for_player(player_idx: int) -> int:
+	assert(_player_to_peer.has(player_idx), "Unknown player_idx: %d" % player_idx)
+	return int(_player_to_peer[player_idx])
+
+
+func validate_action(peer_id: int, action: String, payload) -> String:
+	if game.is_game_over() != 0:
+		return "Match is already over"
+	if not _peer_to_player.has(peer_id):
+		return "Unknown player"
+	if not action in ["play_cards", "pick_up", "choose_suit", "choose_call", "accept_jump", "declare_now", "declare_late"]:
+		return "Unknown action"
+	if not payload is Dictionary:
+		return "Invalid payload"
+
+	var player := int(_peer_to_player[peer_id])
+	match action:
+		"play_cards":
+			if not payload.has("cards") or not payload["cards"] is Array:
+				return "Invalid cards"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			var cards: Array = payload["cards"]
+			if cards.is_empty():
+				return "No cards selected"
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_suit_choice or game.awaiting_call:
+				return "Resolve the pending choice first"
+			var seen_cards: Dictionary = {}
+			var first_card: Card
+			for item in cards:
+				if not item is Dictionary or not item.has("rank") or not item.has("suit"):
+					return "Invalid card"
+				if typeof(item["rank"]) != TYPE_INT or typeof(item["suit"]) != TYPE_INT:
+					return "Invalid card"
+				var rank: int = item["rank"]
+				var suit: int = item["suit"]
+				if rank < 2 or rank > 14 or suit < 0 or suit > 3:
+					return "Invalid card"
+				var card_key := "%d:%d" % [rank, suit]
+				if seen_cards.has(card_key):
+					return "Duplicate card"
+				seen_cards[card_key] = true
+				var found := false
+				for hand_card in game.hands[player]:
+					if hand_card.rank == rank and hand_card.suit == suit:
+						found = true
+						if first_card == null:
+							first_card = hand_card
+						break
+				if not found:
+					return "Card not in hand"
+				if rank != first_card.rank:
+					return "Cards must share a rank"
+			if cards.size() > 1 and cards.size() >= game.hands[player].size():
+				return "A chain cannot empty your hand"
+			if not game.can_play(first_card):
+				return "Illegal card"
+		"pick_up":
+			if not game.can_pick_up(player):
+				return "Cannot pick up now"
+		"choose_suit":
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_suit_choice:
+				return "No suit choice is pending"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"choose_call":
+			if not payload.has("rank") or typeof(payload["rank"]) != TYPE_INT:
+				return "Invalid rank"
+			if not payload.has("suit") or typeof(payload["suit"]) != TYPE_INT:
+				return "Invalid suit"
+			if not payload.has("declare") or typeof(payload["declare"]) != TYPE_BOOL:
+				return "Invalid declaration"
+			if player != game.current_player or not game.awaiting_call:
+				return "No call is pending"
+			if payload["rank"] < 2 or payload["rank"] > 13:
+				return "Invalid rank"
+			if payload["suit"] < 0 or payload["suit"] > 3:
+				return "Invalid suit"
+		"accept_jump":
+			if game.pending_jump_rank == 0 or player != game.current_player:
+				return "No jump to accept"
+		"declare_now":
+			if player != game.current_player:
+				return "Not your turn"
+			if game.awaiting_answer:
+				return "Cannot declare while answering"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+		"declare_late":
+			if player == game.current_player:
+				return "Not a late declaration"
+			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
+				return "Declaration requires one plain card"
+
+	return ""
+
+
+func handle_action(sender_peer_id: int, action: String, payload: Dictionary, now_ms: int, lag_credit_ms: int) -> void:
+	assert(game.is_game_over() == 0, "Match is already over")
+	var player := player_for_peer(sender_peer_id)
+	var prev_running := clock.running_player
+
+	match action:
+		"play_cards":
+			assert(player == game.current_player, "play_cards out of turn")
+			var raw_cards: Array = payload["cards"]
+			var typed_cards: Array[Card] = _resolve_hand_cards(player, raw_cards)
+			var declare := bool(payload["declare"])
+			var ok := game.play_cards(player, typed_cards, declare)
+			assert(ok, "Illegal play_cards rejected by host")
+		"pick_up":
+			assert(player == game.current_player, "pick_up out of turn")
+			game.pick_up(player)
+		"choose_suit":
+			assert(player == game.current_player, "choose_suit out of turn")
+			var ok := game.choose_suit(player, int(payload["suit"]), bool(payload["declare"]))
+			assert(ok, "Illegal choose_suit rejected by host")
+		"choose_call":
+			assert(player == game.current_player, "choose_call out of turn")
+			var ok := game.choose_call(player, int(payload["rank"]), int(payload["suit"]), bool(payload["declare"]))
+			assert(ok, "Illegal choose_call rejected by host")
+		"accept_jump":
+			assert(player == game.current_player, "accept_jump out of turn")
+			var ok := game.accept_jump(player)
+			assert(ok, "Illegal accept_jump rejected by host")
+		"declare_now":
+			assert(player == game.current_player, "declare_now out of turn")
+			game.declare_now(player)
+		"declare_late":
+			game.declare_late(player)
+		_:
+			assert(false, "Unknown match action: %s" % action)
+
+	_sync_clock_after_change(prev_running, now_ms, lag_credit_ms)
+	_refresh_timer_deadlines(now_ms)
+
+
+func handle_disconnect(peer_id: int, now_ms: int) -> bool:
+	if game.is_game_over() != 0:
+		return false
+	var player := player_for_peer(peer_id)
+	if not game.active[player]:
+		return false
+	if clock.running_player == player:
+		clock.stop(now_ms, 0)
+	clock.retire(player)
+	if player == game.current_player:
+		game.resolve_timeout(player)
+	else:
+		game.eliminate(player, GameState.OutReason.TIMEOUT)
+	if game.is_game_over() == 0 and clock.running_player == -1:
+		clock.start(game.current_player, now_ms)
+	_refresh_timer_deadlines(now_ms)
+	return true
+
+
+func tick(now_ms: int) -> bool:
+	if game.is_game_over() != 0:
+		return false
+
+	var flagged := clock.flagged_player(now_ms)
+	if flagged != -1:
+		clock.stop(now_ms, 0)
+		game.resolve_timeout(flagged)
+		_sync_clock_after_change(-1, now_ms, 0)
+		_refresh_timer_deadlines(now_ms)
+		return true
+
+	_refresh_timer_deadlines(now_ms)
+
+	if game.awaiting_answer and _answer_deadline_ms != -1 and now_ms >= _answer_deadline_ms:
+		var prev := clock.running_player
+		game.pick_up(game.current_player)
+		_sync_clock_after_change(prev, now_ms, 0)
+		_refresh_timer_deadlines(now_ms)
+		return true
+
+	if game.pending_jump_rank != 0:
+		if _jump_declare_delay_until_ms != -1:
+			if now_ms < _jump_declare_delay_until_ms:
+				return false
+			_jump_declare_delay_until_ms = -1
+			if game.has_legal_move(game.current_player):
+				_jump_deadline_ms = now_ms + 3000
+				return false
+			var prev := clock.running_player
+			var ok := game.accept_jump(game.current_player)
+			assert(ok, "accept_jump failed during host tick")
+			_sync_clock_after_change(prev, now_ms, 0)
+			_refresh_timer_deadlines(now_ms)
+			return true
+		if _jump_deadline_ms != -1 and now_ms >= _jump_deadline_ms:
+			var prev := clock.running_player
+			var ok := game.accept_jump(game.current_player)
+			assert(ok, "accept_jump failed on jump timeout")
+			_sync_clock_after_change(prev, now_ms, 0)
+			_refresh_timer_deadlines(now_ms)
+			return true
+
+	if _forced_pickup_deadline_ms != -1 and now_ms >= _forced_pickup_deadline_ms:
+		var prev := clock.running_player
+		game.pick_up(game.current_player)
+		_sync_clock_after_change(prev, now_ms, 0)
+		_refresh_timer_deadlines(now_ms)
+		return true
+
+	return false
+
+
+func build_snapshot_for(viewer_player: int, now_ms: int) -> Dictionary:
+	var n := game.player_count
+	assert(viewer_player >= 0 and viewer_player < n, "Bad viewer_player")
+
+	var own_hand: Array = []
+	for c in game.hands[viewer_player]:
+		own_hand.append({"rank": c.rank, "suit": c.suit})
+
+	var hand_sizes: Array[int] = []
+	var declared_rot: Array[bool] = []
+	var active_rot: Array[bool] = []
+	var unlocked_rot: Array[bool] = []
+	var clock_rot: Array[int] = []
+	for offset in n:
+		var src := (viewer_player + offset) % n
+		hand_sizes.append(game.hands[src].size())
+		declared_rot.append(game.declared[src])
+		active_rot.append(game.active[src])
+		unlocked_rot.append(game.unlocked[src])
+		clock_rot.append(clock.time_left(src, now_ms))
+
+	var top := game.top_card()
+	var top_dict := {"rank": top.rank, "suit": top.suit}
+
+	var last_discards: Array = []
+	var dp_start := maxi(game.discard_pile.size() - 5, 0)
+	for idx in range(dp_start, game.discard_pile.size()):
+		var dc: Card = game.discard_pile[idx]
+		last_discards.append({"rank": dc.rank, "suit": dc.suit})
+
+	return {
+		"hand": own_hand,
+		"hand_sizes": hand_sizes,
+		"top_card": top_dict,
+		"last_discards": last_discards,
+		"current_suit": game.current_suit,
+		"current_player": _rot(game.current_player, viewer_player, n),
+		"direction": game.direction,
+		"pending_penalty": game.pending_penalty,
+		"pending_jump_rank": game.pending_jump_rank,
+		"pending_jump_by": _rot_opt(game.pending_jump_by, viewer_player, n),
+		"awaiting_answer": game.awaiting_answer,
+		"awaiting_suit_choice": game.awaiting_suit_choice,
+		"awaiting_call": game.awaiting_call,
+		"question_suit": game.question_suit,
+		"call_rank": game.call_rank,
+		"call_suit": game.call_suit,
+		"call_by": _rot_opt(game.call_by, viewer_player, n),
+		"call_round": game.call_round,
+		"declared": declared_rot,
+		"active": active_rot,
+		"unlocked": unlocked_rot,
+		"winner": 0 if game.winner == 0 else 1 + _rot(game.winner - 1, viewer_player, n),
+		"over_limit_player": _rot_opt(game.over_limit_player, viewer_player, n),
+		"timed_out_player": _rot_opt(game.timed_out_player, viewer_player, n),
+		"draw_pile_size": game.draw_pile.cards.size(),
+		"clock_remaining_ms": clock_rot,
+		"clock_running_player": _rot_opt(clock.running_player, viewer_player, n),
+	}
+
+
+static func apply_snapshot_to_mirror(mirror: GameState, snap: Dictionary) -> Array[Card]:
+	var n := mirror.player_count
+	var hand_sizes: Array = snap["hand_sizes"]
+	assert(hand_sizes.size() == n, "Snapshot hand_sizes mismatch")
+
+	var existing_hand: Array = mirror.hands[0]
+	var used_indices: Array[int] = []
+	var my_hand: Array[Card] = []
+	for cd in snap["hand"]:
+		var r := int(cd["rank"])
+		var s := int(cd["suit"])
+		var reused: Card = null
+		for idx in existing_hand.size():
+			if idx in used_indices:
+				continue
+			var candidate: Card = existing_hand[idx]
+			if candidate.rank == r and candidate.suit == s:
+				reused = candidate
+				used_indices.append(idx)
+				break
+		my_hand.append(reused if reused != null else Card.new(r, s))
+	mirror.hands[0] = my_hand
+	assert(mirror.hands[0].size() == int(hand_sizes[0]), "Own hand size mismatch")
+
+	for p in range(1, n):
+		var opp_hand: Array[Card] = []
+		for _i in int(hand_sizes[p]):
+			opp_hand.append(Card.new(2, Card.Suit.SPADES))
+		mirror.hands[p] = opp_hand
+
+	var dp: Array[Card] = []
+	var discards_out: Array[Card] = []
+	for dd in snap["last_discards"]:
+		var c := Card.new(int(dd["rank"]), int(dd["suit"]))
+		dp.append(c)
+		discards_out.append(c)
+	mirror.discard_pile = dp
+
+	var draw_cards: Array[Card] = []
+	for _i in int(snap["draw_pile_size"]):
+		draw_cards.append(Card.new(2, Card.Suit.SPADES))
+	var deck := Deck.new()
+	deck.cards = draw_cards
+	mirror.draw_pile = deck
+
+	mirror.current_suit = int(snap["current_suit"])
+	mirror.current_player = int(snap["current_player"])
+	mirror.direction = int(snap["direction"])
+	mirror.pending_penalty = int(snap["pending_penalty"])
+	mirror.pending_jump_rank = int(snap["pending_jump_rank"])
+	mirror.pending_jump_by = int(snap["pending_jump_by"])
+	mirror.awaiting_answer = bool(snap["awaiting_answer"])
+	mirror.awaiting_suit_choice = bool(snap["awaiting_suit_choice"])
+	mirror.awaiting_call = bool(snap["awaiting_call"])
+	mirror.question_suit = int(snap["question_suit"])
+	mirror.call_rank = int(snap["call_rank"])
+	mirror.call_suit = int(snap["call_suit"])
+	mirror.call_by = int(snap["call_by"])
+	mirror.call_round = int(snap["call_round"])
+
+	var decl: Array[bool] = []
+	decl.assign(snap["declared"])
+	mirror.declared = decl
+
+	var act: Array[bool] = []
+	act.assign(snap["active"])
+	mirror.active = act
+
+	var unl: Array[bool] = []
+	unl.assign(snap["unlocked"])
+	mirror.unlocked = unl
+
+	mirror.winner = int(snap["winner"])
+	mirror.over_limit_player = int(snap["over_limit_player"])
+	mirror.timed_out_player = int(snap["timed_out_player"])
+
+	return discards_out
+
+
+func _resolve_hand_cards(player: int, raw_cards: Array) -> Array[Card]:
+	var remaining := game.hands[player].duplicate()
+	var out: Array[Card] = []
+	for item in raw_cards:
+		var r := int(item["rank"])
+		var s := int(item["suit"])
+		var found_idx := -1
+		for i in remaining.size():
+			if remaining[i].rank == r and remaining[i].suit == s:
+				found_idx = i
+				break
+		assert(found_idx != -1, "Card not in player's hand: rank=%d suit=%d" % [r, s])
+		out.append(remaining[found_idx])
+		remaining.remove_at(found_idx)
+	return out
+
+
+func _sync_clock_after_change(prev_running: int, now_ms: int, lag_credit_ms: int) -> void:
+	if game.is_game_over() != 0:
+		if clock.running_player != -1:
+			clock.stop(now_ms, lag_credit_ms)
+		return
+	if prev_running != game.current_player:
+		if clock.running_player != -1:
+			clock.stop(now_ms, lag_credit_ms)
+		clock.start(game.current_player, now_ms)
+
+
+func _refresh_timer_deadlines(now_ms: int) -> void:
+	if game.is_game_over() != 0:
+		_answer_key = ""
+		_answer_deadline_ms = -1
+		_jump_key = ""
+		_jump_declare_delay_until_ms = -1
+		_jump_deadline_ms = -1
+		_forced_pickup_key = ""
+		_forced_pickup_deadline_ms = -1
+		return
+
+	if game.awaiting_answer:
+		var ak := "%d:%d" % [game.current_player, game.discard_pile.size()]
+		if ak != _answer_key:
+			_answer_key = ak
+			var delay := 3000 if game.has_legal_move(game.current_player) else 1000
+			_answer_deadline_ms = now_ms + delay
+	else:
+		_answer_key = ""
+		_answer_deadline_ms = -1
+
+	if game.pending_jump_rank != 0:
+		var jk := "%d:%d:%d" % [game.current_player, game.pending_jump_rank, game.discard_pile.size()]
+		if jk != _jump_key:
+			_jump_key = jk
+			var any_opp_decl := false
+			for opp in game.opponents_of(game.current_player):
+				if game.has_declared(opp):
+					any_opp_decl = true
+					break
+			if any_opp_decl:
+				_jump_declare_delay_until_ms = now_ms + 1400
+				_jump_deadline_ms = -1
+			elif game.has_legal_move(game.current_player):
+				_jump_declare_delay_until_ms = -1
+				_jump_deadline_ms = now_ms + 3000
+			else:
+				_jump_declare_delay_until_ms = now_ms
+				_jump_deadline_ms = -1
+	else:
+		_jump_key = ""
+		_jump_declare_delay_until_ms = -1
+		_jump_deadline_ms = -1
+
+	var forced_needed := (
+		game.call_rank != 0
+		and game.call_by == game.current_player
+		and game.can_pick_up(game.current_player)
+		and not game.has_legal_move(game.current_player)
+	)
+	if forced_needed:
+		var fk := "%d:%d" % [game.current_player, game.call_round]
+		if fk != _forced_pickup_key:
+			_forced_pickup_key = fk
+			_forced_pickup_deadline_ms = now_ms + 1000
+	else:
+		_forced_pickup_key = ""
+		_forced_pickup_deadline_ms = -1
+
+
+static func _rot(idx: int, viewer: int, n: int) -> int:
+	return (idx - viewer + n) % n
+
+
+static func _rot_opt(idx: int, viewer: int, n: int) -> int:
+	if idx == -1:
+		return -1
+	return (idx - viewer + n) % n
+
+===== FILE: scripts\net\Net.gd =====
+extends Node
+
+signal connection_status_changed(status_text: String, is_connected: bool)
+signal lan_rooms_updated(rooms: Array)
+signal room_synced(room_dict: Dictionary)
+signal match_start_received(setup: MatchSetup)
+signal match_action_received(sender_peer_id: int, action: String, payload: Dictionary)
+signal match_snapshot_received(snapshot: Dictionary)
+signal peer_left_match(peer_id: int, user_id: String)
+signal waiting_for_opponent(message: String)
+signal opponent_left(message: String)
+signal player_left(player_name: String)
+
+# True when the last opponent_left left the room open for the remaining players.
+var opponent_left_room_open := false
+signal network_error(message: String)
+signal rematch_waiting(message: String)
+signal rematch_started(setup: MatchSetup)
+
+signal pong_received()
+
+enum Transport { LAN, ONLINE }
+enum Role { HOST, CLIENT }
+
+const ServerConfigScript := preload("res://scripts/net/ServerConfig.gd")
+const DEFAULT_LAN_PORT := 7350
+const WS_CONNECT_TIMEOUT_MS := 5000
+
+var server_url: String = ServerConfigScript.SERVER_URL
+var latest_snapshot: Dictionary = {}
+
+var transport: Transport = Transport.LAN
+var role: Role = Role.HOST
+var local_network_user_id: String
+var local_display_name: String
+var room_code: String = ""
+var active_port: int = DEFAULT_LAN_PORT
+
+var _peer: ENetMultiplayerPeer = null
+var _ws: WebSocketPeer = null
+var _ws_prev_state: WebSocketPeer.State = WebSocketPeer.STATE_CLOSED
+var _ws_connect_started_ms: int = 0
+var _last_ping_sent_ms: int = 0
+var last_rtt_ms: int = -1
+var local_seat_index: int = -1
+var _lan_discovery: LanDiscovery = null
+var _host_ip: String = ""
+var _connected: bool = false
+var _is_host: bool = false
+var _room: Room = null
+var _pending_online_join: String = ""
+var _online_intent: String = ""
+var _online_room_mode: String = ModeCatalog.CLASSIC
+var _online_room_players: int = 2
+var _peer_user_ids: Dictionary = {}
+var _peer_rtts_ms: Dictionary = {}
+
+static var instance = null
+
+func _ready() -> void:
+	instance = self
+	set_process_mode(Node.PROCESS_MODE_ALWAYS)
+	_lan_discovery = LanDiscovery.new()
+	_lan_discovery.room_found.connect(_on_room_found)
+	_lan_discovery.room_lost.connect(_on_room_lost)
+	add_child(_lan_discovery)
+
+static func get_instance():
+	return instance
+
+func init(p_user_id: String, p_display_name: String) -> void:
+	local_network_user_id = p_user_id
+	local_display_name = p_display_name
+
+func is_network_active() -> bool:
+	return _connected
+
+func is_client() -> bool:
+	return role == Role.CLIENT and _connected
+
+func is_host() -> bool:
+	return _is_host
+
+func get_lan_ip() -> String:
+	return _host_ip
+
+func get_relay_url() -> String:
+	return server_url
+
+func disconnect_all() -> void:
+	if _peer != null:
+		multiplayer.multiplayer_peer = null
+		_peer.close()
+		_peer = null
+	if _ws != null:
+		_ws.close()
+		_ws = null
+	_ws_prev_state = WebSocketPeer.STATE_CLOSED
+	_last_ping_sent_ms = 0
+	last_rtt_ms = -1
+	local_seat_index = -1
+	if _lan_discovery != null:
+		_lan_discovery.stop_listening()
+		_lan_discovery.stop_announcing()
+	_connected = false
+	_is_host = false
+	_room = null
+	room_code = ""
+	_pending_online_join = ""
+	_online_intent = ""
+	_online_room_mode = ModeCatalog.CLASSIC
+	_online_room_players = 2
+	_peer_user_ids.clear()
+	_peer_rtts_ms.clear()
+	latest_snapshot.clear()
+
+func host_lan_room(p_room: Room) -> void:
+	if _peer != null:
+		multiplayer.multiplayer_peer = null
+		_peer.close()
+		_peer = null
+	transport = Transport.LAN
+	role = Role.HOST
+	_room = p_room
+	room_code = _generate_room_code()
+	active_port = DEFAULT_LAN_PORT
+	_host_ip = _get_local_ip()
+	if _room != null:
+		_room.room_code = room_code
+		_room.host_address = "%s:%d" % [_host_ip, active_port]
+		_room.network_mode = "lan_host"
+	
+	_peer = ENetMultiplayerPeer.new()
+	var err = _peer.create_server(active_port, 4)
+	if err != OK:
+		_peer = null
+		network_error.emit("Failed to start LAN host on port %d (err=%d — already in use?)" % [active_port, err])
+		return
+	multiplayer.multiplayer_peer = _peer
+	_connected = true
+	_is_host = true
+	
+	_setup_multiplayer_signals()
+	_start_lan_announcement()
+	
+	connection_status_changed.emit("LAN Host started on port %d" % active_port, true)
+	_emit_room_synced()
+
+func _start_lan_announcement() -> void:
+	var ip = _get_local_ip()
+	_host_ip = ip
+	_lan_discovery.start_announcing(room_code, _room.mode_id, local_display_name, _room.player_count(), _room.human_count(), active_port, ip)
+
+func _get_local_ip() -> String:
+	var is_android := OS.get_name() == "Android"
+	for iface in IP.get_local_interfaces():
+		var name_l := str(iface["name"]).to_lower()
+		var combined := name_l + " " + str(iface["friendly"]).to_lower()
+		if is_android:
+			# Wi-Fi client = wlan*, Wi-Fi hotspot host = swlan*/ap*
+			if not (name_l.begins_with("wlan") or name_l.begins_with("swlan") or name_l.begins_with("ap")):
+				continue
+		elif (
+			combined.contains("vethernet") or combined.contains("wsl")
+			or combined.contains("hyper-v") or combined.contains("virtual")
+			or combined.contains("vmware") or combined.contains("vbox")
+			or combined.contains("docker") or combined.contains("loopback")
+		):
+			continue
+		for addr in iface["addresses"]:
+			var s := str(addr)
+			if s.contains(".") and (s.begins_with("192.168.") or s.begins_with("10.")):
+				return s
+	assert(false, "No Wi-Fi/LAN IPv4 address found")
+	return ""
+
+func _generate_room_code() -> String:
+	var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	var code = ""
+	for i in 6:
+		code += chars[randi() % chars.length()]
+	return code
+
+func start_lan_discovery_listen() -> void:
+	transport = Transport.LAN
+	role = Role.CLIENT
+	_lan_discovery.start_listening()
+
+func join_lan_room(p_ip: String, p_port: int) -> void:
+	transport = Transport.LAN
+	role = Role.CLIENT
+	_host_ip = p_ip
+	active_port = p_port
+	
+	_peer = ENetMultiplayerPeer.new()
+	var err = _peer.create_client(_host_ip, active_port)
+	if err != OK:
+		_peer = null
+		network_error.emit("Failed to connect to LAN host: %s" % err)
+		return
+	multiplayer.multiplayer_peer = _peer
+	_connected = true
+	
+	_setup_multiplayer_signals()
+	connection_status_changed.emit("Connecting to %s:%d..." % [_host_ip, active_port], true)
+
+func connect_online() -> void:
+	_online_intent = "queue"
+	_connect_ws("Connecting to %s..." % server_url)
+
+func host_online_room(p_mode_id: String, p_player_count: int) -> void:
+	_online_intent = "create_room"
+	_online_room_mode = p_mode_id
+	_online_room_players = p_player_count
+	room_code = ""
+	active_port = 0
+	_connect_ws("Connecting to %s..." % server_url)
+
+func join_online_room(p_code: String) -> void:
+	_online_intent = "join_room"
+	_pending_online_join = p_code.to_upper()
+	active_port = 0
+	_connect_ws("Connecting to %s..." % server_url)
+
+func request_online_start() -> void:
+	assert(transport == Transport.ONLINE and _connected, "request_online_start requires an active ONLINE connection")
+	_send_ws({"type": "request_start"})
+
+func configure_online_room(p_mode_id: String, p_player_count: int) -> void:
+	if transport != Transport.ONLINE or not _connected or _ws == null:
+		return
+	_send_ws({
+		"type": "configure_room",
+		"mode_id": p_mode_id,
+		"player_count": p_player_count
+	})
+
+func _connect_ws(status_text: String) -> void:
+	assert(server_url.begins_with("ws://") or server_url.begins_with("wss://"), "server_url must start with ws:// or wss://")
+	if _ws != null:
+		_ws.close()
+		_ws = null
+	transport = Transport.ONLINE
+	role = Role.CLIENT
+	_is_host = false
+	_connected = false
+	latest_snapshot.clear()
+	_ws = WebSocketPeer.new()
+	var err := _ws.connect_to_url(server_url)
+	if err != OK:
+		_ws = null
+		_ws_prev_state = WebSocketPeer.STATE_CLOSED
+		var msg := "Failed to initiate WebSocket connection to %s (err=%d)" % [server_url, err]
+		connection_status_changed.emit(msg, false)
+		network_error.emit(msg)
+		return
+	_ws_prev_state = _ws.get_ready_state()
+	_ws_connect_started_ms = Time.get_ticks_msec()
+	connection_status_changed.emit(status_text, false)
+
+func sync_room_to_peers(p_room: Room) -> void:
+	_room = p_room
+	if transport == Transport.LAN and _is_host and _connected:
+		if not multiplayer.get_peers().is_empty():
+			rpc("rpc_receive_room_state", _room_to_dict(p_room))
+	elif transport == Transport.ONLINE and _is_host and _connected and _ws != null:
+		_send_ws({ "type": "sync_room", "room": _room_to_dict(p_room) })
+
+func send_guest_ready(p_ready: bool) -> void:
+	if transport == Transport.LAN:
+		rpc_id(1, "rpc_guest_ready", local_network_user_id, p_ready)
+	elif transport == Transport.ONLINE and _connected and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_send_ws({ "type": "guest_ready", "user_id": local_network_user_id, "ready": p_ready })
+
+func broadcast_start_match(p_setup: MatchSetup) -> void:
+	if transport == Transport.LAN:
+		if not multiplayer.get_peers().is_empty():
+			rpc("rpc_start_match", _match_setup_to_dict(p_setup))
+	elif transport == Transport.ONLINE and _connected and _ws != null:
+		request_online_start()
+
+func peer_id_for_user(user_id: String) -> int:
+	for pid in _peer_user_ids:
+		if _peer_user_ids[pid] == user_id:
+			return int(pid)
+	assert(false, "No peer_id found for user_id: %s" % user_id)
+	return -1
+
+func get_peer_rtt_ms(peer_id: int) -> int:
+	assert(_is_host, "Only host tracks peer RTT")
+	assert(_peer_rtts_ms.has(peer_id), "Unknown peer_id for RTT: %d" % peer_id)
+	return int(_peer_rtts_ms[peer_id])
+
+func ping_peers() -> void:
+	if not _is_host or not _connected or transport != Transport.LAN:
+		return
+	var now_ms := Time.get_ticks_msec()
+	for pid in multiplayer.get_peers():
+		rpc_id(pid, "rpc_host_ping", now_ms)
+
+func send_online_ping() -> void:
+	assert(transport == Transport.ONLINE and _connected, "send_online_ping requires an active ONLINE connection")
+	_last_ping_sent_ms = Time.get_ticks_msec()
+	_send_ws({ "type": "ping" })
+
+func send_match_action(action: String, payload: Dictionary = {}) -> void:
+	assert(is_client(), "send_match_action must only be called by a connected client")
+	assert(not action.is_empty(), "send_match_action action must not be empty")
+	if transport == Transport.LAN:
+		rpc_id(1, "rpc_match_action", action, payload)
+	elif transport == Transport.ONLINE:
+		_send_ws({
+			"type": "action",
+			"action": action,
+			"payload": payload,
+			"lag_credit_ms": 0
+		})
+	else:
+		assert(false, "Unsupported transport in send_match_action: %s" % transport)
+
+func request_rematch() -> void:
+	assert(transport == Transport.ONLINE and _connected, "request_rematch requires an active online connection")
+	_send_ws({"type": "rematch"})
+
+func send_match_snapshot(peer_id: int, snapshot: Dictionary) -> void:
+	assert(_is_host, "Only host sends match snapshots")
+	rpc_id(peer_id, "rpc_receive_match_snapshot", snapshot)
+
+func _setup_multiplayer_signals() -> void:
+	if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
+		multiplayer.connected_to_server.connect(_on_connected_to_server)
+	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
+		multiplayer.connection_failed.connect(_on_connection_failed)
+	if not multiplayer.server_disconnected.is_connected(_on_server_disconnected):
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
+	if not multiplayer.peer_connected.is_connected(_on_peer_connected):
+		multiplayer.peer_connected.connect(_on_peer_connected)
+	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+
+func _process(_delta: float) -> void:
+	if transport == Transport.LAN and _peer != null:
+		_peer.poll()
+	elif transport == Transport.ONLINE and _ws != null:
+		_poll_ws()
+
+func _poll_ws() -> void:
+	_ws.poll()
+	var state := _ws.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		if _ws_prev_state != WebSocketPeer.STATE_OPEN:
+			_ws_prev_state = WebSocketPeer.STATE_OPEN
+			_on_ws_connected()
+		# A handler may call disconnect_all(), which nulls _ws mid-loop.
+		while _ws != null and _ws.get_available_packet_count() > 0:
+			var text := _ws.get_packet().get_string_from_utf8()
+			var parsed = JSON.parse_string(text)
+			assert(parsed is Dictionary, "Expected JSON Dictionary from server, got: %s" % text)
+			_handle_ws_message(parsed)
+	elif state == WebSocketPeer.STATE_CLOSED:
+		var code := _ws.get_close_code()
+		var reason := _ws.get_close_reason()
+		var was_open := (_ws_prev_state == WebSocketPeer.STATE_OPEN)
+		_ws_prev_state = WebSocketPeer.STATE_CLOSED
+		_ws = null
+		if was_open:
+			_on_ws_disconnected(code, reason)
+		else:
+			_on_ws_connection_failed(code, reason)
+	else:
+		_ws_prev_state = state
+		if state == WebSocketPeer.STATE_CONNECTING and Time.get_ticks_msec() - _ws_connect_started_ms >= WS_CONNECT_TIMEOUT_MS:
+			_ws.close()
+			_ws = null
+			_ws_prev_state = WebSocketPeer.STATE_CLOSED
+			_on_ws_connection_failed(-1, "Connection timed out after %d ms" % WS_CONNECT_TIMEOUT_MS)
+
+func _on_connected_to_server() -> void:
+	_connected = true
+	connection_status_changed.emit("Connected to LAN host", true)
+	rpc_id(1, "rpc_request_room_state", local_network_user_id, local_display_name)
+
+func _on_connection_failed() -> void:
+	_connected = false
+	connection_status_changed.emit("Connection failed", false)
+	network_error.emit("Failed to connect to host")
+
+func _on_server_disconnected() -> void:
+	_connected = false
+	_is_host = false
+	connection_status_changed.emit("Disconnected from host", false)
+	network_error.emit("Host disconnected")
+
+func _on_peer_connected(peer_id: int) -> void:
+	_peer_rtts_ms[peer_id] = 0
+	if _is_host and _room != null:
+		rpc_id(peer_id, "rpc_receive_room_state", _room_to_dict(_room))
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	var uid := str(_peer_user_ids.get(peer_id, ""))
+	_peer_user_ids.erase(peer_id)
+	_peer_rtts_ms.erase(peer_id)
+	if not uid.is_empty():
+		peer_left_match.emit(peer_id, uid)
+
+func _on_ws_connected() -> void:
+	_connected = true
+	connection_status_changed.emit("Connected to %s" % server_url, true)
+	match _online_intent:
+		"create_room":
+			_send_ws({
+				"type": "create_room",
+				"mode_id": _online_room_mode,
+				"player_count": _online_room_players,
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+		"join_room":
+			_send_ws({
+				"type": "join_room",
+				"room_code": _pending_online_join,
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+		_:
+			_send_ws({
+				"type": "queue",
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+	_online_intent = ""
+
+func _on_ws_connection_failed(code: int, reason: String) -> void:
+	_connected = false
+	_is_host = false
+	var detail := reason if not reason.is_empty() else "code=%d" % code
+	var msg := "Could not connect to server %s (%s)" % [server_url, detail]
+	connection_status_changed.emit("Connection failed", false)
+	network_error.emit(msg)
+
+func _on_ws_disconnected(code: int, reason: String) -> void:
+	_connected = false
+	_is_host = false
+	var detail := reason if not reason.is_empty() else "code=%d" % code
+	var msg := "Lost connection to server %s (%s)" % [server_url, detail]
+	connection_status_changed.emit("Disconnected from server", false)
+	network_error.emit(msg)
+
+func _send_ws(msg: Dictionary) -> void:
+	assert(_ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN, "_send_ws called when WebSocket is not open")
+	var json := JSON.stringify(msg)
+	var err := _ws.put_packet(json.to_utf8_buffer())
+	assert(err == OK, "Failed to send WebSocket packet: %s" % err)
+
+func _handle_ws_message(msg: Dictionary) -> void:
+	assert(msg.has("type"), "Server message missing 'type' field: %s" % str(msg))
+	var mtype := str(msg["type"])
+	match mtype:
+		"match_start":
+			assert(msg.has("setup") and msg["setup"] is Dictionary, "match_start missing 'setup' Dictionary")
+			var setup := _dict_to_match_setup(msg["setup"])
+			latest_snapshot.clear()
+			if msg.has("seat"):
+				local_seat_index = int(msg["seat"])
+			if msg.has("user_id"):
+				local_network_user_id = str(msg["user_id"])
+			elif setup.origin_mode == "server" and not setup.user_ids.has(local_network_user_id):
+				assert(not setup.user_ids.is_empty(), "Server MatchSetup user_ids must not be empty")
+				local_network_user_id = setup.user_ids[0]
+			RoomSession.remember_setup(setup)
+			match_start_received.emit(setup)
+		"rematch_started":
+			assert(msg.has("setup") and msg["setup"] is Dictionary, "rematch_started missing 'setup' Dictionary")
+			var setup := _dict_to_match_setup(msg["setup"])
+			latest_snapshot.clear()
+			if msg.has("seat"):
+				local_seat_index = int(msg["seat"])
+			if msg.has("user_id"):
+				local_network_user_id = str(msg["user_id"])
+			RoomSession.remember_setup(setup)
+			rematch_started.emit(setup)
+		"room_created", "room_state":
+			var room_data = msg.get("room", msg.get("state", {}))
+			assert(room_data is Dictionary, "%s missing 'room' Dictionary" % mtype)
+			var normalized := _normalize_room_dict(room_data)
+			room_code = str(normalized.get("room_code", room_code))
+			room_synced.emit(normalized)
+		"room_closed":
+			opponent_left_room_open = false
+			opponent_left.emit(str(msg.get("message", "Room closed")))
+		"snapshot":
+			assert(msg.has("snapshot") and msg["snapshot"] is Dictionary, "snapshot missing 'snapshot' Dictionary")
+			rpc_receive_match_snapshot(msg["snapshot"])
+		"pong":
+			if _last_ping_sent_ms > 0:
+				last_rtt_ms = maxi(Time.get_ticks_msec() - _last_ping_sent_ms, 0)
+			pong_received.emit()
+		"waiting_for_opponent":
+			assert(msg.has("message"), "waiting_for_opponent message missing 'message' field")
+			waiting_for_opponent.emit(str(msg["message"]))
+		"rematch_waiting":
+			assert(msg.has("message"), "rematch_waiting message missing 'message' field")
+			rematch_waiting.emit(str(msg["message"]))
+		"opponent_left":
+			assert(msg.has("message"), "opponent_left message missing 'message' field")
+			opponent_left_room_open = bool(msg.get("room_open", false))
+			opponent_left.emit(str(msg["message"]))
+		"player_left":
+			player_left.emit(str(msg.get("name", "A player")))
+		"error":
+			assert(msg.has("message"), "error message missing 'message' field")
+			network_error.emit(str(msg["message"]))
+		_:
+			assert(false, "Unexpected server message type: %s" % mtype)
+
+func _emit_room_synced() -> void:
+	if _room != null:
+		room_synced.emit(_room_to_dict(_room))
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_request_room_state(requester_id: String, requester_name: String) -> void:
+	if _is_host and _room != null:
+		var sender_id := multiplayer.get_remote_sender_id()
+		assert(not requester_id.is_empty(), "Requester user_id must not be empty")
+		_peer_user_ids[sender_id] = requester_id
+		if _room.seat_of(requester_id) == -1 and _room.state == Room.State.OPEN:
+			for i in _room.seats.size():
+				if _room.seats[i].kind == Seat.Kind.EMPTY:
+					var seat := _room.seats[i]
+					seat.kind = Seat.Kind.JOINED
+					seat.user_id = requester_id
+					seat.display_name = requester_name
+					seat.ready = false
+					seat.joined_at_msec = Time.get_ticks_msec()
+					_room.changed.emit()
+					break
+		rpc_id(sender_id, "rpc_receive_room_state", _room_to_dict(_room))
+
+@rpc("authority", "call_remote", "unreliable")
+func rpc_host_ping(host_sent_ms: int) -> void:
+	rpc_id(1, "rpc_host_pong", host_sent_ms)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_host_pong(host_sent_ms: int) -> void:
+	assert(_is_host, "Only host handles pong")
+	var sender_id := multiplayer.get_remote_sender_id()
+	_peer_rtts_ms[sender_id] = maxi(Time.get_ticks_msec() - host_sent_ms, 0)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_match_action(action: String, payload: Dictionary) -> void:
+	assert(_is_host, "Only host handles match actions")
+	var sender_id := multiplayer.get_remote_sender_id()
+	match_action_received.emit(sender_id, action, payload)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_match_snapshot(snapshot: Dictionary) -> void:
+	latest_snapshot = snapshot
+	match_snapshot_received.emit(snapshot)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_receive_room_state(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	_room = _dict_to_room(state)
+	room_synced.emit(state)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_seat_update(seat_index: int, user_id: String, display_name: String, kind: int, p_ready: bool) -> void:
+	if _room == null:
+		return
+	if seat_index >= 0 and seat_index < _room.seats.size():
+		var seat = _room.seats[seat_index]
+		seat.user_id = user_id
+		seat.display_name = display_name
+		seat.kind = kind
+		seat.ready = p_ready
+		room_synced.emit(_room_to_dict(_room))
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_guest_ready(user_id: String, p_ready: bool) -> void:
+	if _is_host and _room != null:
+		var idx = _room.seat_of(user_id)
+		if idx != -1:
+			_room.seats[idx].ready = p_ready
+			_room.changed.emit()
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_start_match(setup_dict: Dictionary) -> void:
+	var setup = _dict_to_match_setup(setup_dict)
+	RoomSession.remember_setup(setup)
+	match_start_received.emit(setup)
+
+func _normalize_room_dict(d: Dictionary) -> Dictionary:
+	var out := d.duplicate(true)
+	if not out.has("room_code") and out.has("code"):
+		out["room_code"] = out["code"]
+	if not out.has("host_id") and out.has("hostId"):
+		out["host_id"] = out["hostId"]
+	out.erase("code")
+	out.erase("hostId")
+	var seats_data: Array = out.get("seats", [])
+	for s in seats_data:
+		if s is Dictionary and s.has("kind") and s["kind"] is String:
+			match str(s["kind"]).to_lower():
+				"host":
+					s["kind"] = Seat.Kind.HOST
+				"invited":
+					s["kind"] = Seat.Kind.INVITED
+				"joined":
+					s["kind"] = Seat.Kind.JOINED
+				"bot":
+					s["kind"] = Seat.Kind.BOT
+				_:
+					s["kind"] = Seat.Kind.EMPTY
+	return out
+
+
+func _room_to_dict(r: Room) -> Dictionary:
+	var seats_arr: Array = []
+	for s in r.seats:
+		seats_arr.append({
+			"kind": s.kind,
+			"user_id": s.user_id,
+			"display_name": s.display_name,
+			"ready": s.ready,
+			"joined_at_msec": s.joined_at_msec,
+			"invited_at_msec": s.invited_at_msec
+		})
+	return {
+		"mode_id": r.mode_id,
+		"host_id": r.host_id,
+		"state": r.state,
+		"seats": seats_arr,
+		"is_quick_play": r.is_quick_play,
+		"room_code": room_code,
+		"host_address": "%s:%d" % [_host_ip, active_port],
+		"network_mode": r.network_mode
+	}
+
+func _dict_to_room(d: Dictionary) -> Room:
+	var seats_data: Array = d.get("seats", [])
+	var mode_id: String = str(d.get("mode_id", ModeCatalog.CLASSIC))
+	var count := maxi(seats_data.size(), ModeCatalog.min_players(mode_id))
+	var r = Room.new(str(d.get("host_id", "")), "", mode_id, count)
+	r.host_id = str(d.get("host_id", ""))
+	r.state = int(d.get("state", Room.State.OPEN))
+	r.is_quick_play = bool(d.get("is_quick_play", false))
+	r.room_code = str(d.get("room_code", ""))
+	r.host_address = str(d.get("host_address", ""))
+	r.network_mode = str(d.get("network_mode", ""))
+	r.seats.clear()
+	for s_dict in seats_data:
+		var s = Seat.new()
+		s.kind = int(s_dict.get("kind", Seat.Kind.EMPTY))
+		s.user_id = str(s_dict.get("user_id", ""))
+		s.display_name = str(s_dict.get("display_name", ""))
+		s.ready = bool(s_dict.get("ready", false))
+		s.joined_at_msec = int(s_dict.get("joined_at_msec", 0))
+		s.invited_at_msec = int(s_dict.get("invited_at_msec", 0))
+		r.seats.append(s)
+	return r
+
+func _match_setup_to_dict(setup: MatchSetup) -> Dictionary:
+	return {
+		"mode_id": setup.mode_id,
+		"user_ids": setup.user_ids,
+		"display_names": setup.display_names,
+		"is_bot": setup.is_bot,
+		"bot_difficulty": setup.bot_difficulty,
+		"origin_mode": setup.origin_mode,
+		"network_mode": setup.network_mode,
+		"room_code": setup.room_code,
+		"host_address": setup.host_address
+	}
+
+func _dict_to_match_setup(d: Dictionary) -> MatchSetup:
+	var ids: Array[String] = []
+	var names: Array[String] = []
+	var bots: Array[bool] = []
+	ids.assign(d.get("user_ids", d.get("player_ids", [])))
+	names.assign(d.get("display_names", d.get("player_names", [])))
+	bots.assign(d.get("is_bot", []))
+	var setup = MatchSetup.new(str(d.get("mode_id", ModeCatalog.CLASSIC)), ids, names, bots)
+	setup.bot_difficulty = str(d.get("bot_difficulty", "hard"))
+	setup.origin_mode = str(d.get("origin_mode", "friends"))
+	setup.network_mode = str(d.get("network_mode", ""))
+	setup.room_code = str(d.get("room_code", ""))
+	setup.host_address = str(d.get("host_address", ""))
+	return setup
+
+func _on_room_found(_info: Dictionary) -> void:
+	var rooms_arr = _lan_discovery.get_known_rooms()
+	lan_rooms_updated.emit(rooms_arr)
+
+func _on_room_lost(_room_code: String) -> void:
+	var rooms_arr = _lan_discovery.get_known_rooms()
+	lan_rooms_updated.emit(rooms_arr)
+
+===== FILE: tests\test_server_rematch.gd =====
+extends SceneTree
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var server := ServerMain.new()
+	server._now_ms = Time.get_ticks_msec()
+
+	var previous_host := LanMatchHost.new(
+		ModeCatalog.create(ModeCatalog.CLASSIC, 2),
+		2,
+		{1: 0, 2: 1},
+		server._now_ms
+	)
+	previous_host.game.winner = 1
+
+	var previous_match := ServerMain.MatchState.new()
+	previous_match.host = previous_host
+	previous_match.game_mode = ModeCatalog.create(ModeCatalog.CLASSIC, 2)
+	previous_match.peers = [1, 2]
+
+	var room := ServerMain.ServerRoom.new()
+	room.code = "TEST"
+	room.mode_id = ModeCatalog.CLASSIC
+	room.player_count = 2
+	room.peers = [1, 2]
+	room.is_friend_room = true
+	room.match = previous_match
+
+	server._rooms = {"TEST": room}
+	server._peer_room = {1: "TEST", 2: "TEST"}
+	server._identities = {
+		1: {"user_id": "rematch_p1", "display_name": "P1", "ready": true},
+		2: {"user_id": "rematch_p2", "display_name": "P2", "ready": true},
+	}
+
+	server._handle_rematch_request(1)
+	assert(room.match == previous_match, "A single rematch request must wait for the other player")
+	assert(room.match.rematch_requests.has(1), "The first player's rematch vote is recorded")
+
+	server._handle_rematch_request(2)
+	assert(room.match != previous_match, "Two rematch requests start a new authoritative match")
+	assert(room.match.host.game.is_game_over() == 0, "The rematch starts with a fresh game state")
+	assert(room.match.rematch_requests.is_empty(), "Rematch votes clear after restart")
+
+	print("PASS: server waits for unanimous rematch requests")
+	quit()
+
+===== FILE: tools\test_server_ws_ping.gd =====
+extends SceneTree
+
+const SERVER_URL := "ws://localhost:8080"
+const TIMEOUT_MS := 10000
+
+func _init() -> void:
+	var ws := WebSocketPeer.new()
+	var err := ws.connect_to_url(SERVER_URL)
+	assert(err == OK, "Failed to initiate WebSocket connection to %s: %s" % [SERVER_URL, err])
+	if err != OK:
+		quit(1)
+		return
+
+	var start_ms := Time.get_ticks_msec()
+	var ping_sent := false
+	var got_pong := false
+
+	while Time.get_ticks_msec() - start_ms < TIMEOUT_MS:
+		ws.poll()
+		var state := ws.get_ready_state()
+		if state == WebSocketPeer.STATE_OPEN:
+			if not ping_sent:
+				var ping_json := JSON.stringify({"type": "ping"})
+				var send_err := ws.put_packet(ping_json.to_utf8_buffer())
+				assert(send_err == OK, "Failed to send ping: %s" % send_err)
+				print("Sent ping to %s" % SERVER_URL)
+				ping_sent = true
+
+			while ws.get_available_packet_count() > 0:
+				var text := ws.get_packet().get_string_from_utf8()
+				print("Received: %s" % text)
+				var data = JSON.parse_string(text)
+				if data is Dictionary and data.get("type", "") == "pong":
+					got_pong = true
+					break
+			if got_pong:
+				break
+		elif state == WebSocketPeer.STATE_CLOSED:
+			var code := ws.get_close_code()
+			var reason := ws.get_close_reason()
+			assert(false, "WebSocket closed unexpectedly: code=%d reason=%s" % [code, reason])
+			quit(1)
+			return
+
+		OS.delay_msec(10)
+
+	assert(ping_sent, "Timed out before WebSocket connection opened")
+	assert(got_pong, "Timed out waiting for pong reply from %s" % SERVER_URL)
+	if not got_pong:
+		quit(1)
+		return
+
+	ws.close()
+	print("PASS: Received pong reply from %s" % SERVER_URL)
+	quit(0)
+
+===== FILE: tools\test_server_two_clients.gd =====
+extends SceneTree
+
+const NetScript := preload("res://scripts/net/Net.gd")
+const DEFAULT_URL := "ws://localhost:8080"
+const TIMEOUT_MS := 10000
+const CLOCK_TOLERANCE_MS := 500
+
+
+func _make_client(url: String, uid: String, display_name: String) -> Dictionary:
+	var net := NetScript.new()
+	net.server_url = url
+	net.init(uid, display_name)
+	var state := {
+		"net": net,
+		"errors": [] as Array[String],
+		"waiting": [] as Array[String],
+		"opponent_left": [] as Array[String],
+		"setups": [] as Array[MatchSetup],
+		"snaps": [] as Array[Dictionary],
+		"pongs": [0],
+	}
+	net.network_error.connect(func(msg: String) -> void:
+		state["errors"].append(msg)
+	)
+	net.waiting_for_opponent.connect(func(msg: String) -> void:
+		state["waiting"].append(msg)
+	)
+	net.opponent_left.connect(func(msg: String) -> void:
+		state["opponent_left"].append(msg)
+	)
+	net.match_start_received.connect(func(setup: MatchSetup) -> void:
+		state["setups"].append(setup)
+	)
+	net.match_snapshot_received.connect(func(snap: Dictionary) -> void:
+		state["snaps"].append(snap)
+	)
+	net.pong_received.connect(func() -> void:
+		state["pongs"][0] += 1
+	)
+	return state
+
+
+func _cleanup_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			var net: Node = c["net"]
+			net.disconnect_all()
+			net.free()
+
+
+func _poll_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			c["net"]._process(0.016)
+
+
+func _wait_until(clients: Array, pred: Callable, timeout_ms: int) -> bool:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < timeout_ms:
+		_poll_clients(clients)
+		if pred.call():
+			return true
+		OS.delay_msec(16)
+	return pred.call()
+
+
+func _poll_for(clients: Array, duration_ms: int) -> void:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < duration_ms:
+		_poll_clients(clients)
+		OS.delay_msec(16)
+
+
+func _fail(clients: Array, msg: String) -> void:
+	printerr("FAIL: %s" % msg)
+	_cleanup_clients(clients)
+	quit(1)
+
+
+func _assert_full_clocks(clients: Array, snap: Dictionary, label: String, expected_clock_ms: int) -> bool:
+	var clk: Array = snap.get("clock_remaining_ms", [])
+	if clk.size() != 2:
+		_fail(clients, "%s expected 2 clock entries, got %s" % [label, str(clk)])
+		return false
+	for i in 2:
+		var remaining := int(clk[i])
+		if remaining < expected_clock_ms - CLOCK_TOLERANCE_MS or remaining > expected_clock_ms:
+			_fail(clients, "%s clock[%d]=%d ms outside full-clock tolerance [%d, %d]" % [
+				label, i, remaining, expected_clock_ms - CLOCK_TOLERANCE_MS, expected_clock_ms
+			])
+			return false
+	return true
+
+
+func _init() -> void:
+	var env_url := OS.get_environment("SERVER_URL")
+	var url := env_url if not env_url.is_empty() else DEFAULT_URL
+	var expected_clock_ms := ModeCatalog.create("classic", 2).rules.clock_ms
+	var all_clients: Array = []
+
+	var a := _make_client(url, "client_a", "Client A")
+	var b := _make_client(url, "client_b", "Client B")
+	all_clients = [a, b]
+
+	# (a) Connect A, verify waiting_for_opponent, wait 3s, then connect B and verify full clock
+	print("Connecting Client A to %s..." % url)
+	a["net"].connect_online()
+	if not _wait_until([a], func() -> bool:
+		return not a["waiting"].is_empty() or not a["errors"].is_empty()
+	, TIMEOUT_MS):
+		_fail(all_clients, "Timed out waiting for Client A waiting_for_opponent")
+		return
+	if not a["errors"].is_empty():
+		_fail(all_clients, "Client A connection error: %s" % str(a["errors"]))
+		return
+	print("PASS: Client A received waiting_for_opponent ('%s')" % a["waiting"][0])
+
+	print("Waiting 3000 ms before connecting Client B...")
+	_poll_for([a], 3000)
+	if not a["setups"].is_empty() or not a["snaps"].is_empty():
+		_fail(all_clients, "Match started prematurely while only Client A was connected")
+		return
+
+	print("Connecting Client B to %s..." % url)
+	b["net"].connect_online()
+	if not _wait_until(all_clients, func() -> bool:
+		return (not a["setups"].is_empty() and not a["snaps"].is_empty() and not b["setups"].is_empty() and not b["snaps"].is_empty()) or not a["errors"].is_empty() or not b["errors"].is_empty()
+	, TIMEOUT_MS):
+		_fail(all_clients, "Timed out waiting for match_start + initial snapshot on A & B")
+		return
+	if not a["errors"].is_empty() or not b["errors"].is_empty():
+		_fail(all_clients, "Connection errors during A/B start: A=%s B=%s" % [str(a["errors"]), str(b["errors"])])
+		return
+
+	var net_a: Node = a["net"]
+	var net_b: Node = b["net"]
+	if net_a.local_seat_index < 0 or net_b.local_seat_index < 0 or net_a.local_seat_index == net_b.local_seat_index:
+		_fail(all_clients, "Expected distinct valid seats in match_start (A=%d, B=%d)" % [net_a.local_seat_index, net_b.local_seat_index])
+		return
+	print("PASS: Distinct seats in match_start (A seat=%d, B seat=%d)" % [net_a.local_seat_index, net_b.local_seat_index])
+
+	if not _assert_full_clocks(all_clients, a["snaps"][0], "Client A initial", expected_clock_ms):
+		return
+	if not _assert_full_clocks(all_clients, b["snaps"][0], "Client B initial", expected_clock_ms):
+		return
+	print("PASS: Initial clocks are full after 3s wait (A=%s, B=%s, expected~%d ms)" % [
+		str(a["snaps"][0]["clock_remaining_ms"]), str(b["snaps"][0]["clock_remaining_ms"]), expected_clock_ms
+	])
+
+	# Ping check (>= 1)
+	net_a.send_online_ping()
+	net_b.send_online_ping()
+	if not _wait_until(all_clients, func() -> bool:
+		return (a["pongs"][0] >= 1 and b["pongs"][0] >= 1) or not a["errors"].is_empty() or not b["errors"].is_empty()
+	, 5000):
+		_fail(all_clients, "Timed out waiting for pong_received (A=%d, B=%d)" % [a["pongs"][0], b["pongs"][0]])
+		return
+	print("PASS: Both clients received pong >= 1 (A=%d rtt=%dms, B=%d rtt=%dms)" % [
+		a["pongs"][0], net_a.last_rtt_ms, b["pongs"][0], net_b.last_rtt_ms
+	])
+
+	# Turn checks: out-of-turn rejected, in-turn updates both
+	var snap_a_0: Dictionary = a["snaps"].back()
+	var snap_b_0: Dictionary = b["snaps"].back()
+	var a_has_turn := int(snap_a_0.get("current_player", -1)) == 0
+	var b_has_turn := int(snap_b_0.get("current_player", -1)) == 0
+	if a_has_turn == b_has_turn:
+		_fail(all_clients, "Expected exactly one client to have the turn")
+		return
+
+	var active := a if a_has_turn else b
+	var idle := b if a_has_turn else a
+	var active_label := "A" if a_has_turn else "B"
+	var idle_label := "B" if a_has_turn else "A"
+
+	var count_a_before: int = a["snaps"].size()
+	var count_b_before: int = b["snaps"].size()
+	var err_idle_before: int = idle["errors"].size()
+	var draw_pile_before := int(snap_a_0.get("draw_pile_size", -1))
+	var hand_sizes_a_before: Array = snap_a_0.get("hand_sizes", []).duplicate()
+
+	idle["net"].send_match_action("pick_up", {})
+	if not _wait_until(all_clients, func() -> bool:
+		return idle["errors"].size() > err_idle_before
+	, 5000):
+		_fail(all_clients, "Timed out waiting for rejection error on out-of-turn action from Client %s" % idle_label)
+		return
+	_poll_for(all_clients, 200)
+	if a["snaps"].size() != count_a_before or b["snaps"].size() != count_b_before:
+		_fail(all_clients, "Out-of-turn action produced unexpected snapshot")
+		return
+	var snap_a_after_reject: Dictionary = a["snaps"].back()
+	if int(snap_a_after_reject.get("draw_pile_size", -1)) != draw_pile_before or snap_a_after_reject.get("hand_sizes", []) != hand_sizes_a_before:
+		_fail(all_clients, "Out-of-turn action mutated game state")
+		return
+	print("PASS: Out-of-turn action by Client %s rejected ('%s') with no state change" % [idle_label, idle["errors"].back()])
+
+	count_a_before = a["snaps"].size()
+	count_b_before = b["snaps"].size()
+	var err_a_before: int = a["errors"].size()
+	var err_b_before: int = b["errors"].size()
+	active["net"].send_match_action("pick_up", {})
+	if not _wait_until(all_clients, func() -> bool:
+		return (a["snaps"].size() > count_a_before and b["snaps"].size() > count_b_before) or a["errors"].size() > err_a_before or b["errors"].size() > err_b_before
+	, 5000):
+		_fail(all_clients, "Timed out waiting for snapshots on both clients after Client %s pick_up" % active_label)
+		return
+	if a["errors"].size() > err_a_before or b["errors"].size() > err_b_before:
+		_fail(all_clients, "Unexpected error during in-turn pick_up: A=%s B=%s" % [str(a["errors"]), str(b["errors"])])
+		return
+	print("PASS: In-turn pick_up by Client %s updated snapshots on BOTH clients (draw_pile %d->%d)" % [
+		active_label, draw_pile_before, int(a["snaps"].back()["draw_pile_size"])
+	])
+
+	# (c) Third client mid-match must be rejected with explicit error
+	var c := _make_client(url, "client_c", "Client C")
+	all_clients.append(c)
+	c["net"].connect_online()
+	if not _wait_until(all_clients, func() -> bool:
+		return not c["errors"].is_empty() or not c["setups"].is_empty()
+	, 5000):
+		_fail(all_clients, "Timed out waiting for 3rd client rejection error")
+		return
+	if not c["setups"].is_empty():
+		_fail(all_clients, "3rd client unexpectedly received match_start")
+		return
+	print("PASS: 3rd client mid-match rejected with error: '%s'" % c["errors"][0])
+	_cleanup_clients([c])
+	all_clients.erase(c)
+
+	# (b) Disconnect A mid-match -> B receives opponent_left; then new pair starts fresh match
+	_cleanup_clients([a])
+	all_clients.erase(a)
+	if not _wait_until([b], func() -> bool:
+		return not b["opponent_left"].is_empty()
+	, 5000):
+		_fail(all_clients, "Timed out waiting for Client B opponent_left after Client A disconnected")
+		return
+	print("PASS: Client B received opponent_left ('%s')" % b["opponent_left"][0])
+
+	_cleanup_clients([b])
+	all_clients.erase(b)
+	_poll_for([], 200)
+
+	# New pair C2 and D2 without restarting container
+	var c2 := _make_client(url, "client_c2", "Client C2")
+	var d2 := _make_client(url, "client_d2", "Client D2")
+	all_clients = [c2, d2]
+
+	c2["net"].connect_online()
+	if not _wait_until([c2], func() -> bool:
+		return not c2["waiting"].is_empty() or not c2["errors"].is_empty()
+	, TIMEOUT_MS):
+		_fail(all_clients, "Timed out waiting for Client C2 waiting_for_opponent on fresh match")
+		return
+	if not c2["errors"].is_empty():
+		_fail(all_clients, "Client C2 error on fresh match: %s" % str(c2["errors"]))
+		return
+
+	d2["net"].connect_online()
+	if not _wait_until(all_clients, func() -> bool:
+		return (not c2["setups"].is_empty() and not c2["snaps"].is_empty() and not d2["setups"].is_empty() and not d2["snaps"].is_empty()) or not c2["errors"].is_empty() or not d2["errors"].is_empty()
+	, TIMEOUT_MS):
+		_fail(all_clients, "Timed out waiting for fresh match_start + snapshot on C2 & D2")
+		return
+	if not c2["errors"].is_empty() or not d2["errors"].is_empty():
+		_fail(all_clients, "Errors during fresh match start: C2=%s D2=%s" % [str(c2["errors"]), str(d2["errors"])])
+		return
+	if c2["net"].local_seat_index == d2["net"].local_seat_index or c2["net"].local_seat_index < 0 or d2["net"].local_seat_index < 0:
+		_fail(all_clients, "Invalid/duplicate seats on fresh match: C2=%d D2=%d" % [c2["net"].local_seat_index, d2["net"].local_seat_index])
+		return
+	if not _assert_full_clocks(all_clients, c2["snaps"][0], "Fresh match C2", expected_clock_ms):
+		return
+	print("PASS: Fresh match started for new pair (C2 seat=%d, D2 seat=%d, clock=%s)" % [
+		c2["net"].local_seat_index, d2["net"].local_seat_index, str(c2["snaps"][0]["clock_remaining_ms"])
+	])
+
+	_cleanup_clients(all_clients)
+	quit(0)
+
+===== FILE: tools\test_server_four_clients.gd =====
+extends SceneTree
+
+const NetScript := preload("res://scripts/net/Net.gd")
+const DEFAULT_URL := "ws://localhost:8080"
+const TIMEOUT_MS := 10000
+const CLOCK_TOLERANCE_MS := 500
+
+
+func _make_client(url: String, uid: String, display_name: String) -> Dictionary:
+	var net := NetScript.new()
+	net.server_url = url
+	net.init(uid, display_name)
+	var state := {
+		"net": net,
+		"errors": [] as Array[String],
+		"waiting": [] as Array[String],
+		"opponent_left": [] as Array[String],
+		"setups": [] as Array[MatchSetup],
+		"snaps": [] as Array[Dictionary],
+	}
+	net.network_error.connect(func(msg: String) -> void:
+		state["errors"].append(msg)
+	)
+	net.waiting_for_opponent.connect(func(msg: String) -> void:
+		state["waiting"].append(msg)
+	)
+	net.opponent_left.connect(func(msg: String) -> void:
+		state["opponent_left"].append(msg)
+	)
+	net.match_start_received.connect(func(setup: MatchSetup) -> void:
+		state["setups"].append(setup)
+	)
+	net.match_snapshot_received.connect(func(snap: Dictionary) -> void:
+		state["snaps"].append(snap)
+	)
+	return state
+
+
+func _cleanup_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			var net: Node = c["net"]
+			net.disconnect_all()
+			net.free()
+
+
+func _poll_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			c["net"]._process(0.016)
+
+
+func _wait_until(clients: Array, pred: Callable, timeout_ms: int) -> bool:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < timeout_ms:
+		_poll_clients(clients)
+		if pred.call():
+			return true
+		OS.delay_msec(16)
+	return pred.call()
+
+
+func _poll_for(clients: Array, duration_ms: int) -> void:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < duration_ms:
+		_poll_clients(clients)
+		OS.delay_msec(16)
+
+
+func _fail(clients: Array, msg: String) -> void:
+	printerr("FAIL: %s" % msg)
+	_cleanup_clients(clients)
+	quit(1)
+
+
+func _count_active(snap: Dictionary) -> int:
+	var act: Array = snap.get("active", [])
+	var cnt := 0
+	for v in act:
+		if bool(v):
+			cnt += 1
+	return cnt
+
+
+func _init() -> void:
+	var env_url := OS.get_environment("SERVER_URL")
+	var url := env_url if not env_url.is_empty() else DEFAULT_URL
+	var expected_clock_ms := ModeCatalog.create("classic", 4).rules.clock_ms
+
+	var clients: Array = [
+		_make_client(url, "p0", "P0"),
+		_make_client(url, "p1", "P1"),
+		_make_client(url, "p2", "P2"),
+		_make_client(url, "p3", "P3"),
+	]
+
+	# Connect first 3 clients and verify waiting_for_opponent with no match_start yet
+	for i in 3:
+		var c: Dictionary = clients[i]
+		c["net"].connect_online()
+		if not _wait_until(clients.slice(0, i + 1), func() -> bool:
+			return not c["waiting"].is_empty() or not c["errors"].is_empty()
+		, TIMEOUT_MS):
+			_fail(clients, "Timed out waiting for P%d waiting_for_opponent" % i)
+			return
+		if not c["errors"].is_empty():
+			_fail(clients, "P%d connection error: %s" % [i, str(c["errors"])])
+			return
+		if not c["setups"].is_empty():
+			_fail(clients, "Match started prematurely with only %d clients" % (i + 1))
+			return
+	print("PASS: First 3 clients received waiting_for_opponent without premature match_start")
+
+	# Connect 4th client -> match starts for all 4
+	clients[3]["net"].connect_online()
+	if not _wait_until(clients, func() -> bool:
+		for c in clients:
+			if not c["errors"].is_empty():
+				return true
+			if c["setups"].is_empty() or c["snaps"].is_empty():
+				return false
+		return true
+	, TIMEOUT_MS):
+		_fail(clients, "Timed out waiting for 4-player match_start + snapshots")
+		return
+
+	var seats := {}
+	for i in 4:
+		var c: Dictionary = clients[i]
+		if not c["errors"].is_empty():
+			_fail(clients, "P%d error: %s" % [i, str(c["errors"])])
+			return
+		var seat: int = c["net"].local_seat_index
+		if seat < 0 or seat >= 4 or seats.has(seat):
+			_fail(clients, "Duplicate or invalid seat for P%d: %d" % [i, seat])
+			return
+		seats[seat] = true
+		var clk: Array = c["snaps"][0].get("clock_remaining_ms", [])
+		if clk.size() != 4:
+			_fail(clients, "Expected 4 clocks in P%d snapshot, got %s" % [i, str(clk)])
+			return
+		for k in 4:
+			if int(clk[k]) < expected_clock_ms - CLOCK_TOLERANCE_MS:
+				_fail(clients, "P%d clock[%d]=%d too low" % [i, k, int(clk[k])])
+				return
+	print("PASS: 4-player match_start with distinct seats (0..3) and 4 full clocks")
+
+	# 5th client rejected
+	var extra := _make_client(url, "p4", "P4")
+	extra["net"].connect_online()
+	if not _wait_until(clients + [extra], func() -> bool:
+		return not extra["errors"].is_empty() or not extra["setups"].is_empty()
+	, 5000):
+		_fail(clients + [extra], "Timed out waiting for 5th client rejection")
+		return
+	if not extra["setups"].is_empty():
+		_fail(clients + [extra], "5th client unexpectedly received match_start")
+		return
+	print("PASS: 5th client rejected mid-match ('%s')" % extra["errors"][0])
+	_cleanup_clients([extra])
+
+	# Disconnect P1 (seat 1) mid-match -> game must CONTINUE with P0, P2, P3 (3 active)
+	var snap_counts := [clients[0]["snaps"].size(), 0, clients[2]["snaps"].size(), clients[3]["snaps"].size()]
+	_cleanup_clients([clients[1]])
+	var remaining := [clients[0], clients[2], clients[3]]
+	if not _wait_until(remaining, func() -> bool:
+		return clients[0]["snaps"].size() > snap_counts[0] and clients[2]["snaps"].size() > snap_counts[2] and clients[3]["snaps"].size() > snap_counts[3]
+	, 5000):
+		_fail(remaining, "Remaining 3 clients did not receive snapshot after P1 left")
+		return
+	_poll_for(remaining, 200)
+	for c in remaining:
+		if not c["opponent_left"].is_empty():
+			_fail(remaining, "Remaining client unexpectedly received opponent_left while 3 players remain")
+			return
+		var latest: Dictionary = c["snaps"].back()
+		if int(latest.get("winner", -1)) != 0 or _count_active(latest) != 3:
+			_fail(remaining, "Expected ongoing 3-player match after P1 left, got winner=%s active=%d" % [
+				str(latest.get("winner")), _count_active(latest)
+			])
+			return
+	print("PASS: P1 left -> game continued with 3 active players (winner=0)")
+
+	# Active player among remaining 3 takes a turn -> all 3 get snapshot
+	var active_idx := -1
+	for idx in remaining.size():
+		if int(remaining[idx]["snaps"].back().get("current_player", -1)) == 0:
+			active_idx = idx
+			break
+	if active_idx == -1:
+		_fail(remaining, "No remaining player has current_player == 0")
+		return
+	var before_3 := [remaining[0]["snaps"].size(), remaining[1]["snaps"].size(), remaining[2]["snaps"].size()]
+	var draw_before := int(remaining[0]["snaps"].back()["draw_pile_size"])
+	remaining[active_idx]["net"].send_match_action("pick_up", {})
+	if not _wait_until(remaining, func() -> bool:
+		return remaining[0]["snaps"].size() > before_3[0] and remaining[1]["snaps"].size() > before_3[1] and remaining[2]["snaps"].size() > before_3[2]
+	, 5000):
+		_fail(remaining, "Timed out waiting for all 3 remaining clients to receive pick_up snapshot")
+		return
+	if int(remaining[0]["snaps"].back()["draw_pile_size"]) >= draw_before:
+		_fail(remaining, "Expected draw_pile_size to decrease after pick_up in 3-player continuation")
+		return
+	print("PASS: Remaining 3 players continued playing (draw_pile %d->%d)" % [
+		draw_before, int(remaining[0]["snaps"].back()["draw_pile_size"])
+	])
+
+	# Disconnect P2 -> game continues with 2 active players (P0, P3)
+	var before_2 := [clients[0]["snaps"].size(), clients[3]["snaps"].size()]
+	_cleanup_clients([clients[2]])
+	var two_left := [clients[0], clients[3]]
+	if not _wait_until(two_left, func() -> bool:
+		return clients[0]["snaps"].size() > before_2[0] and clients[3]["snaps"].size() > before_2[1]
+	, 5000):
+		_fail(two_left, "Remaining 2 clients did not receive snapshot after P2 left")
+		return
+	if int(clients[0]["snaps"].back().get("winner", -1)) != 0 or _count_active(clients[0]["snaps"].back()) != 2:
+		_fail(two_left, "Expected ongoing 2-player match after P2 left")
+		return
+	print("PASS: P2 left -> game continued with 2 active players (winner=0)")
+
+	# Disconnect P3 -> only P0 remains -> P0 receives opponent_left
+	_cleanup_clients([clients[3]])
+	if not _wait_until([clients[0]], func() -> bool:
+		return not clients[0]["opponent_left"].is_empty()
+	, 5000):
+		_fail([clients[0]], "Expected P0 to receive opponent_left when P3 disconnected")
+		return
+	print("PASS: Last opponent P3 left -> P0 received opponent_left ('%s')" % clients[0]["opponent_left"][0])
+
+	_cleanup_clients([clients[0]])
+	quit(0)
+
+===== FILE: tools\test_server_friend_room.gd =====
+extends SceneTree
+
+const NetScript := preload("res://scripts/net/Net.gd")
+const DEFAULT_URL := "ws://localhost:8080"
+const TIMEOUT_MS := 10000
+
+
+func _make_client(url: String, uid: String, display_name: String) -> Dictionary:
+	var net := NetScript.new()
+	net.server_url = url
+	net.init(uid, display_name)
+	var state := {
+		"net": net,
+		"errors": [] as Array[String],
+		"rooms": [] as Array[Dictionary],
+		"setups": [] as Array[MatchSetup],
+		"snaps": [] as Array[Dictionary],
+		"opponent_left": [] as Array[String],
+	}
+	net.network_error.connect(func(msg: String) -> void:
+		state["errors"].append(msg)
+	)
+	net.room_synced.connect(func(room_dict: Dictionary) -> void:
+		state["rooms"].append(room_dict)
+	)
+	net.match_start_received.connect(func(setup: MatchSetup) -> void:
+		state["setups"].append(setup)
+	)
+	net.match_snapshot_received.connect(func(snap: Dictionary) -> void:
+		state["snaps"].append(snap)
+	)
+	net.opponent_left.connect(func(msg: String) -> void:
+		state["opponent_left"].append(msg)
+	)
+	return state
+
+
+func _cleanup_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			var net: Node = c["net"]
+			net.disconnect_all()
+			net.free()
+
+
+func _poll_clients(clients: Array) -> void:
+	for c in clients:
+		if c != null and c.has("net") and is_instance_valid(c["net"]):
+			c["net"]._process(0.016)
+
+
+func _wait_until(clients: Array, pred: Callable, timeout_ms: int) -> bool:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < timeout_ms:
+		_poll_clients(clients)
+		if pred.call():
+			return true
+		OS.delay_msec(16)
+	return pred.call()
+
+
+func _poll_for(clients: Array, duration_ms: int) -> void:
+	var start_ms := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start_ms < duration_ms:
+		_poll_clients(clients)
+		OS.delay_msec(16)
+
+
+func _last_room(state: Dictionary) -> Dictionary:
+	var rooms: Array = state["rooms"]
+	return rooms.back() if not rooms.is_empty() else {}
+
+
+func _room_code(state: Dictionary) -> String:
+	return str(_last_room(state).get("room_code", ""))
+
+
+func _seat_index(state: Dictionary, user_id: String) -> int:
+	var seats: Array = _last_room(state).get("seats", [])
+	for i in seats.size():
+		if str(seats[i].get("user_id", "")) == user_id:
+			return i
+	return -1
+
+
+func _fail(clients: Array, message: String) -> void:
+	push_error("FAIL: " + message)
+	_cleanup_clients(clients)
+	quit(1)
+
+
+func _initialize() -> void:
+	var all: Array = []
+	var host := _make_client(DEFAULT_URL, "friend_host", "Host")
+	var guest := _make_client(DEFAULT_URL, "friend_guest", "Guest")
+	all.append(host)
+	all.append(guest)
+
+	print("Creating online friend room...")
+	host["net"].host_online_room("classic", 2)
+	if not _wait_until(all, func() -> bool:
+		return not _room_code(host).is_empty()
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for host room code")
+		return
+
+	var code := _room_code(host)
+	if code.length() != 6:
+		_fail(all, "Expected a 6-character room code, got '%s'" % code)
+		return
+	print("PASS: Host created room %s" % code)
+
+	if _seat_index(host, "friend_host") != 0:
+		_fail(all, "Host was not seated at index 0")
+		return
+	print("PASS: Host is seated at index 0")
+
+	print("Attempting a bad code join...")
+	var bad := _make_client(DEFAULT_URL, "friend_bad", "Bad")
+	all.append(bad)
+	bad["net"].join_online_room("ZZZZZZ")
+	if not _wait_until(all, func() -> bool:
+		return (bad["errors"] as Array).size() > 0
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for bad room code rejection")
+		return
+	print("PASS: Bad room code rejected ('%s')" % str((bad["errors"] as Array).back()))
+	bad["net"].disconnect_all()
+
+	print("Guest joining room %s..." % code)
+	guest["net"].join_online_room(code)
+	if not _wait_until(all, func() -> bool:
+		var guest_room := _last_room(guest)
+		var host_room := _last_room(host)
+		return guest_room.get("seats", []).size() == 2 \
+			and _seat_index(guest, "friend_guest") == 1 \
+			and host_room.get("seats", []).size() == 2 \
+			and _seat_index(host, "friend_guest") == 1
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for guest to join room")
+		return
+	print("PASS: Guest joined room at index 1; both clients show 2 seats")
+
+	print("Attempting to join a full room...")
+	var full := _make_client(DEFAULT_URL, "friend_full", "Full")
+	all.append(full)
+	full["net"].join_online_room(code)
+	if not _wait_until(all, func() -> bool:
+		return (full["errors"] as Array).size() > 0
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for full-room rejection")
+		return
+	print("PASS: Full room rejected ('%s')" % str((full["errors"] as Array).back()))
+	full["net"].disconnect_all()
+
+	print("Host starting friend match...")
+	host["net"].request_online_start()
+	if not _wait_until(all, func() -> bool:
+		return (host["setups"] as Array).size() > 0 \
+			and (guest["setups"] as Array).size() > 0 \
+			and (host["snaps"] as Array).size() > 0 \
+			and (guest["snaps"] as Array).size() > 0
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for friend match start/snapshots")
+		return
+
+	var host_setup: MatchSetup = (host["setups"] as Array).back()
+	var guest_setup: MatchSetup = (guest["setups"] as Array).back()
+	if host_setup.room_code != code or guest_setup.room_code != code:
+		_fail(all, "Match setup room_code mismatch: host='%s' guest='%s' expected='%s'" % [host_setup.room_code, guest_setup.room_code, code])
+		return
+	if host_setup.origin_mode != "friends" or guest_setup.origin_mode != "friends":
+		_fail(all, "Friend match origin_mode must be 'friends', got host='%s' guest='%s'" % [host_setup.origin_mode, guest_setup.origin_mode])
+		return
+	if host_setup.network_mode != "online_server" or guest_setup.network_mode != "online_server":
+		_fail(all, "Friend match network_mode must be 'online_server', got host='%s' guest='%s'" % [host_setup.network_mode, guest_setup.network_mode])
+		return
+	if host["net"].local_seat_index != 0 or guest["net"].local_seat_index != 1:
+		_fail(all, "Seat assignment mismatch: host=%d guest=%d" % [host["net"].local_seat_index, guest["net"].local_seat_index])
+		return
+	print("PASS: Both clients received a server-authoritative friend match (room=%s, seats=0/1)" % code)
+
+	var host_snap: Dictionary = (host["snaps"] as Array).back()
+	var guest_snap: Dictionary = (guest["snaps"] as Array).back()
+	if host_snap.is_empty() or guest_snap.is_empty():
+		_fail(all, "Initial snapshots were empty")
+		return
+	if (host_snap.get("hand_sizes", []) as Array).size() != 2:
+		_fail(all, "Expected 2 hand sizes in snapshot, got %s" % str(host_snap.get("hand_sizes", [])))
+		return
+	print("PASS: Both clients received initial authoritative snapshots (hand_sizes=%s)" % str(host_snap.get("hand_sizes", [])))
+
+	var current_player := int(host_snap.get("current_player", -1))
+	var acting := host if host["net"].local_seat_index == current_player else guest
+	var acting_label := "Host" if acting == host else "Guest"
+	var count_host_before: int = (host["snaps"] as Array).size()
+	var count_guest_before: int = (guest["snaps"] as Array).size()
+	var draw_before := int(host_snap.get("draw_pile_size", -1))
+	acting["net"].send_match_action("pick_up", {})
+	if not _wait_until(all, func() -> bool:
+		return (host["snaps"] as Array).size() > count_host_before \
+			and (guest["snaps"] as Array).size() > count_guest_before
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for friend-room action broadcast")
+		return
+	var host_after: Dictionary = (host["snaps"] as Array).back()
+	if int(host_after.get("draw_pile_size", -1)) != draw_before - 1:
+		_fail(all, "In-turn pick_up did not advance draw pile (before=%d after=%d)" % [draw_before, int(host_after.get("draw_pile_size", -1))])
+		return
+	print("PASS: In-turn action by %s broadcast to both clients (draw_pile %d->%d)" % [acting_label, draw_before, int(host_after.get("draw_pile_size", -1))])
+
+	print("Disconnecting guest to verify host is notified...")
+	var left_before: int = (host["opponent_left"] as Array).size()
+	guest["net"].disconnect_all()
+	if not _wait_until(all, func() -> bool:
+		return (host["opponent_left"] as Array).size() > left_before
+	, TIMEOUT_MS):
+		_fail(all, "Timed out waiting for host opponent_left after guest disconnect")
+		return
+	print("PASS: Host was notified that the guest disconnected ('%s')" % str((host["opponent_left"] as Array).back()))
+
+	print("ALL FRIEND ROOM CHECKS PASSED")
+	_cleanup_clients(all)
+	quit(0)
+

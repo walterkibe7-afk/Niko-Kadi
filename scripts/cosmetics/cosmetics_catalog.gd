@@ -191,46 +191,119 @@ static func is_known_deck(deck_id: String) -> bool:
 
 static func get_arenas() -> Array[ArenaThemeData]:
 	var arenas: Array[ArenaThemeData] = []
-
-	var lounge := ArenaThemeData.new()
-	lounge.id = "emerald_lounge"
-	lounge.display_name = "Parlor Cream"
-	lounge.description = "Signature warm cream cloth with crisp espresso ink borders."
-	lounge.primary_tint = Color(1.0, 1.0, 1.0, 1.0)
-	lounge.vignette_color = Color(0.10, 0.08, 0.07, 0.16)
-	lounge.accent_gold = Color(0.78, 0.35, 0.09, 1.0)
-	lounge.unlock_cost = 0
-	arenas.append(lounge)
-
-	var midnight := ArenaThemeData.new()
-	midnight.id = "midnight_parlor"
-	midnight.display_name = "Midnight Slate"
-	midnight.description = "Deep ink-slate felt built for late-night high-stakes Kadi."
-	midnight.primary_tint = Color(0.62, 0.78, 0.88, 1.0)
-	midnight.vignette_color = Color(0.05, 0.07, 0.12, 0.24)
-	midnight.accent_gold = Color(0.85, 0.72, 0.44, 1.0)
-	midnight.unlock_cost = 200
-	arenas.append(midnight)
-
-	var royal_hall := ArenaThemeData.new()
-	royal_hall.id = "crimson_club"
-	royal_hall.display_name = "Oxblood Study"
-	royal_hall.description = "Warm mahogany-oxblood study cloth with archival ivory cards."
-	royal_hall.primary_tint = Color(0.95, 0.72, 0.68, 1.0)
-	royal_hall.vignette_color = Color(0.16, 0.05, 0.05, 0.22)
-	royal_hall.accent_gold = Color(0.88, 0.44, 0.20, 1.0)
-	royal_hall.unlock_cost = 350
-	arenas.append(royal_hall)
-
-	var imperial := ArenaThemeData.new()
-	imperial.id = "imperial_jade"
-	imperial.display_name = "Atelier Linen"
-	imperial.description = "Sunlit woven tournament linen reserved for circuit veterans."
-	imperial.primary_tint = Color(0.88, 0.90, 0.84, 1.0)
-	imperial.vignette_color = Color(0.08, 0.10, 0.08, 0.18)
-	imperial.accent_gold = Color(0.56, 0.12, 0.15, 1.0)
-	imperial.unlock_cost = 500
-	arenas.append(imperial)
+	var definitions: Array[Dictionary] = [
+		{
+			"id": "emerald_lounge",
+			"display_name": "Atelier Parchment",
+			"description": "Warm parchment cloth with crisp espresso ink borders.",
+			"unlock_cost": 0,
+			"outer_bg_color": Color("#DDD3C1"),
+			"board_bg_color": Color("#F3EBDD"),
+			"frame_border_color": Color("#3B291C"),
+			"inner_trim_color": Color(0.541, 0.353, 0.212, 0.38),
+			"is_light_board": true,
+		},
+		{
+			"id": "midnight_parlor",
+			"display_name": "Slate Parlor",
+			"description": "Deep ink-slate felt for late-night high-stakes Kadi.",
+			"unlock_cost": 200,
+			"outer_bg_color": Color("#171A21"),
+			"board_bg_color": Color("#242830"),
+			"frame_border_color": Color("#2B2118"),
+			"inner_trim_color": Color(0.937, 0.910, 0.855, 0.24),
+			"is_light_board": false,
+		},
+		{
+			"id": "crimson_club",
+			"display_name": "Oxblood Salon",
+			"description": "Rich oxblood cloth with archival ivory accents.",
+			"unlock_cost": 350,
+			"outer_bg_color": Color("#2B0B0E"),
+			"board_bg_color": Color("#4B151B"),
+			"frame_border_color": Color("#33170F"),
+			"inner_trim_color": Color(0.957, 0.878, 0.776, 0.26),
+			"is_light_board": false,
+		},
+		{
+			"id": "imperial_jade",
+			"display_name": "Espresso Vault",
+			"description": "A dark espresso table with burnished bronze trim.",
+			"unlock_cost": 500,
+			"outer_bg_color": Color("#16110E"),
+			"board_bg_color": Color("#261E19"),
+			"frame_border_color": Color("#4E3320"),
+			"inner_trim_color": Color(0.867, 0.827, 0.761, 0.28),
+			"is_light_board": false,
+		},
+		{
+			"id": "sunlit_sandstone",
+			"display_name": "Sandstone Courtyard",
+			"description": "Sunlit sandstone and warm woven tournament linen.",
+			"unlock_cost": 650,
+			"outer_bg_color": Color("#CCA072"),
+			"board_bg_color": Color("#F0D9B5"),
+			"frame_border_color": Color("#4D2B16"),
+			"inner_trim_color": Color(0.549, 0.290, 0.133, 0.36),
+			"is_light_board": true,
+		},
+		{
+			"id": "cobalt_observatory",
+			"display_name": "Cobalt Observatory",
+			"description": "Midnight-blue felt with celestial brass detailing.",
+			"unlock_cost": 800,
+			"outer_bg_color": Color("#0D1A2B"),
+			"board_bg_color": Color("#18304D"),
+			"frame_border_color": Color("#4B3A21"),
+			"inner_trim_color": Color(0.863, 0.729, 0.471, 0.34),
+			"is_light_board": false,
+		},
+		{
+			"id": "botanical_veranda",
+			"display_name": "Botanical Veranda",
+			"description": "Garden-green felt framed by soft ivory details.",
+			"unlock_cost": 950,
+			"outer_bg_color": Color("#13241B"),
+			"board_bg_color": Color("#223F31"),
+			"frame_border_color": Color("#3D2919"),
+			"inner_trim_color": Color(0.894, 0.878, 0.808, 0.28),
+			"is_light_board": false,
+		},
+		{
+			"id": "amethyst_velvet",
+			"display_name": "Amethyst Velvet",
+			"description": "Regal amethyst felt with velvet-warm highlights.",
+			"unlock_cost": 1150,
+			"outer_bg_color": Color("#1A0D23"),
+			"board_bg_color": Color("#331B45"),
+			"frame_border_color": Color("#2E161E"),
+			"inner_trim_color": Color(0.949, 0.878, 0.831, 0.30),
+			"is_light_board": false,
+		},
+		{
+			"id": "obsidian_atelier",
+			"display_name": "Obsidian Brass",
+			"description": "Polished obsidian felt edged with antique brass.",
+			"unlock_cost": 1400,
+			"outer_bg_color": Color("#100F0E"),
+			"board_bg_color": Color("#201D1A"),
+			"frame_border_color": Color("#543E1E"),
+			"inner_trim_color": Color(0.855, 0.678, 0.369, 0.40),
+			"is_light_board": false,
+		},
+	]
+	for definition in definitions:
+		var arena := ArenaThemeData.new()
+		arena.id = str(definition["id"])
+		arena.display_name = str(definition["display_name"])
+		arena.description = str(definition["description"])
+		arena.unlock_cost = int(definition["unlock_cost"])
+		arena.outer_bg_color = definition["outer_bg_color"]
+		arena.board_bg_color = definition["board_bg_color"]
+		arena.frame_border_color = definition["frame_border_color"]
+		arena.inner_trim_color = definition["inner_trim_color"]
+		arena.is_light_board = bool(definition["is_light_board"])
+		arenas.append(arena)
 
 	return arenas
 

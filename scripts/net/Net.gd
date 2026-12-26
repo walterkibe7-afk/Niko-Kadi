@@ -9,7 +9,14 @@ signal match_snapshot_received(snapshot: Dictionary)
 signal peer_left_match(peer_id: int, user_id: String)
 signal waiting_for_opponent(message: String)
 signal opponent_left(message: String)
+signal player_left(player_name: String)
+
+# True when the last opponent_left left the room open for the remaining players.
+var opponent_left_room_open := false
 signal network_error(message: String)
+signal rematch_waiting(message: String)
+signal rematch_started(setup: MatchSetup)
+signal match_result_received(result: Dictionary)
 
 signal pong_received()
 
@@ -19,9 +26,11 @@ enum Role { HOST, CLIENT }
 const ServerConfigScript := preload("res://scripts/net/ServerConfig.gd")
 const DEFAULT_LAN_PORT := 7350
 const WS_CONNECT_TIMEOUT_MS := 5000
+const DEVICE_ID_PATH := "user://kadi_device_id.txt"
 
 var server_url: String = ServerConfigScript.SERVER_URL
 var latest_snapshot: Dictionary = {}
+var device_id: String = ""
 
 var transport: Transport = Transport.LAN
 var role: Role = Role.HOST
@@ -43,6 +52,10 @@ var _connected: bool = false
 var _is_host: bool = false
 var _room: Room = null
 var _pending_online_join: String = ""
+var _online_intent: String = ""
+var _online_queue_type: String = "casual"
+var _online_room_mode: String = ModeCatalog.CLASSIC
+var _online_room_players: int = 2
 var _peer_user_ids: Dictionary = {}
 var _peer_rtts_ms: Dictionary = {}
 
@@ -51,10 +64,29 @@ static var instance = null
 func _ready() -> void:
 	instance = self
 	set_process_mode(Node.PROCESS_MODE_ALWAYS)
+	_load_or_create_device_id()
 	_lan_discovery = LanDiscovery.new()
 	_lan_discovery.room_found.connect(_on_room_found)
 	_lan_discovery.room_lost.connect(_on_room_lost)
 	add_child(_lan_discovery)
+
+
+func _load_or_create_device_id() -> void:
+	if FileAccess.file_exists(DEVICE_ID_PATH):
+		var existing := FileAccess.open(DEVICE_ID_PATH, FileAccess.READ)
+		if existing != null:
+			device_id = existing.get_as_text().strip_edges()
+			existing.close()
+	if not device_id.is_empty():
+		return
+	var crypto := Crypto.new()
+	device_id = crypto.generate_random_bytes(16).hex_encode()
+	if device_id.is_empty():
+		device_id = "device-%d-%d" % [int(Time.get_unix_time_from_system() * 1000.0), randi()]
+	var file := FileAccess.open(DEVICE_ID_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(device_id)
+		file.close()
 
 static func get_instance():
 	return instance
@@ -98,6 +130,10 @@ func disconnect_all() -> void:
 	_room = null
 	room_code = ""
 	_pending_online_join = ""
+	_online_intent = ""
+	_online_queue_type = "casual"
+	_online_room_mode = ModeCatalog.CLASSIC
+	_online_room_players = 2
 	_peer_user_ids.clear()
 	_peer_rtts_ms.clear()
 	latest_snapshot.clear()
@@ -192,18 +228,37 @@ func join_lan_room(p_ip: String, p_port: int) -> void:
 	_setup_multiplayer_signals()
 	connection_status_changed.emit("Connecting to %s:%d..." % [_host_ip, active_port], true)
 
-func connect_online() -> void:
+func connect_online(queue_type: String = "casual") -> void:
+	_online_intent = "queue"
+	_online_queue_type = "ranked" if queue_type == "ranked" else "casual"
 	_connect_ws("Connecting to %s..." % server_url)
 
-func host_online_room(_p_mode_id: String, _p_player_count: int) -> void:
-	room_code = _generate_room_code()
+func host_online_room(p_mode_id: String, p_player_count: int) -> void:
+	_online_intent = "create_room"
+	_online_room_mode = p_mode_id
+	_online_room_players = p_player_count
+	room_code = ""
 	active_port = 0
 	_connect_ws("Connecting to %s..." % server_url)
 
 func join_online_room(p_code: String) -> void:
+	_online_intent = "join_room"
 	_pending_online_join = p_code.to_upper()
 	active_port = 0
 	_connect_ws("Connecting to %s..." % server_url)
+
+func request_online_start() -> void:
+	assert(transport == Transport.ONLINE and _connected, "request_online_start requires an active ONLINE connection")
+	_send_ws({"type": "request_start"})
+
+func configure_online_room(p_mode_id: String, p_player_count: int) -> void:
+	if transport != Transport.ONLINE or not _connected or _ws == null:
+		return
+	_send_ws({
+		"type": "configure_room",
+		"mode_id": p_mode_id,
+		"player_count": p_player_count
+	})
 
 func _connect_ws(status_text: String) -> void:
 	assert(server_url.begins_with("ws://") or server_url.begins_with("wss://"), "server_url must start with ws:// or wss://")
@@ -233,21 +288,21 @@ func sync_room_to_peers(p_room: Room) -> void:
 	if transport == Transport.LAN and _is_host and _connected:
 		if not multiplayer.get_peers().is_empty():
 			rpc("rpc_receive_room_state", _room_to_dict(p_room))
-	elif transport == Transport.ONLINE and _is_host and _ws != null:
+	elif transport == Transport.ONLINE and _is_host and _connected and _ws != null:
 		_send_ws({ "type": "sync_room", "room": _room_to_dict(p_room) })
 
 func send_guest_ready(p_ready: bool) -> void:
 	if transport == Transport.LAN:
 		rpc_id(1, "rpc_guest_ready", local_network_user_id, p_ready)
-	elif transport == Transport.ONLINE and _ws != null:
+	elif transport == Transport.ONLINE and _connected and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_send_ws({ "type": "guest_ready", "user_id": local_network_user_id, "ready": p_ready })
 
 func broadcast_start_match(p_setup: MatchSetup) -> void:
 	if transport == Transport.LAN:
 		if not multiplayer.get_peers().is_empty():
 			rpc("rpc_start_match", _match_setup_to_dict(p_setup))
-	elif transport == Transport.ONLINE and _ws != null:
-		_send_ws({ "type": "start_match", "setup": _match_setup_to_dict(p_setup) })
+	elif transport == Transport.ONLINE and _connected and _ws != null:
+		request_online_start()
 
 func peer_id_for_user(user_id: String) -> int:
 	for pid in _peer_user_ids:
@@ -288,9 +343,17 @@ func send_match_action(action: String, payload: Dictionary = {}) -> void:
 	else:
 		assert(false, "Unsupported transport in send_match_action: %s" % transport)
 
+func request_rematch() -> void:
+	assert(transport == Transport.ONLINE and _connected, "request_rematch requires an active online connection")
+	_send_ws({"type": "rematch"})
+
 func send_match_snapshot(peer_id: int, snapshot: Dictionary) -> void:
 	assert(_is_host, "Only host sends match snapshots")
 	rpc_id(peer_id, "rpc_receive_match_snapshot", snapshot)
+
+func send_match_action_error(peer_id: int, message: String) -> void:
+	assert(_is_host, "Only host reports match action errors")
+	rpc_id(peer_id, "rpc_receive_match_action_error", message)
 
 func _setup_multiplayer_signals() -> void:
 	if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
@@ -317,7 +380,8 @@ func _poll_ws() -> void:
 		if _ws_prev_state != WebSocketPeer.STATE_OPEN:
 			_ws_prev_state = WebSocketPeer.STATE_OPEN
 			_on_ws_connected()
-		while _ws.get_available_packet_count() > 0:
+		# A handler may call disconnect_all(), which nulls _ws mid-loop.
+		while _ws != null and _ws.get_available_packet_count() > 0:
 			var text := _ws.get_packet().get_string_from_utf8()
 			var parsed = JSON.parse_string(text)
 			assert(parsed is Dictionary, "Expected JSON Dictionary from server, got: %s" % text)
@@ -371,6 +435,31 @@ func _on_peer_disconnected(peer_id: int) -> void:
 func _on_ws_connected() -> void:
 	_connected = true
 	connection_status_changed.emit("Connected to %s" % server_url, true)
+	match _online_intent:
+		"create_room":
+			_send_ws({
+				"type": "create_room",
+				"mode_id": _online_room_mode,
+				"player_count": _online_room_players,
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+		"join_room":
+			_send_ws({
+				"type": "join_room",
+				"room_code": _pending_online_join,
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+		_:
+			_send_ws({
+				"type": "queue",
+				"queue_type": _online_queue_type,
+				"device_id": device_id,
+				"user_id": local_network_user_id,
+				"display_name": local_display_name
+			})
+	_online_intent = ""
 
 func _on_ws_connection_failed(code: int, reason: String) -> void:
 	_connected = false
@@ -411,6 +500,25 @@ func _handle_ws_message(msg: Dictionary) -> void:
 				local_network_user_id = setup.user_ids[0]
 			RoomSession.remember_setup(setup)
 			match_start_received.emit(setup)
+		"rematch_started":
+			assert(msg.has("setup") and msg["setup"] is Dictionary, "rematch_started missing 'setup' Dictionary")
+			var setup := _dict_to_match_setup(msg["setup"])
+			latest_snapshot.clear()
+			if msg.has("seat"):
+				local_seat_index = int(msg["seat"])
+			if msg.has("user_id"):
+				local_network_user_id = str(msg["user_id"])
+			RoomSession.remember_setup(setup)
+			rematch_started.emit(setup)
+		"room_created", "room_state":
+			var room_data = msg.get("room", msg.get("state", {}))
+			assert(room_data is Dictionary, "%s missing 'room' Dictionary" % mtype)
+			var normalized := _normalize_room_dict(room_data)
+			room_code = str(normalized.get("room_code", room_code))
+			room_synced.emit(normalized)
+		"room_closed":
+			opponent_left_room_open = false
+			opponent_left.emit(str(msg.get("message", "Room closed")))
 		"snapshot":
 			assert(msg.has("snapshot") and msg["snapshot"] is Dictionary, "snapshot missing 'snapshot' Dictionary")
 			rpc_receive_match_snapshot(msg["snapshot"])
@@ -421,9 +529,28 @@ func _handle_ws_message(msg: Dictionary) -> void:
 		"waiting_for_opponent":
 			assert(msg.has("message"), "waiting_for_opponent message missing 'message' field")
 			waiting_for_opponent.emit(str(msg["message"]))
+		"rematch_waiting":
+			assert(msg.has("message"), "rematch_waiting message missing 'message' field")
+			rematch_waiting.emit(str(msg["message"]))
 		"opponent_left":
 			assert(msg.has("message"), "opponent_left message missing 'message' field")
+			opponent_left_room_open = bool(msg.get("room_open", false))
 			opponent_left.emit(str(msg["message"]))
+		"player_left":
+			player_left.emit(str(msg.get("name", "A player")))
+		"match_result":
+			assert(msg.has("match_id") and msg.has("winner") and msg.has("reason") and msg.has("rp_delta") and msg.has("new_rp") and msg.has("coins") and msg.has("xp"), "match_result missing fields")
+			var result := {
+				"match_id": str(msg["match_id"]),
+				"winner": int(msg["winner"]),
+				"reason": str(msg["reason"]),
+				"rp_delta": int(msg["rp_delta"]),
+				"new_rp": int(msg["new_rp"]),
+				"coins": int(msg["coins"]),
+				"xp": int(msg["xp"])
+			}
+			assert(result["reason"] == "win" or result["reason"] == "forfeit", "match_result reason must be win or forfeit")
+			match_result_received.emit(result)
 		"error":
 			assert(msg.has("message"), "error message missing 'message' field")
 			network_error.emit(str(msg["message"]))
@@ -474,6 +601,10 @@ func rpc_receive_match_snapshot(snapshot: Dictionary) -> void:
 	latest_snapshot = snapshot
 	match_snapshot_received.emit(snapshot)
 
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_match_action_error(message: String) -> void:
+	network_error.emit(message)
+
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_receive_room_state(state: Dictionary) -> void:
 	if state.is_empty():
@@ -506,6 +637,31 @@ func rpc_start_match(setup_dict: Dictionary) -> void:
 	var setup = _dict_to_match_setup(setup_dict)
 	RoomSession.remember_setup(setup)
 	match_start_received.emit(setup)
+
+func _normalize_room_dict(d: Dictionary) -> Dictionary:
+	var out := d.duplicate(true)
+	if not out.has("room_code") and out.has("code"):
+		out["room_code"] = out["code"]
+	if not out.has("host_id") and out.has("hostId"):
+		out["host_id"] = out["hostId"]
+	out.erase("code")
+	out.erase("hostId")
+	var seats_data: Array = out.get("seats", [])
+	for s in seats_data:
+		if s is Dictionary and s.has("kind") and s["kind"] is String:
+			match str(s["kind"]).to_lower():
+				"host":
+					s["kind"] = Seat.Kind.HOST
+				"invited":
+					s["kind"] = Seat.Kind.INVITED
+				"joined":
+					s["kind"] = Seat.Kind.JOINED
+				"bot":
+					s["kind"] = Seat.Kind.BOT
+				_:
+					s["kind"] = Seat.Kind.EMPTY
+	return out
+
 
 func _room_to_dict(r: Room) -> Dictionary:
 	var seats_arr: Array = []
@@ -560,6 +716,7 @@ func _match_setup_to_dict(setup: MatchSetup) -> Dictionary:
 		"is_bot": setup.is_bot,
 		"bot_difficulty": setup.bot_difficulty,
 		"origin_mode": setup.origin_mode,
+		"is_ranked": setup.is_ranked,
 		"network_mode": setup.network_mode,
 		"room_code": setup.room_code,
 		"host_address": setup.host_address
@@ -575,6 +732,7 @@ func _dict_to_match_setup(d: Dictionary) -> MatchSetup:
 	var setup = MatchSetup.new(str(d.get("mode_id", ModeCatalog.CLASSIC)), ids, names, bots)
 	setup.bot_difficulty = str(d.get("bot_difficulty", "hard"))
 	setup.origin_mode = str(d.get("origin_mode", "friends"))
+	setup.is_ranked = bool(d.get("is_ranked", setup.origin_mode == "ranked"))
 	setup.network_mode = str(d.get("network_mode", ""))
 	setup.room_code = str(d.get("room_code", ""))
 	setup.host_address = str(d.get("host_address", ""))

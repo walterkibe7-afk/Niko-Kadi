@@ -197,7 +197,7 @@ func _build_ui() -> void:
 	_rank_div_lbl = UrbanTheme.make_label("GOLD DIVISION", 22, UrbanTheme.INK_ESPRESSO, "ui")
 	_rank_div_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	div_row.add_child(_rank_div_lbl)
-	_rank_rp_lbl = UrbanTheme.make_label("1180 RP", 28, UrbanTheme.ACCENT_OXBLOOD, "condensed")
+	_rank_rp_lbl = UrbanTheme.make_label("0 RP", 28, UrbanTheme.ACCENT_OXBLOOD, "condensed")
 	div_row.add_child(_rank_rp_lbl)
 
 	_rank_bar = UrbanTheme.make_progress_bar(40.0, UrbanTheme.ACCENT_OXBLOOD, 14)

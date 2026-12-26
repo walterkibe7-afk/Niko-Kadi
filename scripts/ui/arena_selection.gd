@@ -76,8 +76,7 @@ func _refresh() -> void:
 	_coins_lbl.text = "%d C" % coins
 
 	var focused := CosmeticsCatalog.get_arena(_focused_id)
-	var swatch_bg := UrbanTheme.BG_DIRTY_CREAM if focused.id == "emerald_lounge" else focused.primary_tint.darkened(0.42)
-	_stage_box.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(swatch_bg, UrbanTheme.INK_ESPRESSO, 18, 2, 0.0))
+	_stage_box.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(focused.board_bg_color, focused.frame_border_color, 18, 2, 0.0))
 	_stage_title.text = focused.display_name.to_upper()
 	_stage_desc.text = focused.description
 
@@ -96,10 +95,10 @@ func _refresh() -> void:
 		var card := UrbanTheme.make_glass_card("elevated" if is_focus else "base", 14, 20)
 		_grid.add_child(card["panel"])
 
-		var sw := ColorRect.new()
+		var sw := Panel.new()
 		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sw.custom_minimum_size = Vector2(0, 68)
-		sw.color = UrbanTheme.BG_DIRTY_CREAM if arena.id == "emerald_lounge" else Color("#2D3A4B") if arena.id == "imperial_jade" else arena.primary_tint.darkened(0.40)
+		sw.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(arena.board_bg_color, arena.frame_border_color, 8, 2, 0.0))
 		card["vbox"].add_child(sw)
 		card["vbox"].add_child(UrbanTheme.make_label(arena.display_name, 21, UrbanTheme.INK_ESPRESSO, "ui"))
 		card["vbox"].add_child(UrbanTheme.make_label("EQUIPPED" if arena.id == selected_id else ("OWNED" if is_owned else "%d COINS" % arena.unlock_cost), 18, UrbanTheme.ACCENT_OXBLOOD if arena.id == selected_id else UrbanTheme.INK_MUTED, "condensed"))

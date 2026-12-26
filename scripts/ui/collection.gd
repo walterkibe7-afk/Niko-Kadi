@@ -5,6 +5,7 @@ signal back_requested
 signal navigate_requested(screen_id: String)
 
 var _tab: String = "decks"
+var initial_tab: String = ""
 var _coins_lbl: Label
 var _tab_row: HBoxContainer
 var _deck_list: GridContainer
@@ -13,6 +14,8 @@ var _preview_modal: PanelContainer
 
 
 func _ready() -> void:
+	if initial_tab in ["decks", "backs", "avatars", "frames"]:
+		_tab = initial_tab
 	_build_ui()
 	_rebuild_list()
 

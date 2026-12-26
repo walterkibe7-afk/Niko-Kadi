@@ -60,7 +60,8 @@ func _init(p_mode: GameMode, p_player_count: int) -> void:
 		pickup_memory.append([0.0, 0.0, 0.0, 0.0])
 
 
-func start_game() -> void:
+func start_game(starting_player: int = 0) -> void:
+	assert(starting_player >= 0 and starting_player < player_count, "Starting player is out of range")
 	draw_pile = Deck.new()
 	draw_pile.build()
 	draw_pile.shuffle()
@@ -77,7 +78,7 @@ func start_game() -> void:
 
 	discard_pile.append(starter)
 	current_suit = starter.suit
-	current_player = 0
+	current_player = starting_player
 
 	var sizes: Array[String] = []
 	for p in player_count:

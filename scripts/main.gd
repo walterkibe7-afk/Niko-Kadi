@@ -16,11 +16,15 @@ const TABLE_SCENE := preload("res://scenes/table.tscn")
 
 var _active_scene: Node = null
 var _active_overlay: Node = null
-var _pending_is_ranked: bool = false
 var _in_friends_room_match: bool = false
 
 
 func _ready() -> void:
+	var net := get_node("/root/Net")
+	if not net.rematch_started.is_connected(_on_server_rematch_started):
+		net.rematch_started.connect(_on_server_rematch_started)
+	if not net.match_result_received.is_connected(_on_match_result_received):
+		net.match_result_received.connect(_on_match_result_received)
 	var prog := get_node("/root/Progression")
 	_play_music("lobby")
 	if prog.onboarding_completed:
@@ -55,7 +59,6 @@ func _on_welcome_completed(chosen_name: String) -> void:
 func _show_dashboard(show_tutorial: bool) -> void:
 	_play_music("lobby")
 	_in_friends_room_match = false
-	_pending_is_ranked = false
 	_clear_active()
 	var dash := DASHBOARD_SCENE.instantiate() as Dashboard
 	dash.navigate_requested.connect(_navigate_to)
@@ -139,17 +142,32 @@ func _on_online_match_requested(setup: MatchSetup) -> void:
 	_open_table(false, false)
 
 
-func _open_table(from_friends_room: bool, is_ranked: bool) -> void:
+func _open_table(from_friends_room: bool, _is_ranked: bool) -> void:
 	assert(RoomSession.setup != null, "RoomSession.setup must be set before opening table.tscn")
+	RoomSession.remember_setup(RoomSession.setup)
 	_play_music("table")
 	_clear_active()
 	_in_friends_room_match = from_friends_room
-	_pending_is_ranked = is_ranked
 	var table := TABLE_SCENE.instantiate() as Table
 	table.match_finished.connect(_on_match_finished)
 	table.exit_to_dashboard_requested.connect(_on_table_exit_requested)
+	table.rematch_requested.connect(_on_table_rematch_requested)
 	add_child(table)
 	_active_scene = table
+
+
+func _on_table_rematch_requested() -> void:
+	var setup := RoomSession.clone_last_setup()
+	assert(setup != null, "A previous match setup is required for rematch")
+	Dashboard.set_match_setup(setup)
+	_open_table(false, setup.is_ranked)
+
+
+func _on_server_rematch_started(setup: MatchSetup) -> void:
+	if not (_active_scene is Table):
+		return
+	Dashboard.set_match_setup(setup)
+	_open_table(false, setup.is_ranked)
 
 
 func _on_table_exit_requested() -> void:
@@ -179,10 +197,20 @@ func _finish_active_friends_room() -> void:
 
 func _on_match_finished(player_won: bool) -> void:
 	var prog := get_node("/root/Progression")
-	if _pending_is_ranked:
+	var setup := RoomSession.last_setup
+	if setup != null and setup.is_ranked:
+		if setup.network_mode.begins_with("online"):
+			return
 		prog.record_ranked_result(player_won)
-	else:
-		prog.record_match_result(player_won)
+		return
+	prog.record_match_result(player_won)
+
+
+func _on_match_result_received(result: Dictionary) -> void:
+	var net := get_node("/root/Net")
+	var prog := get_node("/root/Progression")
+	var player_won := int(net.local_seat_index) == int(result.get("winner", -1))
+	prog.apply_server_ranked_result(result, player_won)
 
 
 func _navigate_to(screen_id: String) -> void:
@@ -211,10 +239,16 @@ func _navigate_to(screen_id: String) -> void:
 			_open_sub_screen(ARENA_SELECTION_SCENE)
 		"collection":
 			_play_music("lobby")
-			_open_sub_screen(COLLECTION_SCENE)
+			_open_collection("decks")
+		"collection_avatars":
+			_play_music("lobby")
+			_open_collection("avatars")
 		"profile":
 			_play_music("lobby")
 			_open_sub_screen(PROFILE_SCENE)
+		"achievements":
+			_play_music("lobby")
+			_open_code_screen(AchievementsScreen.new())
 		"game_pass":
 			_play_music("lobby")
 			_open_sub_screen(GAME_PASS_SCENE)
@@ -250,6 +284,15 @@ func _open_sub_screen(packed: PackedScene) -> void:
 	_active_scene = screen
 
 
+func _open_collection(tab_id: String) -> void:
+	_clear_active()
+	var screen := COLLECTION_SCENE.instantiate() as CollectionScreen
+	screen.initial_tab = tab_id
+	_wire_screen_signals(screen)
+	add_child(screen)
+	_active_scene = screen
+
+
 func _open_code_screen(screen: Control) -> void:
 	_clear_active()
 	_wire_screen_signals(screen)
@@ -259,7 +302,10 @@ func _open_code_screen(screen: Control) -> void:
 
 func _wire_screen_signals(screen: Node) -> void:
 	if screen.has_signal("back_requested"):
-		screen.back_requested.connect(func() -> void: _show_dashboard(false))
+		if screen is AchievementsScreen:
+			screen.back_requested.connect(func() -> void: _navigate_to("profile"))
+		else:
+			screen.back_requested.connect(func() -> void: _show_dashboard(false))
 	if screen.has_signal("navigate_requested"):
 		screen.navigate_requested.connect(_navigate_to)
 	if screen.has_signal("solo_table_requested"):

@@ -1,0 +1,19 @@
+Card movement SFX use CC0 recordings from Freesound. Files are converted from
+the public high-quality Ogg previews to mono 44.1 kHz PCM WAV for the game.
+
+sfx_card_play.wav
+  "Playing Card Deal Variation 1" by el_boss
+  https://freesound.org/people/el_boss/sounds/571577/
+  License: CC0 1.0
+
+sfx_card_draw.wav
+  "Playing cards being delt" by SomeoneCool15
+  https://freesound.org/people/SomeoneCool15/sounds/423769/
+  License: CC0 1.0
+
+sfx_card_shuffle.wav
+  "cards riffle shuffle.wav" by 5ro4
+  https://freesound.org/people/5ro4/sounds/611107/
+  License: CC0 1.0
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

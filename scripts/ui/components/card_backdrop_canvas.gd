@@ -30,6 +30,27 @@ var _lattice_layer: Control
 var _suits_layer: Control
 var _cards_layer: Control
 var _scrim_rect: ColorRect
+var _card_motion: Array[Dictionary] = []
+var _motion_time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_motion_time += delta
+	var amp_x := size.x * 0.018
+	var amp_y := size.y * 0.010
+	for entry in _card_motion:
+		var card: TextureRect = entry["node"]
+		if not is_instance_valid(card):
+			continue
+		var t := _motion_time
+		var phase: float = entry["phase"]
+		var speed: float = entry["speed"]
+		var offset := Vector2(
+			sin(t * speed + phase) * amp_x,
+			cos(t * speed * 0.8 + phase * 1.3) * amp_y
+		)
+		card.position = entry["base_position"] + offset
+		card.rotation_degrees = float(entry["base_rotation"]) + sin(t * speed * 0.65 + phase * 0.7) * 3.0
 
 
 func _ready() -> void:
@@ -79,6 +100,7 @@ func _ensure_layers() -> void:
 func rebuild_composition() -> void:
 	if not is_inside_tree() or size.x <= 0.0:
 		return
+	_card_motion.clear()
 	for c in _suits_layer.get_children():
 		c.queue_free()
 	for c in _cards_layer.get_children():
@@ -140,6 +162,14 @@ func _add_card_art(cfg: Dictionary) -> void:
 	card_rect.rotation_degrees = float(cfg["rot"])
 	card_rect.modulate = Color(1, 1, 1, float(cfg["alpha"]))
 	_cards_layer.add_child(card_rect)
+	var card_index := _card_motion.size()
+	_card_motion.append({
+		"node": card_rect,
+		"base_position": card_rect.position,
+		"base_rotation": card_rect.rotation_degrees,
+		"phase": float(card_index) * 1.7,
+		"speed": 0.55 + 0.12 * float(card_index % 4),
+	})
 
 
 func _resolve_deck_skin(deck_id: String) -> DeckSkinData:

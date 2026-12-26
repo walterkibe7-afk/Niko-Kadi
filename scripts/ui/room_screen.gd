@@ -67,7 +67,9 @@ func _ready() -> void:
 	_connect_network_signals()
 
 	# If returning from a multiplayer match back to open lobby, keep existing room if active
+	var resumed := false
 	if _service.room != null and _net().is_network_active():
+		resumed = true
 		_room = _service.room
 		if _net().is_client():
 			_joined_as_guest = true
@@ -79,7 +81,11 @@ func _ready() -> void:
 		_ensure_local_room()
 
 	_build_ui()
-	_activate_mode(_transport, _role)
+	if resumed:
+		_status_message = "Back in the lobby."
+		_refresh()
+	else:
+		_activate_mode(_transport, _role)
 
 
 func _exit_tree() -> void:
@@ -359,6 +365,8 @@ func _build_ui() -> void:
 func _activate_mode(new_transport: String, new_role: String) -> void:
 	_transport = new_transport
 	_role = new_role
+	RoomSession.preferred_lobby_transport = new_transport
+	RoomSession.preferred_lobby_role = new_role
 	_joined_as_guest = false
 	_guest_ready = false
 	_status_is_error = false
@@ -369,6 +377,10 @@ func _activate_mode(new_transport: String, new_role: String) -> void:
 	if _service.room != null and _service.room.state == Room.State.OPEN:
 		_service.leave_room()
 	_ensure_local_room()
+	if _transport == "online":
+		_room.network_mode = "online_server"
+		_room.room_code = ""
+		_status_message = "Connecting to online server..."
 
 	if _role == "host":
 		if _transport == "lan":
@@ -389,7 +401,7 @@ func _activate_mode(new_transport: String, new_role: String) -> void:
 
 
 func _on_room_changed() -> void:
-	if _role == "host" and _net().is_host() and _room != null:
+	if _role == "host" and _transport == "lan" and _net().is_host() and _room != null:
 		_net().sync_room_to_peers(_room)
 	_refresh()
 
@@ -445,6 +457,10 @@ func _on_room_synced(room_dict: Dictionary) -> void:
 
 
 func _on_match_start_received(setup: MatchSetup) -> void:
+	if _room != null:
+		_room.state = Room.State.IN_GAME
+		if not setup.room_code.is_empty():
+			_room.room_code = setup.room_code
 	setup.origin_mode = "friends"
 	match_requested.emit(setup)
 
@@ -489,7 +505,7 @@ func _refresh() -> void:
 
 	_header_right_lbl.text = "%d SEATS" % _room.player_count()
 
-	_bots_button.visible = is_host
+	_bots_button.visible = is_host and _transport != "online"
 	_start_button.visible = is_host
 	_ready_button.visible = _joined_as_guest
 
@@ -594,15 +610,15 @@ func _refresh_seats() -> void:
 
 		match seat.kind:
 			Seat.Kind.EMPTY:
-				if is_host:
+				if is_host and _transport != "online":
 					row.add_child(_row_button("+ Add Bot", _on_add_bot_pressed.bind(i), "secondary"))
 			Seat.Kind.INVITED:
 				if is_host:
 					row.add_child(_row_button("Cancel", _on_remove_guest_pressed.bind(seat.user_id), "ghost"))
 			Seat.Kind.JOINED:
-				if is_host:
+				if is_host and _transport != "online":
 					row.add_child(_row_button("Kick", _on_remove_guest_pressed.bind(seat.user_id), "oxblood"))
-				else:
+				elif not is_host:
 					var tag := UrbanTheme.make_label("READY" if seat.ready else "WAIT", 19, UrbanTheme.ACCENT_TERRACOTTA if seat.ready else UrbanTheme.INK_MUTED, "condensed")
 					row.add_child(tag)
 			Seat.Kind.BOT:
@@ -644,6 +660,8 @@ func _on_config_changed(_index: int) -> void:
 	var mode_id: String = _mode_picker.get_item_metadata(_mode_picker.selected)
 	var count: int = _count_picker.get_item_metadata(_count_picker.selected)
 	_room.configure(_room.host_id, mode_id, count)
+	if _transport == "online":
+		_net().configure_online_room(mode_id, count)
 
 
 func _on_remove_guest_pressed(user_id: String) -> void:
@@ -678,14 +696,38 @@ func _on_join_online_code_pressed() -> void:
 
 
 func _on_toggle_guest_ready() -> void:
+	if _transport == "online" and not _net().is_network_active():
+		_status_is_error = true
+		_status_message = "Not connected to the online server. Rejoin the room."
+		_refresh()
+		return
 	_guest_ready = not _guest_ready
 	_net().send_guest_ready(_guest_ready)
 	_refresh()
 
 
 func _on_start_pressed() -> void:
+	var blocker := _room.start_blocker()
+	if blocker != "":
+		_status_is_error = true
+		_status_message = blocker
+		_refresh()
+		return
+
+	if _transport == "online":
+		if not _net().is_network_active():
+			_status_is_error = true
+			_status_message = "Not connected to the online server. Re-host the room."
+			_refresh()
+			return
+		_status_is_error = false
+		_status_message = "Starting online match..."
+		_net().request_online_start()
+		_refresh()
+		return
+
 	var setup := _room.start(_room.host_id)
-	setup.network_mode = "lan_host" if _transport == "lan" else "online_host"
+	setup.network_mode = "lan_host"
 	setup.room_code = _room.room_code
 	setup.host_address = _room.host_address
 	setup.origin_mode = "friends"

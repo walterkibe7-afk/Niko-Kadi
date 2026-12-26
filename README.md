@@ -54,6 +54,11 @@ The full rules reference is in [docs/rules.md](docs/rules.md).
 
 Playable project under active development. Core gameplay, bots, UI, progression, and multiplayer flows are implemented and continue to evolve.
 
+See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for a source-based
+inventory of implemented features, known gaps, existing test coverage, and
+instructions for keeping the status current. The proposed online platform
+design (documentation only) is in [docs/online/](docs/online/README.md).
+
 ---
 
 Built as a personal game-development project. For questions or collaboration, reach out through the GitHub profile.

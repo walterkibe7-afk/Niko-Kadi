@@ -190,6 +190,40 @@ func test_08_lone_playable_card_not_chain_extendable_after_second_snapshot() -> 
 	tbl.free()
 
 
+func test_09_json_integer_fields_accept_integral_floats() -> void:
+	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 2)
+	var host := LanMatchHost.new(mode, 2, {1: 0, 42: 1}, 1_000)
+	host.game.current_player = 0
+	host.game.current_suit = Card.Suit.HEARTS
+	host.game.discard_pile = [Card.new(5, Card.Suit.HEARTS)]
+	host.game.hands[0] = [Card.new(7, Card.Suit.HEARTS), Card.new(9, Card.Suit.SPADES)]
+
+	var play_payload = JSON.parse_string('{"cards":[{"rank":7.0,"suit":0.0}],"declare":false}')
+	assert(host.validate_action(1, "play_cards", play_payload).is_empty(), "Integral JSON float card fields are accepted")
+	var fractional_payload = JSON.parse_string('{"cards":[{"rank":7.5,"suit":0.0}],"declare":false}')
+	assert(host.validate_action(1, "play_cards", fractional_payload) == "Invalid card", "Fractional card fields remain invalid")
+
+	host.game.awaiting_suit_choice = true
+	var suit_payload = JSON.parse_string('{"suit":2.0,"declare":false}')
+	assert(host.validate_action(1, "choose_suit", suit_payload).is_empty(), "Integral JSON float suit is accepted")
+	host.game.awaiting_suit_choice = false
+
+	host.game.awaiting_call = true
+	var call_payload = JSON.parse_string('{"rank":9.0,"suit":1.0,"declare":false}')
+	assert(host.validate_action(1, "choose_call", call_payload).is_empty(), "Integral JSON float call fields are accepted")
+
+
+func test_10_three_player_timeout_retires_flagged_clock() -> void:
+	var mode := ModeCatalog.create(ModeCatalog.CLASSIC, 3)
+	var host := LanMatchHost.new(mode, 3, {1: 0, 42: 1, 43: 2}, 1_000)
+	var timeout_ms := 1_000 + host.clock.remaining_ms[0] + 1
+
+	assert(host.tick(timeout_ms), "Expired turn is resolved")
+	assert(not host.game.active[0] and host.clock.retired[0], "Timed-out player is eliminated and retired")
+	assert(host.game.current_player != 0 and host.clock.running_player == host.game.current_player, "Next active player's clock starts")
+	assert(not host.tick(timeout_ms + 1), "Retired player is not flagged repeatedly")
+
+
 func _init() -> void:
 	run_test("01. Snapshots isolate hands and rotate fields", test_01_snapshots_isolate_hands_and_rotate_fields)
 	run_test("02. Actions, lag_credit_ms, and winner rotation", test_02_actions_lag_credit_and_winner_rotation)
@@ -198,5 +232,7 @@ func _init() -> void:
 	run_test("06. Two-card declaration eligibility matches can_declare_on_play", test_06_two_card_declaration_eligibility)
 	run_test("07. apply_snapshot_to_mirror reuses Card objects", test_07_apply_snapshot_reuses_card_objects)
 	run_test("08. Lone playable card not chain-extendable after second snapshot", test_08_lone_playable_card_not_chain_extendable_after_second_snapshot)
+	run_test("09. JSON integer fields accept integral floats", test_09_json_integer_fields_accept_integral_floats)
+	run_test("10. Three-player timeout retires flagged clock", test_10_three_player_timeout_retires_flagged_clock)
 	print("\n=== ALL LAN MATCH TESTS PASSED ===")
 	quit()

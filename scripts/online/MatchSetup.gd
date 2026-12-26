@@ -8,6 +8,7 @@ var display_names: Array[String] = []
 var is_bot: Array[bool] = []
 var bot_difficulty: String = "hard"
 var origin_mode: String = "solo"
+var is_ranked: bool = false
 var network_mode: String = ""
 var room_code: String = ""
 var host_address: String = ""
@@ -19,7 +20,8 @@ func _init(
 	p_display_names: Array[String],
 	p_is_bot: Array[bool],
 	p_bot_difficulty: String = "hard",
-	p_origin_mode: String = "solo"
+	p_origin_mode: String = "solo",
+	p_is_ranked: bool = false
 ) -> void:
 	assert(p_user_ids.size() == p_display_names.size() and p_user_ids.size() == p_is_bot.size(), "MatchSetup arrays must be the same length")
 	assert(p_user_ids.size() >= 2, "A match needs at least 2 players")
@@ -31,6 +33,7 @@ func _init(
 	is_bot = p_is_bot
 	bot_difficulty = p_bot_difficulty
 	origin_mode = p_origin_mode
+	is_ranked = p_is_ranked or p_origin_mode == "ranked"
 
 
 func is_network_host() -> bool:
@@ -44,7 +47,7 @@ func duplicate_copy() -> MatchSetup:
 	ids.assign(user_ids)
 	names.assign(display_names)
 	bots.assign(is_bot)
-	var copy = MatchSetup.new(mode_id, ids, names, bots, bot_difficulty, origin_mode)
+	var copy = MatchSetup.new(mode_id, ids, names, bots, bot_difficulty, origin_mode, is_ranked)
 	copy.network_mode = network_mode
 	copy.room_code = room_code
 	copy.host_address = host_address
