@@ -433,7 +433,7 @@ func test_jump_finish_with_declare() -> bool:
 	if not game.play_card(0, j, true):
 		print("FAIL: test_jump_finish_with_declare (play J)")
 		return false
-	if not game.declared[0] or game.unlocked[0] or game.current_player != 1:
+	if game.declared[0] or game.current_player != 1:
 		print("FAIL: test_jump_finish_with_declare (state after J)")
 		return false
 		
@@ -442,23 +442,23 @@ func test_jump_finish_with_declare() -> bool:
 		print("FAIL: test_jump_finish_with_declare (accept_jump)")
 		return false
 		
-	# Now player 0 should be unlocked and current_player == 0
-	if game.current_player != 0 or not game.unlocked[0]:
-		print("FAIL: test_jump_finish_with_declare (jumper should be unlocked and current)")
+	# Player 0 goes again, but still may not declare
+	if game.current_player != 0 or game.can_declare_single(0):
+		print("FAIL: test_jump_finish_with_declare (jumper should be current and unable to declare)")
 		return false
 		
-	# 4 is legal and wins
+	# 4 is legal but does not win
 	if not game.can_play(c4):
 		print("FAIL: test_jump_finish_with_declare (c4 should be legal)")
 		return false
 	if not game.play_card(0, c4, false):
 		print("FAIL: test_jump_finish_with_declare (play c4)")
 		return false
-	if game.is_game_over() != 1:
-		print("FAIL: test_jump_finish_with_declare (player 0 should win)")
+	if game.is_game_over() != 0:
+		print("FAIL: test_jump_finish_with_declare (nobody should win)")
 		return false
 		
-	print("PASS: J + 4 with declare = true allows 4 to be played and wins")
+	print("PASS: with two players a J cannot declare, so the 4 does not win")
 	return true
 
 func test_jump_finish_without_declare() -> bool:
