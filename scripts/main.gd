@@ -20,6 +20,10 @@ var _in_friends_room_match: bool = false
 
 
 func _ready() -> void:
+	# Leave immersive mode so the game ends above Android's navigation bar
+	# instead of running underneath it.
+	if OS.has_feature("android"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	var net := get_node("/root/Net")
 	if not net.rematch_started.is_connected(_on_server_rematch_started):
 		net.rematch_started.connect(_on_server_rematch_started)
