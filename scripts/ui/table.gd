@@ -1805,7 +1805,7 @@ func _place_my_hand(hand: Array, y_center: float) -> void:
 		my_hand_views.append(cv)
 
 func _offer_late_declaration() -> void:
-	var eligible: bool = game.can_declare_single(0)
+	var eligible: bool = game.hands[0].size() == 1 and game.hands[0][0].is_plain() and not game.declared[0]
 	if not eligible:
 		return
 	_late_declare_open = true
@@ -2267,7 +2267,7 @@ func _can_show_niko_kadi() -> bool:
 	if game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call or _is_over():
 		return false
 	if game.hands[0].size() == 1:
-		return game.can_declare_single(0) and not game.awaiting_answer and not game.awaiting_call
+		return game.hands[0][0].is_plain() and not game.declared[0] and not game.awaiting_answer and not game.awaiting_call
 	if staged_chain.is_empty():
 		return _has_declaration_play()
 	var hand: Array = game.hands[0]

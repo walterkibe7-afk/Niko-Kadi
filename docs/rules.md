@@ -7,6 +7,6 @@
 - Ace: changes the suit in play, or blocks a pick-up penalty (it blocks the whole stack).
 - J: skip the opponent, so you play again. K: reverse, which in 2 players works like J. A J can be answered with a J, and a K with a K. The player who played the last J or K in the chain plays next.
 - Q / 8: question cards. They must be answered with a matching-suit card; J and K cannot answer a question. If unanswered, the player picks 1 card in the same turn and cannot play that picked card back during that turn.
-- Declaration ("Niko Kadi"): when a play leaves you with exactly 1 card, you must declare with that play. Your last card is locked until you have declared AND the opponent has had a full turn. Picking up cards voids the declaration. With two players left, a play of J (or a K that skips) that leaves 1 card cannot be declared, and that card cannot be declared until the opponent has had a turn.
+- Declaration ("Niko Kadi"): when a play leaves you with exactly 1 card, you must declare with that play. Your last card is locked until you have declared AND the opponent has had a full turn. Picking up cards voids the declaration.
 - Winning: the first player to empty their hand wins, and the last card must be a plain 4-10, never a special card. Playing J + a plain card to go cardless is NOT a win.
 - Undecided: whether declaration is manual or automatic in the UI.
