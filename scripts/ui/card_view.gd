@@ -13,6 +13,8 @@ var deck_skin: DeckSkinData = null
 
 enum PlayHint { NONE, PLAYABLE, BLOCKED }
 var play_hint: PlayHint = PlayHint.NONE
+# Set by the table from the player's equipped glow
+static var hint_color := Color("#FFC24A")
 var _glide: Tween = null
 var _rest := Transform2D.IDENTITY
 var _rest_z: int = 0
@@ -117,9 +119,9 @@ func _update_rim_panel() -> void:
 
 	if play_hint == PlayHint.PLAYABLE:
 		sb.set_border_width_all(4)
-		sb.border_color = Color("#FFC24A")
+		sb.border_color = hint_color
 		sb.shadow_size = 14
-		sb.shadow_color = Color(1.0, 0.70, 0.22, 0.55)
+		sb.shadow_color = Color(hint_color, 0.55)
 		sb.set_expand_margin_all(3.0)
 
 	_rim_panel.add_theme_stylebox_override("panel", sb)

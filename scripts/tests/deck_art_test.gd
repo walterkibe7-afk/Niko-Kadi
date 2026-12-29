@@ -170,9 +170,10 @@ func _test_collection() -> void:
 	root.add_child(collection)
 	await process_frame
 
-	var list := collection.get_node("SafeMargin/MainVBox/ScrollContainer/DeckList")
-	_ok(list.get_child_count() == DECK_COUNT,
-		"collection screen lists all %d decks (got %d)" % [DECK_COUNT, list.get_child_count()])
+	var view_buttons := collection.find_children("*", "Button", true, false).filter(
+		func(button: Button) -> bool: return button.text == "View")
+	_ok(view_buttons.size() == DECK_COUNT,
+		"collection screen lists all %d decks (got %d)" % [DECK_COUNT, view_buttons.size()])
 
 	var prog = root.get_node_or_null("/root/Progression")
 	if prog == null:
@@ -204,17 +205,19 @@ func _test_dashboard_and_table() -> void:
 	root.add_child(dashboard)
 	await process_frame
 
-	var center := dashboard.get_node(
-		"SafeMargin/MainVBox/CenterStage/StageMargin/StageVBox/DeckShowcase/CenterCard") as CardPreview
-	var center_back := center.get_node("AspectRatioContainer/CardRoot/BackPanel/BackTexture") as TextureRect
-	_ok(center.show_back, "dashboard showcase card shows a back")
-	_ok(center_back.visible and center_back.texture != null,
-		"dashboard card back shows the selected deck's artwork")
-	_ok(center_back.texture != null and center_back.texture.get_width() == 250,
-		"dashboard back is the deck's SVG")
+	# Artwork is not rasterised without a screen, so compare which files the home screen uses
+	var used: Array[String] = []
+	for control in dashboard.find_children("*", "Control", true, false):
+		if control.has_meta("art_path"):
+			used.append(str(control.get_meta("art_path")))
+	var deck := CosmeticsCatalog.get_deck("obsidian_chrome")
+	_ok(used.size() == 3 and used.all(func(path: String) -> bool: return path.begins_with(deck.asset_dir) and FileAccess.file_exists(path)),
+		"the home screen shows cards from the selected deck (%s)" % str(used))
 	dashboard.queue_free()
 	await process_frame
 
+	RoomSession.setup = MatchSetup.new(ModeCatalog.CLASSIC,
+		["me", "bot"] as Array[String], ["Me", "Bot"] as Array[String], [false, true] as Array[bool])
 	var table := (load("res://scenes/table.tscn") as PackedScene).instantiate() as Table
 	root.add_child(table)
 	await process_frame

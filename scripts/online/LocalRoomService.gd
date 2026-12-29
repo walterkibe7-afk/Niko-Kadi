@@ -85,5 +85,5 @@ func tick(now_msec: int) -> void:
 					room.respond_to_invite(seat.user_id, false, now_msec)
 				Behavior.IGNORE:
 					pass  # never answers; the invite expires on its own
-		elif seat.kind == Seat.Kind.JOINED and not seat.ready and now_msec - seat.joined_at_msec >= READY_DELAY_MSEC:
+		elif room.network_mode.is_empty() and seat.kind == Seat.Kind.JOINED and not seat.ready and now_msec - seat.joined_at_msec >= READY_DELAY_MSEC:
 			room.set_ready(seat.user_id, true)

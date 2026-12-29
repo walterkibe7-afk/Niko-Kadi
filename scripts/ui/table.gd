@@ -4,6 +4,7 @@ extends Node2D
 signal match_finished(player_won: bool)
 signal exit_to_dashboard_requested
 signal rematch_requested
+signal new_opponent_requested
 
 # 720x1280 portrait layout. Taller screens spread and enlarge it, see _compute_layout().
 const SCREEN_SIZE := Vector2(720.0, 1280.0)
@@ -35,6 +36,8 @@ const SMART_BOT := preload("res://scripts/bot/smart_bot.gd")
 const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
 const TableSurface := preload("res://scripts/ui/components/table_surface.gd")
 const SeatFan := preload("res://scripts/ui/components/seat_fan.gd")
+const CoachCard := preload("res://scripts/ui/components/coach_card.gd")
+const QUIT_CONFIRM_MS := 3000
 
 const SUIT_SYMBOLS := ["♥", "♦", "♣", "♠"]
 
@@ -184,6 +187,19 @@ var _end_rematch_btn: Button = null
 var _end_coins_label: Label = null
 var _end_xp_label: Label = null
 var _end_player_won: bool = false
+var _end_new_opponent_btn: Button = null
+var _end_progress_box: VBoxContainer = null
+var _end_keep_connection: bool = false
+var _no_rematch_reason: String = ""  # set as soon as the others are known to be gone
+
+## Why the match ended early, shown on the screen the player lands on.
+var exit_notice: String = ""
+var _seat_names: Array[String] = []  # player 0 is always the person holding this phone
+var _quit_confirm_until_ms: int = 0
+
+var _coach: CoachCard = null
+var _coach_told_this_turn: bool = false
+var _coach_match_tips: Dictionary = {}  # tips already given in this match
 var _ranked_result: Dictionary = {}
 var _ranked_result_label: Label = null
 
@@ -210,10 +226,59 @@ func _request_exit_to_dashboard(keep_connection: bool = false) -> void:
 			_net().disconnect_all()
 	exit_to_dashboard_requested.emit()
 
+# One stray tap must not throw away a match, so leaving takes a second tap.
+func request_quit() -> void:
+	if _end_modal != null:
+		_leave_from_end_card()
+		return
+	if _is_over():
+		return  # the end card is about to appear and the result still has to be saved
+	var now := Time.get_ticks_msec()
+	if now < _quit_confirm_until_ms:
+		_request_exit_to_dashboard()
+		return
+	_quit_confirm_until_ms = now + QUIT_CONFIRM_MS
+	lobby_button.text = "Leave?"
+	_show_action_feedback("Tap again to leave the match.")
+	get_tree().create_timer(QUIT_CONFIRM_MS / 1000.0).timeout.connect(func() -> void:
+		if is_instance_valid(self) and not _game_over_shown:
+			lobby_button.text = "Quit"
+	)
+
+
+func _leave_from_end_card() -> void:
+	_request_exit_to_dashboard(_end_keep_connection)
+
+
+func _is_wifi_match() -> bool:
+	return setup.network_mode == "lan_host"
+
+
+func _on_new_opponent_pressed() -> void:
+	if _exit_requested:
+		return
+	_exit_requested = true
+	if _remote_mode:
+		_detach_remote_signals()
+		_net().disconnect_all()
+	new_opponent_requested.emit()
+
+
+# The other player is gone: keep the result on screen, but point to the next match.
+func _mark_rematch_unavailable(reason: String) -> void:
+	_no_rematch_reason = reason
+	if _end_rematch_btn != null:
+		_end_rematch_btn.disabled = true
+		_end_rematch_btn.text = reason
+		UrbanTheme.apply_button_variant(_end_rematch_btn, "ghost", 26)
+	if _end_new_opponent_btn != null:
+		UrbanTheme.apply_button_variant(_end_new_opponent_btn, "gold", 26)
+
+
 func _on_rematch_pressed() -> void:
 	if _end_rematch_btn != null:
 		_end_rematch_btn.disabled = true
-		_end_rematch_btn.text = "WAITING FOR OPPONENT" if _remote_mode else "STARTING REMATCH"
+		_end_rematch_btn.text = "Waiting for the others..." if _remote_mode else "Dealing..."
 	if _remote_mode:
 		_net().request_rematch()
 	else:
@@ -222,7 +287,7 @@ func _on_rematch_pressed() -> void:
 func _on_remote_rematch_waiting(_message: String) -> void:
 	if _end_rematch_btn != null:
 		_end_rematch_btn.disabled = true
-		_end_rematch_btn.text = "WAITING FOR OPPONENT"
+		_end_rematch_btn.text = "Waiting for the others..."
 
 
 func _on_remote_match_result_received(result: Dictionary) -> void:
@@ -231,6 +296,7 @@ func _on_remote_match_result_received(result: Dictionary) -> void:
 	_refresh_top_info(rp_override)
 	_update_ranked_result_label()
 	_refresh_end_reward_labels()
+	_refresh_end_progress.call_deferred()  # after the main scene has banked the result
 
 
 func _refresh_top_info(rp_override: int = -1) -> void:
@@ -239,19 +305,19 @@ func _refresh_top_info(rp_override: int = -1) -> void:
 	var prog := get_node_or_null("/root/Progression")
 	var coins := int(prog.coins) if prog != null else 0
 	var rp := rp_override if rp_override >= 0 else (int(prog.rank_points) if prog != null else 0)
-	_top_info_label.text = "%d COINS · %d RP" % [coins, rp]
+	_top_info_label.text = "%d coins, %d points" % [coins, rp] if setup.is_ranked else "%d coins" % coins
 
 
 func _update_ranked_result_label() -> void:
 	if _ranked_result_label == null:
 		return
 	if _ranked_result.is_empty():
-		_ranked_result_label.text = "RANKED  ·  waiting for result..."
+		_ranked_result_label.text = "Ranked: waiting for the result..."
 		return
 	var delta := int(_ranked_result.get("rp_delta", 0))
 	var new_rp := int(_ranked_result.get("new_rp", 0))
 	var delta_text := ("+%d" % delta) if delta >= 0 else str(delta)
-	_ranked_result_label.text = "RANKED  ·  RP %s  ·  NOW %d RP" % [delta_text, new_rp]
+	_ranked_result_label.text = "Ranked: %s points. You now have %d." % [delta_text, new_rp]
 
 
 func _result_reward_amount(result: Dictionary, keys: Array, fallback: int) -> int:
@@ -282,6 +348,7 @@ func _ready() -> void:
 	RoomSession.remember_setup(setup)
 	RoomSession.setup = null  # consumed, so a stale setup can never be reused
 	_remote_mode = setup.network_mode.begins_with("online") or setup.network_mode == "lan_host" or setup.origin_mode == "server"
+	_seat_names = _names_from_my_seat()
 	_compute_layout()
 	if not _remote_mode:
 		for p in range(1, setup.player_count):
@@ -291,12 +358,16 @@ func _ready() -> void:
 	_deck_skin = CosmeticsCatalog.get_deck(str(prog.selected_deck_id))
 	_arena_theme = CosmeticsCatalog.get_arena(str(prog.selected_arena_id))
 
+	CardView.hint_color = CosmeticsCatalog.get_table_effect(str(prog.selected_effect_id))["glow"]
+
 	_build_framed_arena()
 	_apply_table_palette()
 	_apply_cream_layout()
 	_build_move_history_strip()
 	_build_call_picker()
 	_build_direction_label()
+	_coach = CoachCard.new()
+	add_child(_coach)
 
 	var mode := ModeCatalog.create(setup.mode_id, setup.player_count)
 	game = GameState.new(mode, setup.player_count)
@@ -324,6 +395,8 @@ func _ready() -> void:
 		if setup.network_mode == "lan_host" and net.is_host():
 			if not net.match_action_received.is_connected(_on_lan_match_action_received):
 				net.match_action_received.connect(_on_lan_match_action_received)
+			if not net.peer_left_match.is_connected(_on_lan_peer_left):
+				net.peer_left_match.connect(_on_lan_peer_left)
 			_start_lan_host(mode)
 			return
 
@@ -387,6 +460,8 @@ func _detach_remote_signals() -> void:
 		net.match_result_received.disconnect(_on_remote_match_result_received)
 	if net.match_action_received.is_connected(_on_lan_match_action_received):
 		net.match_action_received.disconnect(_on_lan_match_action_received)
+	if net.peer_left_match.is_connected(_on_lan_peer_left):
+		net.peer_left_match.disconnect(_on_lan_peer_left)
 
 
 func _start_lan_host(mode: GameMode) -> void:
@@ -416,6 +491,18 @@ func _start_lan_host(mode: GameMode) -> void:
 	_broadcast_lan_match_snapshots()
 
 
+# Without this the host waited for a phone that had left until its ten minutes ran out.
+func _on_lan_peer_left(peer_id: int, user_id: String) -> void:
+	if _lan_match_host == null or not _lan_peer_to_player.has(peer_id):
+		return
+	var seat := setup.user_ids.find(user_id)
+	_on_remote_player_left(setup.display_names[seat] if seat != -1 else "A player")
+	if _lan_match_host.handle_disconnect(peer_id, Time.get_ticks_msec()):
+		_lan_peer_to_player.erase(peer_id)
+		_refresh_lan_host_table()
+		_broadcast_lan_match_snapshots()
+
+
 func _on_lan_match_action_received(sender_peer_id: int, action: String, payload: Dictionary) -> void:
 	if _lan_match_host == null:
 		return
@@ -439,6 +526,7 @@ func _refresh_lan_host_table() -> void:
 		_lan_discard_count += 1
 	if game.discard_pile.size() < _lan_discard_count:
 		_lan_discard_count = game.discard_pile.size()
+	_close_stale_pickers()
 	_update_niko_kadi_button_style()
 	_update_hand_count_labels()
 	_update_move_history_ui()
@@ -446,6 +534,7 @@ func _refresh_lan_host_table() -> void:
 	_update_suit_indicator()
 	_update_ui_state()
 	_check_game_over()
+	_open_needed_picker()  # the host needs it after an Ace just like everyone else
 
 
 func _broadcast_lan_match_snapshots() -> void:
@@ -491,9 +580,7 @@ func _apply_remote_snapshot(snapshot: Dictionary) -> void:
 	_update_remote_clock(snapshot)
 	if game.current_player != 0 or _is_over():
 		staged_chain.clear()
-		suit_picker_overlay.visible = false
-		call_picker_overlay.visible = false
-		is_call_picker_niko = false
+	_close_stale_pickers()
 
 	_update_niko_kadi_button_style()
 	_update_hand_count_labels()
@@ -502,12 +589,23 @@ func _apply_remote_snapshot(snapshot: Dictionary) -> void:
 	_update_suit_indicator()
 	_update_ui_state()
 	_check_game_over()
+	_open_needed_picker()
 
-	if game.current_player == 0 and not _is_over():
-		if game.awaiting_suit_choice:
-			_show_suit_picker()
-		elif game.awaiting_call:
-			_show_call_picker()
+
+func _close_stale_pickers() -> void:
+	if game.current_player != 0 or _is_over():
+		suit_picker_overlay.visible = false
+		call_picker_overlay.visible = false
+		is_call_picker_niko = false
+
+
+func _open_needed_picker() -> void:
+	if game.current_player != 0 or _is_over():
+		return
+	if game.awaiting_suit_choice:
+		_show_suit_picker()
+	elif game.awaiting_call:
+		_show_call_picker()
 
 
 func _update_remote_clock(snapshot: Dictionary) -> void:
@@ -526,13 +624,24 @@ func _update_remote_clock(snapshot: Dictionary) -> void:
 
 
 func _on_remote_connection_status_changed(_status_text: String, is_connected: bool) -> void:
-	if _remote_mode and not is_connected:
-		_request_exit_to_dashboard()
+	if not _remote_mode or is_connected:
+		return
+	if _game_over_shown:
+		_end_keep_connection = false
+		_mark_rematch_unavailable("Disconnected")
+		return
+	exit_notice = "The connection was lost, so the match ended."
+	_request_exit_to_dashboard()
 
 
 func _on_remote_opponent_left(_message: String) -> void:
 	if not _remote_mode:
 		return
+	if _game_over_shown:
+		_end_keep_connection = _net().opponent_left_room_open
+		_mark_rematch_unavailable("They left the table")
+		return
+	exit_notice = "The other player left, so the match ended."
 	if _net().opponent_left_room_open:
 		# Keep the connection so the host returns to the still-open room lobby.
 		_request_exit_to_dashboard(true)
@@ -567,6 +676,8 @@ func _on_remote_network_error(message: String) -> void:
 		_awaiting_server = false
 		_update_niko_kadi_button_style()
 		_update_ui_state()
+	if _end_rematch_btn != null and _end_rematch_btn.disabled:
+		_mark_rematch_unavailable("They left the table")
 	_show_action_feedback(message)
 	print("Online match error: %s" % message)
 
@@ -750,10 +861,10 @@ func _apply_cream_layout() -> void:
 	my_turn_indicator.position = Vector2(-3.0, -3.0)
 	my_turn_indicator.size = my_panel.size + Vector2(6.0, 6.0)
 	my_turn_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var turn_glow := UrbanTheme.make_panel_style(Color(0, 0, 0, 0), Color("#FFC24A"), 34, 4, 0.0)
+	var turn_glow := UrbanTheme.make_panel_style(Color(0, 0, 0, 0), CardView.hint_color, 34, 4, 0.0)
 	turn_glow.draw_center = false
 	turn_glow.shadow_size = 16
-	turn_glow.shadow_color = Color(1.0, 0.70, 0.22, 0.30)
+	turn_glow.shadow_color = Color(CardView.hint_color, 0.30)
 	my_turn_indicator.add_theme_stylebox_override("panel", turn_glow)
 
 	my_penalty_badge.position = Vector2(196.0, 52.0)
@@ -874,7 +985,7 @@ func _build_framed_arena() -> void:
 
 	_chain_commit_button = Button.new()
 	_chain_commit_button.name = "ChainCommitButton"
-	_chain_commit_button.text = "PLAY CHAIN"
+	_chain_commit_button.text = "Play chain"
 	_chain_commit_button.visible = false
 	_chain_commit_button.focus_mode = Control.FOCUS_NONE
 	_chain_commit_button.add_theme_font_override("font", UrbanTheme.font_ui())
@@ -1041,10 +1152,26 @@ func _apply_arena_theme(theme: ArenaThemeData) -> void:
 func _is_light_arena() -> bool:
 	return _arena_theme == null or _arena_theme.is_light_board
 
+# The setup lists names in the host's order. Everyone else has to turn that list round
+# to their own seat, the way snapshots already do, or they see the host's name as theirs.
+func _names_from_my_seat() -> Array[String]:
+	var my_seat := 0
+	if _remote_mode:
+		# The server says which seat this is. Its user ids can be blank, so they come second.
+		my_seat = _net().local_seat_index if setup.network_mode.begins_with("online") else -1
+		if my_seat == -1:
+			my_seat = setup.user_ids.find(str(_net().local_network_user_id))
+		my_seat = maxi(my_seat, 0)
+	var names: Array[String] = []
+	for offset in setup.player_count:
+		names.append(setup.display_names[(my_seat + offset) % setup.player_count])
+	return names
+
+
 func _update_player_names() -> void:
-	my_name_label.text = setup.display_names[0]
+	my_name_label.text = _seat_names[0]
 	for p in range(1, setup.player_count):
-		_opp_ui[p]["name"].text = setup.display_names[p]
+		_opp_ui[p]["name"].text = _seat_names[p]
 
 func _update_avatars() -> void:
 	var prog := get_node("/root/Progression")
@@ -1237,7 +1364,7 @@ func _update_turn_indicators() -> void:
 	var active := not _is_over()
 	var my_turn: bool = game.current_player == 0 and active
 	my_turn_indicator.visible = my_turn
-	my_name_label.text = "Your turn" if my_turn else setup.display_names[0]
+	my_name_label.text = "Your turn" if my_turn else _seat_names[0]
 	my_name_label.add_theme_color_override("font_color", Color("#FFC24A") if my_turn else UrbanTheme.SURFACE_IVORY)
 
 	var wave := 0.5 + 0.5 * sin(_pulse_time * 5.5)
@@ -1549,7 +1676,7 @@ func _build_opponent_ui() -> void:
 	for p in range(1, game.player_count):
 		var seat := _seat_of_player[p]
 		assert(CenterTurnRing.SEAT_COLORS.has(seat) and seat != Seat.ME, "bad seat")
-		_opp_ui.append(_make_seat_tile(_seat_center(seat) - SEAT_SIZE * 0.5, CenterTurnRing.SEAT_COLORS[seat], setup.display_names[p]))
+		_opp_ui.append(_make_seat_tile(_seat_center(seat) - SEAT_SIZE * 0.5, CenterTurnRing.SEAT_COLORS[seat], _seat_names[p]))
 
 func _make_panel_label(parent: Node, pos: Vector2, label_size: Vector2, font_size: int) -> Label:
 	var lbl := Label.new()
@@ -1753,13 +1880,14 @@ func _input(event: InputEvent) -> void:
 	var click_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
 
 	if _end_modal != null and _end_modal.visible:
-		if _end_home_btn != null and _end_home_btn.get_global_rect().has_point(click_pos):
-			_request_exit_to_dashboard()
+		return  # its buttons handle their own taps
+
+	if _coach.blocks(click_pos):
 		return
 
 	if lobby_button != null and lobby_button.get_global_rect().has_point(click_pos):
 		_play_sfx("ui_back", 0.02)
-		_request_exit_to_dashboard()
+		request_quit()
 		return
 
 	if _late_declare_open and niko_kadi_button.get_global_rect().has_point(click_pos):
@@ -1941,6 +2069,93 @@ func _refresh_play_hints() -> void:
 		else:
 			_dock_draw_btn.text = "DRAW"
 		UrbanTheme.apply_button_variant(_dock_draw_btn, "terracotta" if must_draw else "secondary", 24)
+	_update_coach(my_turn, must_draw)
+
+
+func _is_guided() -> bool:
+	return setup.origin_mode == "guided"
+
+
+# Explains a rule the first time it matters. A guided match explains everything again;
+# other matches only what this player has never been told. Ranked stays quiet.
+func _update_coach(my_turn: bool, must_draw: bool) -> void:
+	if _coach == null or setup.is_ranked:
+		return
+	var prog := get_node("/root/Progression")
+	if not my_turn or not input_enabled:
+		_coach_told_this_turn = false
+		_coach.dismiss()
+		return
+	if not _is_guided() and not prog.match_tips:
+		return
+	var tip := _pick_tip(must_draw, prog)
+	if tip.is_empty() or tip["id"] == _coach.tip_id:
+		return
+	_coach_match_tips[tip["id"]] = true
+	_coach_told_this_turn = true
+	prog.mark_tip_seen(tip["id"])
+	var top := _top_y + TOP_BAR_HEIGHT + 12.0
+	_coach.show_tip(tip["id"], tip["title"], tip["body"], Rect2(MARGIN, top, SCREEN_SIZE.x - MARGIN * 2.0, 136.0))
+
+
+func _wants_tip(id: String, prog: Node) -> bool:
+	if _coach_match_tips.has(id):
+		return false
+	return _is_guided() or not (id in prog.seen_tips)
+
+
+func _pick_tip(must_draw: bool, prog: Node) -> Dictionary:
+	# What the player has to deal with right now
+	var urgent: Array = []
+	if game.pending_jump_rank != 0:
+		var rank_name := "Jack" if game.pending_jump_rank == 11 else "King"
+		urgent.append(["skip", "You are being skipped", "Answer with a %s to stay in, or tap Skip." % rank_name])
+	elif game.pending_penalty > 0:
+		urgent.append(["penalty", "Pick up %d" % game.pending_penalty, "Pass it on with a matching 2 or 3, cancel it with an Ace, or draw the cards."])
+	elif game.call_rank != 0:
+		urgent.append(["call", "An exact card was called", "Play the %s, or cancel the call with an Ace. Otherwise draw." % (game.rank_str(game.call_rank) + SUIT_SYMBOLS[game.call_suit])])
+	elif game.awaiting_answer:
+		urgent.append(["question", "Now answer your question", "Play a card of the same suit, but not a Jack or King. No answer? Draw one."])
+	if _can_show_niko_kadi():
+		urgent.append(["kadi", "Announce your last card", "Tap Niko Kadi first, then play. Without it your last card cannot win."])
+	for tip in urgent:
+		if _wants_tip(tip[0], prog):
+			return {"id": tip[0], "title": tip[1], "body": tip[2]}
+	if not urgent.is_empty() or _coach_told_this_turn:
+		return {}
+
+	# One new thing per turn, starting with how to play a card at all
+	var calm: Array = []
+	if must_draw:
+		calm.append(["draw", "Nothing fits", "No card matches the suit or number, so tap Draw. Your turn then ends."])
+	else:
+		calm.append(["match", "Your turn", "Tap a glowing card. It matches the suit or number of the card in the middle."])
+		var playable: Array[Card] = []
+		for card in game.hands[0]:
+			if game.can_play(card):
+				playable.append(card)
+		for card in playable:
+			var twins: Array = game.hands[0].filter(func(other: Card) -> bool: return other.rank == card.rank)
+			if twins.size() > 1:
+				calm.append(["chain", "You have a pair", "Tap both cards, then Play chain, to get rid of them in one turn."])
+				break
+		for card in playable:
+			match card.rank:
+				2, 3:
+					calm.append(["pickup_card", "Your %d is a weapon" % card.rank, "Play it and the next player picks up %d cards." % card.rank])
+				8, 12:
+					calm.append(["question_card", "Queens and 8s are questions", "You must answer straight away with the same suit. Play one only if you can."])
+				11:
+					calm.append(["jack_card", "Your Jack skips", "The next player misses their turn, unless they answer with a Jack."])
+				13:
+					calm.append(["king_card", "Your King turns play around", "With two players it skips the other player, like a Jack."])
+				14:
+					calm.append(["ace_card", "Your Ace fits on anything", "It lets you choose the suit. Keep it if you can: it also cancels a pick-up."])
+	for tip in calm:
+		if _wants_tip(tip[0], prog):
+			return {"id": tip[0], "title": tip[1], "body": tip[2]}
+	return {}
+
 
 func _clear_table() -> void:
 	for child in get_children():
@@ -2275,8 +2490,9 @@ func _check_game_over() -> void:
 	await get_tree().create_timer(1.2).timeout
 	_show_tactile_end_card(result == 1)
 	if lobby_button != null:
-		lobby_button.text = "Continue"
+		lobby_button.text = "Leave"
 	match_finished.emit(result == 1)
+	_refresh_end_progress()
 	_update_declaration_banner()
 
 func _show_tactile_end_card(player_won: bool) -> void:
@@ -2295,78 +2511,116 @@ func _show_tactile_end_card(player_won: bool) -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_end_modal.add_child(center)
 
-	var frame := Control.new()
-	frame.custom_minimum_size = Vector2(540, 600)
-	center.add_child(frame)
-
-	var badged := UrbanTheme.make_badged_card(
-		"VICTORY" if player_won else "DEFEAT",
-		"terracotta" if player_won else "oxblood",
-		"elevated",
-		28,
-		26
-	)
-	badged["root"].set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(badged["root"])
-
-	var vbox: VBoxContainer = badged["vbox"]
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	var card := UrbanTheme.make_glass_card("dark", 28, 30)
+	card["panel"].custom_minimum_size = Vector2(640, 0)
+	center.add_child(card["panel"])
+	var vbox: VBoxContainer = card["vbox"]
 	vbox.add_theme_constant_override("separation", 16)
 
-	var seal := PanelContainer.new()
-	seal.custom_minimum_size = Vector2(76, 76)
-	seal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	seal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.ACCENT_TERRACOTTA if player_won else UrbanTheme.ACCENT_OXBLOOD_BRIGHT, UrbanTheme.INK_ESPRESSO, 38, 2, 0.0))
-	vbox.add_child(seal)
-	var seal_lbl := UrbanTheme.make_label("★" if player_won else "✕", 30, UrbanTheme.SURFACE_IVORY, "ui")
-	seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	seal_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	seal.add_child(seal_lbl)
-
-	var title := UrbanTheme.make_label("VICTORY" if player_won else "DEFEAT", 38, UrbanTheme.INK_ESPRESSO if player_won else UrbanTheme.ACCENT_OXBLOOD, "display")
+	vbox.add_child(UrbanTheme.make_icon("trophy" if player_won else "cards", 96, UrbanTheme.GOLD_BRIGHT if player_won else UrbanTheme.IVORY_MUTED))
+	var title := UrbanTheme.make_label("You won!" if player_won else "So close", 64, UrbanTheme.SURFACE_IVORY, "display")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
+	var subtitle := UrbanTheme.make_label(_end_subtitle(player_won), 26, UrbanTheme.IVORY_MUTED, "body")
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(subtitle)
 
 	if setup.is_ranked:
-		_ranked_result_label = UrbanTheme.make_label("", 22, UrbanTheme.INK_ESPRESSO, "condensed")
+		_ranked_result_label = UrbanTheme.make_label("", 27, UrbanTheme.AMBER_TEXT, "ui")
 		_ranked_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vbox.add_child(_ranked_result_label)
 		_update_ranked_result_label()
 
-	var well := UrbanTheme.make_inset_well(16, 18)
-	vbox.add_child(well["panel"])
-	var grid := GridContainer.new()
-	grid.columns = 3
-	well["vbox"].add_child(grid)
-	for st in [
-		["WINS", "1" if player_won else "0"],
-		["COINS", ""],
-		["XP", ""],
-	]:
-		var b := VBoxContainer.new()
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.alignment = BoxContainer.ALIGNMENT_CENTER
-		grid.add_child(b)
-		var vl := UrbanTheme.make_label(st[1], 28, UrbanTheme.INK_ESPRESSO, "condensed")
-		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_child(vl)
-		if str(st[0]) == "COINS":
-			_end_coins_label = vl
-		elif str(st[0]) == "XP":
-			_end_xp_label = vl
-		var kl := UrbanTheme.make_label(st[0], 13, UrbanTheme.INK_MUTED, "ui")
-		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_child(kl)
+	var rewards := HBoxContainer.new()
+	rewards.alignment = BoxContainer.ALIGNMENT_CENTER
+	rewards.add_theme_constant_override("separation", 14)
+	vbox.add_child(rewards)
+	rewards.add_child(UrbanTheme.make_icon("coin", 40, UrbanTheme.GOLD_BRIGHT))
+	_end_coins_label = UrbanTheme.make_label("", 40, UrbanTheme.SURFACE_IVORY, "condensed")
+	rewards.add_child(_end_coins_label)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 26
+	rewards.add_child(gap)
+	rewards.add_child(UrbanTheme.make_label("XP", 30, UrbanTheme.GOLD_BRIGHT, "condensed"))
+	_end_xp_label = UrbanTheme.make_label("", 40, UrbanTheme.SURFACE_IVORY, "condensed")
+	rewards.add_child(_end_xp_label)
 	_refresh_end_reward_labels()
 
-	if setup.origin_mode != "friends":
-		_end_rematch_btn = UrbanTheme.make_button("PLAY AGAIN", "oxblood", 54, 17, 24)
-		_end_rematch_btn.pressed.connect(_on_rematch_pressed)
-		vbox.add_child(_end_rematch_btn)
+	_end_progress_box = VBoxContainer.new()
+	_end_progress_box.add_theme_constant_override("separation", 8)
+	vbox.add_child(_end_progress_box)
 
-	_end_home_btn = UrbanTheme.make_button("CONTINUE", "terracotta" if player_won else "primary", 54, 17, 24)
-	_end_home_btn.pressed.connect(_request_exit_to_dashboard)
-	vbox.add_child(_end_home_btn)
+	_build_end_buttons(vbox)
+
+
+func _end_subtitle(player_won: bool) -> String:
+	if _is_guided():
+		return "That's the whole game. Now try it against a real person." if player_won else "Everyone loses a few at first. The tips will be there again."
+	if not game.active[0]:
+		if game.out_reason[0] == GameState.OutReason.TIMEOUT:
+			return "Your clock ran out."
+		return "You went over %d cards." % game.mode.rules.max_hand
+	if player_won:
+		return "First to finish. Nicely played." if game.active.count(false) == 0 else "You outlasted the table."
+	for player in range(1, setup.player_count):
+		if game.winner == player + 1:
+			return "%s finished first." % _seat_names[player]
+	return "Another player finished first."
+
+
+# The strongest button always leads to another match.
+func _build_end_buttons(vbox: VBoxContainer) -> void:
+	var is_friends := setup.origin_mode == "friends"
+	if _is_wifi_match():
+		# The lobby keeps its seats, so the same friends can start again at once
+		_end_keep_connection = true
+		_end_home_btn = _add_end_button(vbox, "Play again together", "gold", _leave_from_end_card)
+		return
+	if _is_guided():
+		_end_new_opponent_btn = _add_end_button(vbox, "Play online", "gold", _on_new_opponent_pressed)
+		_end_rematch_btn = _add_end_button(vbox, "Practise again", "secondary", _on_rematch_pressed)
+	else:
+		_end_rematch_btn = _add_end_button(vbox, "Rematch" if _remote_mode else "Play again", "gold", _on_rematch_pressed)
+		if _remote_mode and not is_friends:
+			_end_new_opponent_btn = _add_end_button(vbox, "New opponent", "secondary", _on_new_opponent_pressed)
+	_end_home_btn = _add_end_button(vbox, "Leave table" if is_friends else "Done", "secondary", _leave_from_end_card)
+	if not _no_rematch_reason.is_empty():
+		_mark_rematch_unavailable(_no_rematch_reason)
+
+
+func _add_end_button(vbox: VBoxContainer, text: String, variant: String, on_press: Callable) -> Button:
+	var btn := UrbanTheme.make_button(text, variant, 84 if variant == "gold" else 72, 31 if variant == "gold" else 27, 26)
+	btn.pressed.connect(on_press)
+	vbox.add_child(btn)
+	return btn
+
+
+# Level and today's goals, read after the result has been banked.
+func _refresh_end_progress() -> void:
+	if _end_progress_box == null:
+		return
+	UrbanTheme.clear_old_children(_end_progress_box)
+	var prog := get_node("/root/Progression")
+	var xp_in := int(prog.season_xp) % int(prog.XP_PER_TIER)
+	var level_lbl := UrbanTheme.make_label("Level %d. %d XP to the next" % [int(prog.season_level), int(prog.XP_PER_TIER) - xp_in], 24, UrbanTheme.IVORY_MUTED, "body")
+	_end_progress_box.add_child(level_lbl)
+	var bar := UrbanTheme.make_progress_bar(100.0 * xp_in / float(prog.XP_PER_TIER), UrbanTheme.GOLD_BRIGHT, 16)
+	bar.add_theme_stylebox_override("background", UrbanTheme.make_panel_style(Color(1, 1, 1, 0.16), Color.TRANSPARENT, 8, 0, 0.0))
+	_end_progress_box.add_child(bar)
+	for goal in prog.daily_goals():
+		if bool(goal["claimed"]):
+			continue
+		var ready := bool(goal["claimable"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_end_progress_box.add_child(row)
+		row.add_child(UrbanTheme.make_icon("check" if ready else "cards", 28, UrbanTheme.GOLD_BRIGHT if ready else UrbanTheme.IVORY_MUTED))
+		var lbl := UrbanTheme.make_label(str(goal["title"]), 24, UrbanTheme.SURFACE_IVORY if ready else UrbanTheme.IVORY_MUTED, "body")
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		row.add_child(UrbanTheme.make_label("+%d to collect" % int(goal["coins"]) if ready else "%d of %d" % [int(goal["done"]), int(goal["target"])], 24, UrbanTheme.AMBER_TEXT, "ui"))
+
 
 func _can_extend_chain(card: Card) -> bool:
 	if card in staged_chain:

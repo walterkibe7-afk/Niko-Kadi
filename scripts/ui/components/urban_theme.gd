@@ -1,9 +1,15 @@
 class_name UrbanTheme
 extends RefCounted
 
-## Complete Cream / Dirty Cream Tactile Design System for Niko Kadi (zero green / zero gold).
-## Scaled up for effortless readability on 720x1280 portrait viewports (including 360x640 window overrides),
-## with pre-wired AudioManager click SFX hooks on interactive buttons.
+## Design system for Niko Kadi: ivory cards on a cream ground, framed by the same dark
+## espresso and brass as the match table. Sized for 720x1280 portrait viewports (shown at
+## half size on a 360 px wide phone, so no text goes below MIN_FONT_PX), with click sounds
+## already wired to every button.
+
+const UiIcon := preload("res://scripts/ui/components/ui_icon.gd")
+
+const MIN_FONT_PX := 21
+const SCREEN_MARGIN := 20
 
 const BG_DIRTY_CREAM := Color("#DDD3C1")
 const BG_WARM_CREAM := Color("#EFE8DA")
@@ -24,6 +30,13 @@ const ACCENT_TERRACOTTA_LIP := Color("#692805")
 const ACCENT_SLATE := Color("#2D3A4B")
 const BORDER_INK := Color("#1A1612")
 const LIP_NEUTRAL := Color("#B8AE9A")
+const CARD_EDGE := Color("#CDBFA6")
+const PANEL_DARK := Color("#1F1711")
+const WOOD_DARK := Color("#33221A")
+const GOLD := Color("#D9A441")
+const GOLD_BRIGHT := Color("#FFC24A")
+const AMBER_TEXT := Color("#F2B65A")
+const IVORY_MUTED := Color("#CDBFA9")
 
 const RANKED_TIERS := [
 	{"id": "bronze", "name": "Bronze", "code": "I", "min_rp": 0, "max_rp": 499, "accent": Color("#8A5A36"), "bg": Color("#EFE3D5")},
@@ -47,39 +60,45 @@ static var _font_ui: Font = null
 static var _font_body: Font = null
 
 
+# The first names are design fonts the project could ship one day, then what Windows has,
+# then what every Android phone has. Android's plain "Sans-Serif" alone looked thin and wide.
+const FONT_DIR := "res://assets/fonts/"
+
+
+# The fonts ship with the game, so lettering is the same on every phone. The system font
+# only fills in signs they lack, such as card suits.
+static func _bundled_font(file_name: String, weight: int = 0) -> Font:
+	var symbols := SystemFont.new()
+	symbols.font_names = PackedStringArray(["Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Symbols", "Roboto", "Sans-Serif"])
+	var f := FontVariation.new()
+	f.base_font = load(FONT_DIR + file_name)
+	f.fallbacks = [symbols]
+	if weight > 0:
+		f.variation_opentype = {"wght": weight}
+	return f
+
+
 static func font_display() -> Font:
 	if _font_display == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Anton", "Impact", "Arial Black", "Sans-Serif"])
-		f.font_weight = 800
-		_font_display = f
+		_font_display = _bundled_font("Anton-Regular.ttf")
 	return _font_display
 
 
 static func font_condensed() -> Font:
 	if _font_condensed == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Bebas Neue", "Oswald", "Arial Narrow", "Sans-Serif"])
-		f.font_weight = 700
-		_font_condensed = f
+		_font_condensed = _bundled_font("BebasNeue-Regular.ttf")
 	return _font_condensed
 
 
 static func font_ui() -> Font:
 	if _font_ui == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Rajdhani", "Segoe UI Semibold", "Sans-Serif"])
-		f.font_weight = 700
-		_font_ui = f
+		_font_ui = _bundled_font("Rajdhani-Bold.ttf")
 	return _font_ui
 
 
 static func font_body() -> Font:
 	if _font_body == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Plus Jakarta Sans", "Segoe UI", "Sans-Serif"])
-		f.font_weight = 400
-		_font_body = f
+		_font_body = _bundled_font("PlusJakartaSans-Variable.ttf", 500)
 	return _font_body
 
 
@@ -97,8 +116,20 @@ static func clear_old_children(root: Node) -> void:
 		child.queue_free()
 
 
-static func make_root_shell(root: Control, preset: String, top_safe: int = 56) -> VBoxContainer:
+# Room for a front camera or status bar, in layout units (same rule as the match table).
+static func safe_top(root: Control) -> float:
+	if not OS.has_feature("mobile"):
+		return 40.0
+	var window_height := float(DisplayServer.window_get_size().y)
+	if window_height <= 0.0:
+		return 88.0
+	var inset := float(DisplayServer.get_display_safe_area().position.y)
+	return clampf(inset * root.get_viewport_rect().size.y / window_height + 12.0, 40.0, 100.0)
+
+
+static func make_root_shell(root: Control, preset: String, dark_top: bool = true) -> VBoxContainer:
 	clear_old_children(root)
+	var top := safe_top(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -109,13 +140,22 @@ static func make_root_shell(root: Control, preset: String, top_safe: int = 56) -
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
 
+	# The header colour continues behind the status bar
+	if dark_top:
+		var strip := ColorRect.new()
+		strip.color = PANEL_DARK
+		strip.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		strip.offset_bottom = top + 4.0
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(strip)
+
 	var safe := MarginContainer.new()
 	safe.name = "SafeMargin"
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_top", top_safe)
+	safe.add_theme_constant_override("margin_top", int(top))
 	safe.add_theme_constant_override("margin_left", 0)
 	safe.add_theme_constant_override("margin_right", 0)
-	safe.add_theme_constant_override("margin_bottom", 24)
+	safe.add_theme_constant_override("margin_bottom", 0)
 	root.add_child(safe)
 
 	var main_vbox := VBoxContainer.new()
@@ -145,7 +185,7 @@ static func get_avatar_glyph(avatar_id: String) -> String:
 static func make_label(text_val: String, size_px: int = 21, col: Color = INK_ESPRESSO, kind: String = "body") -> Label:
 	var lbl := Label.new()
 	lbl.text = text_val
-	lbl.add_theme_font_size_override("font_size", size_px)
+	lbl.add_theme_font_size_override("font_size", maxi(size_px, MIN_FONT_PX))
 	lbl.add_theme_color_override("font_color", col)
 	match kind:
 		"display":
@@ -182,18 +222,20 @@ static func make_glass_card(variant: String = "base", pad: int = 20, radius: int
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bg := GLASS_CREAM
-	var border := BORDER_INK
+	var border := CARD_EDGE
 	match variant:
 		"elevated":
 			bg = GLASS_ELEVATED
-			border = INK_ESPRESSO
+		"dark":
+			bg = WOOD_DARK
+			border = GOLD
 		"oxblood":
 			bg = GLASS_OXBLOOD
 			border = ACCENT_OXBLOOD
 		"slate":
 			bg = GLASS_SLATE
 			border = ACCENT_SLATE
-	panel.add_theme_stylebox_override("panel", make_panel_style(bg, border, radius, 2, 0.12))
+	panel.add_theme_stylebox_override("panel", make_panel_style(bg, border, radius, 3 if variant == "dark" else 2, 0.16))
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", pad)
@@ -263,9 +305,9 @@ static func make_button(text_val: String, variant: String = "secondary", height:
 	var btn := Button.new()
 	btn.text = text_val
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, maxi(height, 52))
+	btn.custom_minimum_size = Vector2(0, maxi(height, 60))
 	btn.add_theme_font_override("font", font_ui())
-	btn.add_theme_font_size_override("font_size", maxi(font_px, 19))
+	btn.add_theme_font_size_override("font_size", maxi(font_px, 23))
 	apply_button_variant(btn, variant, radius)
 	if not sfx_cue.is_empty():
 		btn.pressed.connect(func() -> void: play_ui_sfx(btn, sfx_cue))
@@ -293,6 +335,9 @@ static func apply_button_variant(btn: Button, variant: String = "secondary", rad
 			bg = BG_INSET
 			border = LIP_NEUTRAL
 			fg = INK_UMBER
+		"gold":
+			bg = Color("#F0AE3C")
+			border = Color("#8A5A12")
 
 	var normal := make_panel_style(bg, border, radius, 2, 0.08)
 	normal.border_width_bottom = 5
@@ -323,6 +368,18 @@ static func apply_button_variant(btn: Button, variant: String = "secondary", rad
 	btn.add_theme_color_override("font_disabled_color", Color(fg, 0.55))
 
 
+static func style_line_edit(input: LineEdit) -> void:
+	for state in ["normal", "focus"]:
+		var sb := make_panel_style(Color.WHITE, ACCENT_TERRACOTTA if state == "focus" else INK_MUTED, 16, 3 if state == "focus" else 2, 0.0)
+		sb.content_margin_left = 18
+		sb.content_margin_right = 18
+		input.add_theme_stylebox_override(state, sb)
+	input.add_theme_font_override("font", font_ui())
+	input.add_theme_color_override("font_color", INK_ESPRESSO)
+	input.add_theme_color_override("caret_color", INK_ESPRESSO)
+	input.add_theme_color_override("font_placeholder_color", INK_MUTED)
+
+
 static func make_progress_bar(pct: float, fill_col: Color = ACCENT_OXBLOOD, height: int = 14) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
@@ -339,7 +396,7 @@ static func make_progress_bar(pct: float, fill_col: Color = ACCENT_OXBLOOD, heig
 
 static func make_sub_header(title: String, back_label: String, right_text: String, on_back: Callable) -> Dictionary:
 	var bar_panel := PanelContainer.new()
-	bar_panel.add_theme_stylebox_override("panel", make_panel_style(Color(BG_WARM_CREAM, 0.96), Color(INK_ESPRESSO, 0.24), 0, 2, 0.0))
+	bar_panel.add_theme_stylebox_override("panel", make_bar_style(true))
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 18)
@@ -352,25 +409,116 @@ static func make_sub_header(title: String, back_label: String, right_text: Strin
 	row.add_theme_constant_override("separation", 12)
 	m.add_child(row)
 
-	var back_btn := make_button("‹ " + back_label, "secondary", 56, 22, 18, "ui_back")
-	back_btn.custom_minimum_size = Vector2(138, 56)
+	var back_btn := make_button("‹ " + back_label, "secondary", 62, 24, 20, "ui_back")
 	back_btn.pressed.connect(on_back)
 	row.add_child(back_btn)
 
-	var title_lbl := make_label(title.to_upper(), 28, INK_ESPRESSO, "display")
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title_lbl := make_label(title, 34, SURFACE_IVORY, "display")
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.clip_text = true
 	row.add_child(title_lbl)
 
-	var right_lbl := make_label(right_text, 22, ACCENT_OXBLOOD, "condensed")
+	var right_lbl := make_label(right_text, 26, AMBER_TEXT, "condensed")
 	right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	right_lbl.custom_minimum_size = Vector2(118, 0)
 	row.add_child(right_lbl)
 
 	return {"panel": bar_panel, "right_label": right_lbl, "row": row, "back_button": back_btn}
+
+
+# Dark bar with a brass line on the side that faces the page.
+static func make_bar_style(at_top: bool) -> StyleBoxFlat:
+	var sb := make_panel_style(PANEL_DARK, GOLD, 0, 0, 0.0)
+	if at_top:
+		sb.border_width_bottom = 3
+	else:
+		sb.border_width_top = 3
+	return sb
+
+
+# Bar fixed to the bottom of a screen, for its main action.
+static func make_footer(parent: VBoxContainer) -> VBoxContainer:
+	var footer := PanelContainer.new()
+	footer.add_theme_stylebox_override("panel", make_bar_style(false))
+	parent.add_child(footer)
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", SCREEN_MARGIN)
+	m.add_theme_constant_override("margin_right", SCREEN_MARGIN)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 34)
+	footer.add_child(m)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	m.add_child(col)
+	return col
+
+
+static func make_icon(icon_name: String, px: float, col: Color) -> Control:
+	return UiIcon.new(icon_name, px, col)
+
+
+# Icon, title and one line of text that open something when tapped.
+static func make_link_card(icon_name: String, title: String, subtitle: String, on_press: Callable, dark: bool = false) -> Button:
+	var btn := make_button("", "secondary", 104, 23, 22)
+	if dark:
+		for state in ["normal", "hover", "pressed"]:
+			var sb := btn.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			sb.bg_color = WOOD_DARK if state != "hover" else WOOD_DARK.lightened(0.06)
+			sb.border_color = GOLD
+			btn.add_theme_stylebox_override(state, sb)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.pressed.connect(on_press)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 18)
+	m.add_theme_constant_override("margin_right", 14)
+	btn.add_child(m)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 16)
+	m.add_child(row)
+	row.add_child(make_icon(icon_name, 42, GOLD_BRIGHT if dark else ACCENT_TERRACOTTA))
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", -2)
+	row.add_child(col)
+	var title_lbl := make_label(title, 27, SURFACE_IVORY if dark else INK_ESPRESSO, "ui")
+	title_lbl.clip_text = true
+	col.add_child(title_lbl)
+	if not subtitle.is_empty():
+		var sub_lbl := make_label(subtitle, 22, IVORY_MUTED if dark else INK_MUTED, "body")
+		sub_lbl.clip_text = true
+		sub_lbl.name = "Subtitle"
+		col.add_child(sub_lbl)
+	row.add_child(make_icon("next", 26, IVORY_MUTED if dark else INK_MUTED))
+	return btn
+
+
+# Short message that slides in at the top and leaves by itself.
+static func show_toast(host: Node, text: String) -> void:
+	var toast := PanelContainer.new()
+	toast.z_index = 150
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := make_panel_style(PANEL_DARK, GOLD, 22, 3, 0.35)
+	sb.set_content_margin_all(18)
+	toast.add_theme_stylebox_override("panel", sb)
+	var lbl := make_label(text, 25, SURFACE_IVORY, "ui")
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.custom_minimum_size.x = 560.0
+	toast.add_child(lbl)
+	host.add_child(toast)
+	toast.position = Vector2(62.0, 120.0)
+	toast.modulate.a = 0.0
+	var tween := toast.create_tween()
+	tween.tween_property(toast, "modulate:a", 1.0, 0.2)
+	tween.tween_interval(3.2)
+	tween.tween_property(toast, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(toast.queue_free)
 
 
 static func make_header_panel(title: String, back_label: String, right_text: String, on_back: Callable) -> Dictionary:
@@ -402,80 +550,86 @@ static func make_scroll_body(parent: VBoxContainer) -> VBoxContainer:
 	return vbox
 
 
+# Rewards waiting to be collected put a dot on the Rewards tab.
+static func _has_unclaimed_reward() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var prog := tree.root.get_node_or_null("Progression") if tree != null else null
+	if prog == null:
+		return false
+	for tier_info in CosmeticsCatalog.get_pass_tiers():
+		if prog.can_claim_tier(int(tier_info["tier"])):
+			return true
+	return false
+
+
 static func make_bottom_nav(active_id: String, on_navigate: Callable) -> PanelContainer:
 	var nav := PanelContainer.new()
-	nav.add_theme_stylebox_override("panel", make_panel_style(Color(BG_WARM_CREAM, 0.96), Color(INK_ESPRESSO, 0.22), 0, 2, 0.0))
+	nav.add_theme_stylebox_override("panel", make_bar_style(false))
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 10)
 	m.add_theme_constant_override("margin_right", 10)
-	m.add_theme_constant_override("margin_top", 10)
-	m.add_theme_constant_override("margin_bottom", 14)
+	m.add_theme_constant_override("margin_top", 8)
+	m.add_theme_constant_override("margin_bottom", 26)
 	nav.add_child(m)
 
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	m.add_child(grid)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	m.add_child(row)
 
-	var tabs := [
-		{"id": "dashboard", "label": "Hub", "glyph": "▣"},
-		{"id": "ranked", "label": "Ranked", "glyph": "♛"},
-		{"id": "game_pass", "label": "Pass", "glyph": "✦"},
-		{"id": "arenas", "label": "Arenas", "glyph": "◈"},
-		{"id": "collection", "label": "Decks", "glyph": "♠"},
-		{"id": "profile", "label": "Profile", "glyph": "◉"},
-	]
-	for t in tabs:
+	for t in [
+		{"id": "dashboard", "label": "Play", "icon": "play"},
+		{"id": "ranked", "label": "Ranked", "icon": "trophy"},
+		{"id": "game_pass", "label": "Rewards", "icon": "gift"},
+		{"id": "collection", "label": "Collection", "icon": "cards"},
+		{"id": "profile", "label": "Profile", "icon": "person"},
+	]:
 		var tab_id: String = str(t["id"])
 		var is_active := tab_id == active_id
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 84)
-		var sb := make_panel_style(
-			INK_ESPRESSO if is_active else Color(0, 0, 0, 0),
-			Color("#080604") if is_active else Color(0, 0, 0, 0),
-			16,
-			2 if is_active else 0,
-			0.0
-		)
-		if is_active:
-			sb.border_width_bottom = 4
+		btn.size_flags_stretch_ratio = 1.0
+		btn.custom_minimum_size = Vector2(0, 92)
+		var sb := make_panel_style(Color(GOLD, 0.20) if is_active else Color(GOLD, 0.0), GOLD, 18, 0, 0.0)
 		var hover := sb.duplicate() as StyleBoxFlat
-		hover.bg_color = INK_ESPRESSO if is_active else Color(INK_ESPRESSO, 0.08)
+		hover.bg_color = Color(GOLD, 0.26 if is_active else 0.10)
 		btn.add_theme_stylebox_override("normal", sb)
 		btn.add_theme_stylebox_override("hover", hover)
-		btn.add_theme_stylebox_override("pressed", sb)
-		var fg := SURFACE_IVORY if is_active else INK_UMBER
-		# Glyphs come from different fallback fonts, so each gets a fixed-height slot
-		# to keep every tab's label on the same line
+		btn.add_theme_stylebox_override("pressed", hover)
+		var fg := GOLD_BRIGHT if is_active else IVORY_MUTED
 		var col := VBoxContainer.new()
 		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_theme_constant_override("separation", 0)
+		col.add_theme_constant_override("separation", 2)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(col)
-		for part in [str(t["glyph"]), str(t["label"])]:
-			var lbl := make_label(part, 20, fg, "ui")
-			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lbl.custom_minimum_size = Vector2(0, 30)
-			lbl.clip_text = true
-			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			col.add_child(lbl)
+		var icon := make_icon(str(t["icon"]), 38, fg)
+		col.add_child(icon)
+		var lbl := make_label(str(t["label"]), 23, fg, "ui")
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.clip_text = true
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(lbl)
+		if tab_id == "game_pass" and _has_unclaimed_reward():
+			var dot := Panel.new()
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.add_theme_stylebox_override("panel", make_panel_style(Color("#E5483A"), PANEL_DARK, 10, 3, 0.0))
+			dot.position = Vector2(30, -6)
+			dot.size = Vector2(20, 20)
+			icon.add_child(dot)
 		btn.pressed.connect(func() -> void:
 			play_ui_sfx(btn, "ui_click")
 			on_navigate.call(tab_id)
 		)
-		grid.add_child(btn)
+		row.add_child(btn)
 	return nav
 
 
 static func make_deck_svg_thumb(skin: DeckSkinData, is_back: bool, suit: int, rank: int, min_size: Vector2, rot_deg: float = 0.0) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = min_size
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # rows must not stretch a card
 	holder.pivot_offset = min_size * 0.5
 	holder.rotation_degrees = rot_deg
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -493,6 +647,7 @@ static func make_deck_svg_thumb(skin: DeckSkinData, is_back: bool, suit: int, ra
 		if path == "":
 			path = CardArt.card_path_for(Card.new(rank, suit), skin)
 
+	holder.set_meta("art_path", path)
 	var tex: Texture2D = SvgTextureCache.get_texture(path, Vector2i(220, 308)) if path.ends_with(".svg") else load(path) as Texture2D
 
 	var frame := PanelContainer.new()

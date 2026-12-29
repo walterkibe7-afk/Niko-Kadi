@@ -311,6 +311,9 @@ func peer_id_for_user(user_id: String) -> int:
 	assert(false, "No peer_id found for user_id: %s" % user_id)
 	return -1
 
+func has_peer_for_user(user_id: String) -> bool:
+	return _peer_user_ids.values().has(user_id)
+
 func get_peer_rtt_ms(peer_id: int) -> int:
 	assert(_is_host, "Only host tracks peer RTT")
 	assert(_peer_rtts_ms.has(peer_id), "Unknown peer_id for RTT: %d" % peer_id)
@@ -635,6 +638,7 @@ func rpc_guest_ready(user_id: String, p_ready: bool) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_start_match(setup_dict: Dictionary) -> void:
 	var setup = _dict_to_match_setup(setup_dict)
+	latest_snapshot.clear()  # or a second match opens on the first one's final state
 	RoomSession.remember_setup(setup)
 	match_start_received.emit(setup)
 

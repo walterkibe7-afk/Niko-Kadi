@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var main_vbox := UrbanTheme.make_root_shell(self, "classic_mode", 56)
+	var main_vbox := UrbanTheme.make_root_shell(self, "classic_mode")
 	var hdr := UrbanTheme.make_sub_header("CLASSIC MODE", "Hub", "4 MODES", func() -> void: back_requested.emit())
 	main_vbox.add_child(hdr["panel"])
 
@@ -109,6 +109,5 @@ func _build_ui() -> void:
 	main_vbox.add_child(UrbanTheme.make_bottom_nav("dashboard", func(id: String) -> void: navigate_requested.emit(id)))
 
 
-func _on_quick_play_pressed(player_count: int) -> void:
-	Dashboard.start_quick_play(ModeCatalog.CLASSIC, player_count)
+func _on_quick_play_pressed(_player_count: int) -> void:
 	quick_play_requested.emit()

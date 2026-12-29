@@ -74,14 +74,18 @@ func test_05_fill_empty_with_bots_and_start() -> void:
 	assert(not setup.is_bot[0] and setup.is_bot[1] and setup.is_bot[2] and setup.is_bot[3], "Bots flagged on seats 1..3")
 
 
-func test_06_two_humans_blocked_when_online_unavailable() -> void:
+# Two people used to be blocked while online play did not exist. Now it does.
+func test_06_two_humans_can_start_once_everyone_is_ready() -> void:
 	var room := Room.new("host_1", "Host", ModeCatalog.CLASSIC, 3)
 	var amani := Friend.new("amani", "Amani", Friend.Presence.ONLINE)
 	room.invite("host_1", amani, 0)
 	room.respond_to_invite("amani", true, 500)
-	room.set_ready("amani", true)
 	room.fill_empty_with_bots("host_1")
-	assert(room.start_blocker() == "Online play is not available yet", "2+ humans blocked offline")
+	room.set_ready("amani", false)
+	assert(room.start_blocker() == "Waiting for players to ready up", "An unready friend blocks the start")
+	room.set_ready("amani", true)
+	assert(RoomService.ONLINE_PLAY_AVAILABLE, "Online play is part of the game")
+	assert(room.start_blocker() == "", "Two ready people and a bot can start")
 
 
 func test_07_host_leave_transfers_or_closes() -> void:
@@ -253,7 +257,7 @@ func _init() -> void:
 	run_test("03. Decline frees seat and expire_invites TTL", test_03_decline_and_expire_invites)
 	run_test("04. Configure resets guest ready flag", test_04_configure_resets_guest_ready)
 	run_test("05. fill_empty_with_bots and start rotation", test_05_fill_empty_with_bots_and_start)
-	run_test("06. Two humans blocked offline", test_06_two_humans_blocked_when_online_unavailable)
+	run_test("06. Two humans can start once ready", test_06_two_humans_can_start_once_everyone_is_ready)
 	run_test("07. Host leave transfers host or closes room", test_07_host_leave_transfers_or_closes)
 	run_test("08. Rotation keeps turn order after host transfer", test_08_rotation_keeps_turn_order_after_host_transfer)
 	run_test("09. finish_match resets for rematch", test_09_finish_match_resets_for_rematch)
