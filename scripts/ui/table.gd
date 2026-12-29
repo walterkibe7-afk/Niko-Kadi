@@ -2270,7 +2270,7 @@ func _can_show_niko_kadi() -> bool:
 	if game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call or _is_over():
 		return false
 	if game.hands[0].size() == 1:
-		return game.hands[0][0].is_plain() and not game.declared[0] and not game.awaiting_answer and not game.awaiting_call
+		return game.hands[0][0].is_plain() and not game.declared[0] and not game.kadi_blocked[0] and not game.awaiting_answer and not game.awaiting_call
 	if staged_chain.is_empty():
 		return _has_declaration_play()
 	var hand: Array = game.hands[0]
