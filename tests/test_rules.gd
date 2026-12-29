@@ -356,6 +356,28 @@ func test_rule10_no_j_declare_after_elimination() -> void:
 	assert(not g.can_declare_on_play(0, [g.hands[0][0]]), "Rule 10: J cannot be declared once two players are left")
 
 
+func test_rule10_skip_leaves_card_blocked_until_opponent_turn() -> void:
+	for rank in [11, 13]:
+		var g := make_game([[c(rank, 0), c(7, 0)], [c(5, 1), c(6, 1)]], [c(5, 0)], [], 0, 0)
+		assert(g.play_cards(0, [g.hands[0][0]], true), "Rule 10: the J/K play itself is legal")
+		assert(not g.declared[0], "Rule 10: the J/K play does not declare")
+		assert(not g.can_declare_single(0), "Rule 10: no late declaration while the skip is pending")
+		g.accept_jump(1)
+		assert(not g.can_declare_single(0), "Rule 10: no declaring on the turn gained by the skip")
+		g.pick_up(0)
+		assert(not g.declare_blocked[0], "Rule 10: picking up clears the block")
+
+
+func test_rule10_block_ends_after_opponent_turn() -> void:
+	var g := make_game([[c(11, 0), c(7, 0)], [c(11, 1), c(6, 1)]], [c(5, 0)], [], 0, 0)
+	g.play_cards(0, [g.hands[0][0]], false)
+	g.play_cards(1, [g.hands[1][0]], false)  # countered
+	g.accept_jump(0)
+	assert(not g.can_declare_single(0), "Rule 10: still blocked while the opponent is mid-turn")
+	g.pick_up(1)
+	assert(g.can_declare_single(0), "Rule 10: the card can be declared after the opponent's turn")
+
+
 func test_rule10_jk_declare_with_three_players() -> void:
 	for rank in [11, 13]:
 		var g := GameState.new(ClassicMode.new(), 3)
@@ -537,6 +559,8 @@ func _init() -> void:
 	run_test("Rule 10: declare requires plain card remaining", test_rule10_declare_requires_plain_card_remaining)
 	run_test("Rule 10: no J/K declare with two players", test_rule10_no_jk_declare_with_two_players)
 	run_test("Rule 10: no J declare after elimination", test_rule10_no_j_declare_after_elimination)
+	run_test("Rule 10: J/K leaves card blocked", test_rule10_skip_leaves_card_blocked_until_opponent_turn)
+	run_test("Rule 10: block ends after opponent turn", test_rule10_block_ends_after_opponent_turn)
 	run_test("Rule 10: J/K declare with three players", test_rule10_jk_declare_with_three_players)
 	run_test("Rule 10: pickup voids declaration", test_rule10_declare_voids_on_pickup)
 	run_test("Rule 10: card locked until declared + opponent turn", test_rule10_card_locked_until_declared_and_opponent_turn)

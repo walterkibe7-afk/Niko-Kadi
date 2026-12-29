@@ -19,6 +19,7 @@ var out_reason: Array[int] = []        # -1 while still in
 var hands: Array[Array] = []
 var declared: Array[bool] = []         # declared on the play that left them with 1 card
 var unlocked: Array[bool] = []         # their turn has come round again since declaring
+var declare_blocked: Array[bool] = []  # skipped the last opponent down to 1 card: no declaring until they have had a turn
 var pickup_memory: Array = []          # per player: [hearts, diamonds, clubs, spades]
 
 var current_suit: int
@@ -55,6 +56,7 @@ func _init(p_mode: GameMode, p_player_count: int) -> void:
 		hands.append([])
 		declared.append(false)
 		unlocked.append(false)
+		declare_blocked.append(false)
 		active.append(true)
 		out_reason.append(-1)
 		pickup_memory.append([0.0, 0.0, 0.0, 0.0])
@@ -103,13 +105,23 @@ func can_win_with_last_card(player: int) -> bool:
 	return true
 
 
+# Holding one plain card that has not been declared and is allowed to be
+func can_declare_single(player: int) -> bool:
+	return hands[player].size() == 1 and hands[player][0].is_plain() and not declared[player] and not declare_blocked[player]
+
+
+# With two players left a J, or a K that skips, leaves the opponent no turn to respond
+func _skips_last_opponent(rank: int) -> bool:
+	var skips: bool = rank == 11 or (rank == 13 and player_count < mode.rules.k_reverses_min_players)
+	return skips and active_count() == 2
+
+
 # Declare on your own turn while holding one plain card. The opponent has already
 # had a full turn since you got down to this card, so it unlocks immediately.
 func declare_now(player: int) -> void:
 	assert(current_player == player, "declare_now is for your own turn")
 	assert(not awaiting_answer, "Can't declare in the middle of a Q/8 answer")
-	assert(hands[player].size() == 1 and hands[player][0].is_plain(), "Declaring needs exactly one plain card")
-	assert(not declared[player], "Already declared")
+	assert(can_declare_single(player), "Declaring needs one plain, undeclared card that is not blocked")
 	declared[player] = true
 	unlocked[player] = true
 	_log("%s declared NIKO KADI! (1 card left)" % _who(player))
@@ -118,8 +130,7 @@ func declare_now(player: int) -> void:
 # Declare after the play that left you with 1 plain card, before the opponent moves.
 func declare_late(player: int) -> void:
 	assert(current_player != player, "Late declaration must happen before the opponent acts")
-	assert(hands[player].size() == 1 and hands[player][0].is_plain(), "Late declaration needs exactly one plain card")
-	assert(not declared[player], "Already declared")
+	assert(can_declare_single(player), "Late declaration needs one plain, undeclared card that is not blocked")
 	declared[player] = true
 	_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 
@@ -278,6 +289,7 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 	# A play that leaves exactly 1 card must declare, otherwise the last card stays locked
 	declared[player] = hands[player].size() == 1 and valid_declare
 	unlocked[player] = false
+	declare_blocked[player] = hands[player].size() == 1 and _skips_last_opponent(rank)
 
 	var count: int = cards.size()
 	var played_str := _cards_str(cards)
@@ -361,7 +373,7 @@ func choose_suit(player: int, suit: int, declare: bool) -> bool:
 
 
 func _declare_after_choice(player: int, declare: bool) -> void:
-	if hands[player].size() == 1 and declare and hands[player][0].is_plain() and not declared[player]:
+	if declare and can_declare_single(player):
 		declared[player] = true
 		_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 
@@ -446,6 +458,7 @@ func pick_up(player: int) -> void:
 		_end_call()
 	declared[player] = false  # picking up voids a declaration
 	unlocked[player] = false
+	declare_blocked[player] = false
 	_log("%s picked up %d (%s) -> hand=%d" % [_who(player), count, reason, hands[player].size()])
 	if hands[player].size() > mode.rules.max_hand:
 		_log("%s went over %d cards" % [_who(player), mode.rules.max_hand])
@@ -476,6 +489,9 @@ func _reshuffle() -> void:
 # A real turn is over: pass play on. If the opponent had declared,
 # they have now seen a full turn, so their last card unlocks.
 func _end_turn(player: int) -> void:
+	for other in player_count:
+		if other != player:
+			declare_blocked[other] = false
 	_grant_turn(next_player(player))
 
 
@@ -521,6 +537,8 @@ func can_declare_on_play(player: int, cards: Array[Card]) -> bool:
 	var rank: int = cards[0].rank
 	# Q (12) and 8 never win and keep the turn in awaiting_answer, so they cannot carry a declaration
 	if rank == 12 or rank == 8:
+		return false
+	if _skips_last_opponent(rank):
 		return false
 	for card in cards:
 		if card.rank != rank or cards.count(card) != 1 or not hands[player].has(card):
