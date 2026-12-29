@@ -9,17 +9,44 @@ const HERO_CARDS := [[0, 13], [1, 12], [2, 11], [3, 14]]  # suit, rank
 
 var _name_input: LineEdit
 var _name_hint: Label
+var _name_card: Control
+var _scroll: ScrollContainer
+var _safe: MarginContainer
+var _open_window_height := 0  # window height while the keyboard is closed
+var _keyboard_height := func() -> int: return DisplayServer.virtual_keyboard_get_height()
 
 
 func _ready() -> void:
 	_build_ui()
 
 
+# Android draws the keyboard over the game, so the page is shortened to end where it starts.
+func _process(_delta: float) -> void:
+	var window_height := get_window().size.y
+	var covered: int = _keyboard_height.call()
+	if covered <= 0:
+		_open_window_height = window_height
+	else:  # a phone that already shrank the window has made that much room itself
+		covered -= maxi(_open_window_height - window_height, 0)
+	var margin := ceili(maxi(covered, 0) * get_viewport_rect().size.y / maxf(window_height, 1.0))
+	if margin != _safe.get_theme_constant("margin_bottom"):
+		_safe.add_theme_constant_override("margin_bottom", margin)
+
+
+func _keep_name_visible() -> void:
+	if _safe.get_theme_constant("margin_bottom") > 0:
+		_scroll.ensure_control_visible(_name_card)
+		_scroll.ensure_control_visible(_name_input)
+
+
 func _build_ui() -> void:
 	var main_vbox := UrbanTheme.make_root_shell(self, "welcome")
+	_safe = main_vbox.get_parent()
 	_build_header(main_vbox)
 	var body := UrbanTheme.make_scroll_body(main_vbox)
 	(body.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll = body.get_parent().get_parent()
+	_scroll.get_v_scroll_bar().changed.connect(_keep_name_visible, CONNECT_DEFERRED)
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_theme_constant_override("separation", 22)
 
@@ -27,7 +54,8 @@ func _build_ui() -> void:
 	_build_hero(body, CosmeticsCatalog.get_deck(CosmeticsCatalog.DEFAULT_DECK_ID if prog == null else str(prog.selected_deck_id)))
 
 	var card_box := UrbanTheme.make_glass_card("elevated", 24, 24)
-	body.add_child(card_box["panel"])
+	_name_card = card_box["panel"]
+	body.add_child(_name_card)
 	card_box["vbox"].add_child(UrbanTheme.make_label("Your name at the table", 26, UrbanTheme.INK_ESPRESSO, "ui"))
 	_name_input = LineEdit.new()
 	_name_input.max_length = 18
