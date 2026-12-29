@@ -1,10 +1,20 @@
 extends SceneTree
 
+const ScriptErrorCounter := preload("res://tests/script_error_counter.gd")
+
+var _errors := ScriptErrorCounter.new()
+var _failed: Array[String] = []
+
 
 func run_test(name: String, test_fn: Callable) -> void:
 	print("Running: " + name)
+	var errors_before: int = _errors.count
 	test_fn.call()
-	print("  PASS")
+	if _errors.count == errors_before:
+		print("  PASS")
+	else:
+		_failed.append(name)
+		print("  FAIL")
 
 
 func test_01_new_room_and_configure_shrink_grow() -> void:
@@ -74,14 +84,14 @@ func test_05_fill_empty_with_bots_and_start() -> void:
 	assert(not setup.is_bot[0] and setup.is_bot[1] and setup.is_bot[2] and setup.is_bot[3], "Bots flagged on seats 1..3")
 
 
-func test_06_two_humans_blocked_when_online_unavailable() -> void:
+func test_06_two_humans_can_start_with_online_available() -> void:
 	var room := Room.new("host_1", "Host", ModeCatalog.CLASSIC, 3)
 	var amani := Friend.new("amani", "Amani", Friend.Presence.ONLINE)
 	room.invite("host_1", amani, 0)
 	room.respond_to_invite("amani", true, 500)
 	room.set_ready("amani", true)
 	room.fill_empty_with_bots("host_1")
-	assert(room.start_blocker() == "Online play is not available yet", "2+ humans blocked offline")
+	assert(room.start_blocker() == "", "2+ humans can start now that online play is available")
 
 
 func test_07_host_leave_transfers_or_closes() -> void:
@@ -248,12 +258,13 @@ func test_19_local_room_service_quick_play_flow() -> void:
 
 
 func _init() -> void:
+	OS.add_logger(_errors)
 	run_test("01. New room and configure shrink/grow", test_01_new_room_and_configure_shrink_grow)
 	run_test("02. Invite, accept, and set_ready", test_02_invite_accept_and_ready)
 	run_test("03. Decline frees seat and expire_invites TTL", test_03_decline_and_expire_invites)
 	run_test("04. Configure resets guest ready flag", test_04_configure_resets_guest_ready)
 	run_test("05. fill_empty_with_bots and start rotation", test_05_fill_empty_with_bots_and_start)
-	run_test("06. Two humans blocked offline", test_06_two_humans_blocked_when_online_unavailable)
+	run_test("06. Two humans can start with online play", test_06_two_humans_can_start_with_online_available)
 	run_test("07. Host leave transfers host or closes room", test_07_host_leave_transfers_or_closes)
 	run_test("08. Rotation keeps turn order after host transfer", test_08_rotation_keeps_turn_order_after_host_transfer)
 	run_test("09. finish_match resets for rematch", test_09_finish_match_resets_for_rematch)
@@ -267,5 +278,9 @@ func _init() -> void:
 	run_test("17. QuickPlaySearch cancel closes room", test_17_quick_play_cancel_closes_room)
 	run_test("18. ModeCatalog.quick_play_players", test_18_mode_catalog_quick_play_players)
 	run_test("19. LocalRoomService quick_play complete and cancel", test_19_local_room_service_quick_play_flow)
-	print("\\n=== ALL ROOM TESTS PASSED ===")
-	quit()
+	if _failed.is_empty() and _errors.count == 0:
+		print("\n=== ALL ROOM TESTS PASSED ===")
+		quit(0)
+	else:
+		print("\n=== %d ROOM TEST(S) FAILED ===" % _failed.size())
+		quit(1)
