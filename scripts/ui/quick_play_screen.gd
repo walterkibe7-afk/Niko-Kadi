@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 
 
 func _build_ui() -> void:
-	var main_vbox := UrbanTheme.make_root_shell(self, "quick_play", 56)
+	var main_vbox := UrbanTheme.make_root_shell(self, "quick_play")
 	var hdr := UrbanTheme.make_sub_header("QUICK PLAY", "Back", "MATCHMAKING", _on_cancel_pressed)
 	main_vbox.add_child(hdr["panel"])
 

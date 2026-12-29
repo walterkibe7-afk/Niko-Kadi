@@ -108,7 +108,8 @@ func rebuild_composition() -> void:
 
 	var cfg := _preset_config(preset_id)
 	_tint_rect.color = cfg["base_color"]
-	_scrim_rect.color = cfg["scrim_color"]
+	# Strong enough that the artwork stays a texture and never competes with the text
+	_scrim_rect.color = Color(cfg["scrim_color"], 0.80)
 	_lattice_layer.queue_redraw()
 
 	for s in cfg["suits"]:

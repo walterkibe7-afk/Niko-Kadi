@@ -48,21 +48,26 @@ func _make_harness(tag: String) -> Dictionary:
 	}
 
 
-func _start_ranked(harness: Dictionary, device_ids: Dictionary) -> ServerRooms.ServerRoom:
+func _start_ranked(harness: Dictionary, device_ids: Dictionary, size: int = 2) -> ServerRooms.ServerRoom:
 	var rooms: ServerRooms = harness["rooms"]
 	var matchmaking: ServerMatchmaking = harness["matchmaking"]
-	for peer_id in [1, 2]:
+	for peer_id in range(1, size + 1):
 		var pid := int(peer_id)
 		rooms.remember_identity(pid, {
 			"user_id": "user_%d" % pid,
 			"display_name": "Player %d" % pid,
 			"device_id": str(device_ids.get(pid, "device_%d" % pid))
 		})
-		matchmaking.handle_queue_message(pid, "ranked")
+		connections_for(harness)[pid] = true
+		matchmaking.handle_queue_message(pid, "ranked", size)
 	var room_values: Array = rooms._rooms.values()
 	if room_values.is_empty():
 		return null
 	return room_values[0]
+
+
+func connections_for(harness: Dictionary) -> Dictionary:
+	return harness["connections"].connected_peers
 
 
 func _messages_for(connections: FakeConnections, peer_id: int, message_type: String) -> Array[Dictionary]:
@@ -83,6 +88,8 @@ func _run() -> void:
 	_test_win_result()
 	_test_loss_result()
 	_test_forfeit_after_grace()
+	_test_bigger_table_points()
+	_test_leaving_a_bigger_table()
 	_test_double_applied_match_id()
 	_test_legacy_ratings_cleared()
 
@@ -197,6 +204,57 @@ func _test_forfeit_after_grace() -> void:
 	_expect(ratings.get_rp("device_b") == 28, "remaining player gains 28 RP")
 	_expect(not rooms.is_in_room(2), "ranked forfeit room is closed after the result")
 	_remove_file(path)
+
+
+# One winner gains more at a bigger table; every other player loses the same 14.
+func _test_bigger_table_points() -> void:
+	for table in [[3, 42], [4, 56]]:
+		var size := int(table[0])
+		var harness := _make_harness("table%d" % size)
+		var connections: FakeConnections = harness["connections"]
+		var ratings: ServerRankedRatings = harness["ratings"]
+		var devices := {}
+		for pid in range(1, size + 1):
+			devices[pid] = "device_%d" % pid
+			ratings._ratings[devices[pid]] = 100
+		var room := _start_ranked(harness, devices, size)
+		_expect(room != null and room.is_ranked and room.player_count == size, "%d-player ranked match starts" % size)
+		connections.sent_messages.clear()
+		room.match.host.game.winner = size  # the last seat wins
+		harness["rooms"].tick()
+		harness["rooms"].tick()
+		for pid in range(1, size + 1):
+			var results := _messages_for(connections, pid, "match_result")
+			var expected := int(table[1]) if pid == size else -14
+			_expect(results.size() == 1 and int(results[0]["rp_delta"]) == expected and int(results[0]["new_rp"]) == 100 + expected
+				and ratings.get_rp(devices[pid]) == 100 + expected, "%d players: seat %d gets %d" % [size, pid, expected])
+		_remove_file(str(harness["path"]))
+
+
+func _test_leaving_a_bigger_table() -> void:
+	var harness := _make_harness("leave3")
+	var connections: FakeConnections = harness["connections"]
+	var rooms: ServerRooms = harness["rooms"]
+	var ratings: ServerRankedRatings = harness["ratings"]
+	var devices := {1: "device_1", 2: "device_2", 3: "device_3"}
+	for pid in devices:
+		ratings._ratings[devices[pid]] = 100
+	var room := _start_ranked(harness, devices, 3)
+	connections.sent_messages.clear()
+	connections.connected_peers.erase(1)
+	rooms.handle_disconnect(1)
+	_expect(room.match != null and room.match.host.game.is_game_over() == 0 and room.match.forfeit_peer_id == -1,
+		"the other two play on when one of three leaves")
+	_expect(not room.match.host.game.active[0], "the player who left is out")
+	_expect(_messages_for(connections, 2, "match_result").is_empty(), "no result while the match goes on")
+	connections.connected_peers.erase(2)
+	rooms.handle_disconnect(2)
+	var results := _messages_for(connections, 3, "match_result")
+	_expect(results.size() == 1 and int(results[0]["rp_delta"]) == 42 and str(results[0]["reason"]) == "forfeit",
+		"the last player left wins the 3-player points")
+	_expect(ratings.get_rp("device_1") == 86 and ratings.get_rp("device_2") == 86, "both leavers lose points")
+	_expect(not rooms.is_in_room(3), "the winner is free to look for a new match")
+	_remove_file(str(harness["path"]))
 
 
 func _test_double_applied_match_id() -> void:

@@ -67,7 +67,7 @@ denylist in Redis (TTL = remaining lifetime) checked on every request.
 
 | Method & path | Auth | Request | Response |
 | --- | --- | --- | --- |
-| `POST /v1/matchmaking/tickets` | bearer + `Idempotency-Key` | `{ "queue": "casual" \| "ranked", "mode_id": "classic", "player_count": 2..4 }` (ranked: 2 only until D-6) | `201 { ticket_id, status: "searching", expires_at }` — `409 already_in_queue/already_in_match` |
+| `POST /v1/matchmaking/tickets` | bearer + `Idempotency-Key` | `{ "queue": "casual" \| "ranked", "mode_id": "classic", "player_count": 2..4 }` | `201 { ticket_id, status: "searching", expires_at }` — `409 already_in_queue/already_in_match` |
 | `GET /v1/matchmaking/tickets/{id}` | bearer (owner) | — | `{ status: "searching" \| "matched" \| "cancelled" \| "expired", assignment? }` |
 | `DELETE /v1/matchmaking/tickets/{id}` | bearer (owner) | — | `204`; no-op if already matched |
 | `GET /v1/matchmaking/events` | bearer, WebSocket (optional optimization) | — | pushes the same status objects; polling remains the baseline |

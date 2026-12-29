@@ -31,7 +31,7 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var main_vbox := UrbanTheme.make_root_shell(self, "classic_online", 58)
+	var main_vbox := UrbanTheme.make_root_shell(self, "classic_online")
 	var hdr := UrbanTheme.make_header_panel("ONLINE LOBBY", "Back", "2/4 SEATS", func() -> void: back_requested.emit())
 	_seat_count_lbl = hdr["right_label"]
 	main_vbox.add_child(hdr["panel"])

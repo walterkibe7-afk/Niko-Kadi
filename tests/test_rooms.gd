@@ -89,8 +89,10 @@ func test_06_two_humans_can_start_with_online_available() -> void:
 	var amani := Friend.new("amani", "Amani", Friend.Presence.ONLINE)
 	room.invite("host_1", amani, 0)
 	room.respond_to_invite("amani", true, 500)
-	room.set_ready("amani", true)
 	room.fill_empty_with_bots("host_1")
+	room.set_ready("amani", false)
+	assert(room.start_blocker() == "Waiting for players to ready up", "An unready friend blocks the start")
+	room.set_ready("amani", true)
 	assert(room.start_blocker() == "", "2+ humans can start now that online play is available")
 
 

@@ -53,6 +53,7 @@ var _is_host: bool = false
 var _room: Room = null
 var _pending_online_join: String = ""
 var _online_intent: String = ""
+var _online_queue_players: int = 2  # ranked only: how many sit at the table
 var _online_queue_type: String = "casual"
 var _online_room_mode: String = ModeCatalog.CLASSIC
 var _online_room_players: int = 2
@@ -228,8 +229,9 @@ func join_lan_room(p_ip: String, p_port: int) -> void:
 	_setup_multiplayer_signals()
 	connection_status_changed.emit("Connecting to %s:%d..." % [_host_ip, active_port], true)
 
-func connect_online(queue_type: String = "casual") -> void:
+func connect_online(queue_type: String = "casual", player_count: int = 2) -> void:
 	_online_intent = "queue"
+	_online_queue_players = player_count
 	_online_queue_type = "ranked" if queue_type == "ranked" else "casual"
 	_connect_ws("Connecting to %s..." % server_url)
 
@@ -310,6 +312,9 @@ func peer_id_for_user(user_id: String) -> int:
 			return int(pid)
 	assert(false, "No peer_id found for user_id: %s" % user_id)
 	return -1
+
+func has_peer_for_user(user_id: String) -> bool:
+	return _peer_user_ids.values().has(user_id)
 
 func get_peer_rtt_ms(peer_id: int) -> int:
 	assert(_is_host, "Only host tracks peer RTT")
@@ -455,6 +460,7 @@ func _on_ws_connected() -> void:
 			_send_ws({
 				"type": "queue",
 				"queue_type": _online_queue_type,
+				"player_count": _online_queue_players,
 				"device_id": device_id,
 				"user_id": local_network_user_id,
 				"display_name": local_display_name
@@ -635,6 +641,7 @@ func rpc_guest_ready(user_id: String, p_ready: bool) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_start_match(setup_dict: Dictionary) -> void:
 	var setup = _dict_to_match_setup(setup_dict)
+	latest_snapshot.clear()  # or a second match opens on the first one's final state
 	RoomSession.remember_setup(setup)
 	match_start_received.emit(setup)
 

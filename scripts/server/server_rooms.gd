@@ -1,9 +1,6 @@
 class_name ServerRooms
 extends RefCounted
 
-# Emitted (once per peer, in order) when a queue match ends with remaining
-# peers who should go back to the public queue.
-signal queue_peer_released(peer_id: int)
 signal managed_room_closed(match_id: String)
 
 const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -86,14 +83,6 @@ func tick() -> void:
 		if changed:
 			_broadcast_snapshots(server_room)
 		_maybe_finish_ranked_match(server_room)
-
-
-func has_active_queue_match() -> bool:
-	for room in _rooms.values():
-		var server_room: ServerRoom = room
-		if not server_room.is_friend_room and server_room.managed_match_id.is_empty() and server_room.match != null:
-			return true
-	return false
 
 
 # Creates and registers a public-queue room for the given peers (not started).
@@ -342,7 +331,9 @@ func leave(peer_id: int) -> void:
 	room.managed_seats.erase(peer_id)
 
 	if room.match != null:
-		if room.is_ranked and room.match.host.game.is_game_over() == 0:
+		# A 2-player ranked match waits out the grace period. At bigger tables the
+		# others play on, and the player who left is out.
+		if room.is_ranked and room.player_count == 2 and room.match.host.game.is_game_over() == 0:
 			if room.match.forfeit_peer_id == -1:
 				_begin_ranked_forfeit(room, peer_id)
 			return
@@ -357,6 +348,9 @@ func leave(peer_id: int) -> void:
 				_broadcast_room_state(room)
 			return
 
+		if room.is_ranked:
+			_broadcast_snapshots(room)
+			_maybe_finish_ranked_match(room, "forfeit")
 		var remaining := room.peers.duplicate()
 		var room_stays_open: bool = room.is_friend_room and not was_host and not room.peers.is_empty()
 		for pid in remaining:
@@ -378,7 +372,6 @@ func leave(peer_id: int) -> void:
 			_rooms.erase(code)
 			for pid in remaining:
 				_peer_room.erase(int(pid))
-				queue_peer_released.emit(int(pid))
 		return
 
 	if room.is_friend_room:
@@ -461,6 +454,9 @@ func handle_rematch_request(peer_id: int) -> void:
 	if not room.peers.has(peer_id):
 		_conn.send_error(peer_id, "All players must remain connected to rematch")
 		return
+	if room.peers.size() < room.player_count:
+		_conn.send_error(peer_id, "A player left, so there can't be a rematch")
+		return
 
 	room.match.rematch_requests[peer_id] = true
 	if room.match.rematch_requests.size() == room.player_count:
@@ -515,12 +511,12 @@ func _tick_ranked_forfeit(room: ServerRoom) -> bool:
 	return true
 
 
-func _maybe_finish_ranked_match(room: ServerRoom) -> void:
+func _maybe_finish_ranked_match(room: ServerRoom, reason: String = "win") -> void:
 	if not room.is_ranked or room.match == null or room.match.ranked_result_sent:
 		return
 	if room.match.host.game.is_game_over() == 0:
 		return
-	_emit_ranked_match_result(room, "win")
+	_emit_ranked_match_result(room, reason)
 
 
 func _emit_ranked_match_result(room: ServerRoom, reason: String) -> void:
@@ -531,16 +527,12 @@ func _emit_ranked_match_result(room: ServerRoom, reason: String) -> void:
 	if winner_seat < 0 or winner_seat >= match_state.peers.size():
 		return
 	var winner_peer := int(match_state.peers[winner_seat])
-	var loser_peer := -1
+	var winner_device := _match_device_id(match_state, winner_peer)
+	var loser_devices: Array[String] = []
 	for pid in match_state.peers:
 		if int(pid) != winner_peer:
-			loser_peer = int(pid)
-			break
-	if loser_peer == -1:
-		return
-	var winner_device := _match_device_id(match_state, winner_peer)
-	var loser_device := _match_device_id(match_state, loser_peer)
-	var outcome: Dictionary = ranked_ratings.apply_result(match_state.match_id, winner_device, loser_device)
+			loser_devices.append(_match_device_id(match_state, int(pid)))
+	var outcome: Dictionary = ranked_ratings.apply_table_result(match_state.match_id, winner_device, loser_devices)
 	var changes: Dictionary = outcome.get("changes", {})
 	if not bool(outcome.get("applied", false)) and not bool(outcome.get("duplicate", false)):
 		push_error("Failed to apply ranked result for %s" % match_state.match_id)

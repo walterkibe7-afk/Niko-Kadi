@@ -36,12 +36,9 @@ func _run() -> void:
 	var rooms := ServerRooms.new(connections)
 	rooms.now_ms = Time.get_ticks_msec()
 	var closed_matches: Array[String] = []
-	var requeued_peers: Array[int] = []
+	var matchmaking := ServerMatchmaking.new(connections, rooms)
 	rooms.managed_room_closed.connect(func(match_id: String) -> void:
 		closed_matches.append(match_id)
-	)
-	rooms.queue_peer_released.connect(func(peer_id: int) -> void:
-		requeued_peers.append(peer_id)
 	)
 
 	_expect(
@@ -68,7 +65,7 @@ func _run() -> void:
 
 	rooms.leave(1)
 	_expect(closed_matches == ["managed_match"], "managed room closure signals allocation release")
-	_expect(requeued_peers.is_empty(), "managed peers are never returned to public matchmaking")
+	_expect(not matchmaking._is_queued(1) and not matchmaking._is_queued(2), "managed peers are never returned to public matchmaking")
 	_expect(not rooms.is_in_room(2), "remaining peer is detached when managed room closes")
 
 	if _failures > 0:

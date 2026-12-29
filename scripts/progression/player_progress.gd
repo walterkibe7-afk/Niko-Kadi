@@ -13,6 +13,12 @@ const WIN_COINS_REWARD := 50
 const LOSS_COINS_REWARD := 15
 const WIN_XP_REWARD := 45
 const LOSS_XP_REWARD := 20
+# Three small goals that start again every day. One of them needs a real opponent.
+const DAILY_GOALS := [
+	{"id": "play", "title": "Play 2 matches", "target": 2, "coins": 40},
+	{"id": "people", "title": "Play 1 match against people", "target": 1, "coins": 75},
+	{"id": "win", "title": "Win a match", "target": 1, "coins": 50},
+]
 
 var player_name: String = "Player"
 var avatar_id: String = "ace"
@@ -43,6 +49,9 @@ var unlocked_effect_ids: PackedStringArray = PackedStringArray(["parchment_glow"
 
 var daily_streak_day: int = 0
 var last_daily_claim_date: String = ""
+var goals_date: String = ""
+var goal_counts: Dictionary = {}
+var goals_claimed: PackedStringArray = PackedStringArray()
 
 var music_volume: int = 70
 var sfx_volume: int = 85
@@ -50,6 +59,8 @@ var graphics_quality: String = "High"
 var language_name: String = "English"
 var tap_to_play: bool = true
 var highlight_kadi_reminder: bool = true
+var match_tips: bool = true
+var seen_tips: PackedStringArray = PackedStringArray()
 
 
 func _ready() -> void:
@@ -70,6 +81,9 @@ func load_progress() -> void:
 	coins = int(cfg.get_value("economy", "coins", 250))
 	daily_streak_day = int(cfg.get_value("economy", "daily_streak_day", 0))
 	last_daily_claim_date = str(cfg.get_value("economy", "last_daily_claim_date", ""))
+	goals_date = str(cfg.get_value("goals", "date", ""))
+	goal_counts = cfg.get_value("goals", "counts", {})
+	goals_claimed = cfg.get_value("goals", "claimed", PackedStringArray())
 	season_xp = int(cfg.get_value("pass", "season_xp", 0))
 	season_level = int(cfg.get_value("pass", "season_level", 1))
 	claimed_pass_tiers = cfg.get_value("pass", "claimed_tiers", PackedInt32Array())
@@ -98,6 +112,8 @@ func load_progress() -> void:
 	language_name = str(cfg.get_value("settings", "language_name", "English"))
 	tap_to_play = bool(cfg.get_value("settings", "tap_to_play", true))
 	highlight_kadi_reminder = bool(cfg.get_value("settings", "highlight_kadi_reminder", true))
+	match_tips = bool(cfg.get_value("settings", "match_tips", true))
+	seen_tips = cfg.get_value("onboarding", "seen_tips", PackedStringArray())
 	if not bool(cfg.get_value("meta", "ranked_zero_default_applied", false)):
 		rank_points = 0
 		ranked_matches = 0
@@ -141,6 +157,9 @@ func save_progress() -> void:
 	cfg.set_value("economy", "coins", coins)
 	cfg.set_value("economy", "daily_streak_day", daily_streak_day)
 	cfg.set_value("economy", "last_daily_claim_date", last_daily_claim_date)
+	cfg.set_value("goals", "date", goals_date)
+	cfg.set_value("goals", "counts", goal_counts)
+	cfg.set_value("goals", "claimed", goals_claimed)
 	cfg.set_value("pass", "season_xp", season_xp)
 	cfg.set_value("pass", "season_level", season_level)
 	cfg.set_value("pass", "claimed_tiers", claimed_pass_tiers)
@@ -167,6 +186,8 @@ func save_progress() -> void:
 	cfg.set_value("settings", "language_name", language_name)
 	cfg.set_value("settings", "tap_to_play", tap_to_play)
 	cfg.set_value("settings", "highlight_kadi_reminder", highlight_kadi_reminder)
+	cfg.set_value("settings", "match_tips", match_tips)
+	cfg.set_value("onboarding", "seen_tips", seen_tips)
 	cfg.save(SAVE_PATH)
 
 
@@ -224,6 +245,55 @@ func claim_daily_reward() -> bool:
 	coins_changed.emit(coins)
 	profile_changed.emit()
 	return true
+
+
+func _start_goal_day() -> void:
+	var today := Time.get_date_string_from_system()
+	if goals_date == today:
+		return
+	goals_date = today
+	goal_counts = {}
+	goals_claimed = PackedStringArray()
+
+
+func daily_goals() -> Array[Dictionary]:
+	_start_goal_day()
+	var out: Array[Dictionary] = []
+	for goal in DAILY_GOALS:
+		var id := str(goal["id"])
+		var row: Dictionary = goal.duplicate()
+		row["done"] = mini(int(goal_counts.get(id, 0)), int(goal["target"]))
+		row["claimed"] = id in goals_claimed
+		row["claimable"] = int(row["done"]) >= int(goal["target"]) and not bool(row["claimed"])
+		out.append(row)
+	return out
+
+
+func record_goal_match(player_won: bool, against_people: bool) -> void:
+	_start_goal_day()
+	goal_counts["play"] = int(goal_counts.get("play", 0)) + 1
+	if against_people:
+		goal_counts["people"] = int(goal_counts.get("people", 0)) + 1
+	if player_won:
+		goal_counts["win"] = int(goal_counts.get("win", 0)) + 1
+	save_progress()
+	profile_changed.emit()
+
+
+func claim_daily_goal(goal_id: String) -> bool:
+	for goal in daily_goals():
+		if str(goal["id"]) == goal_id and bool(goal["claimable"]):
+			goals_claimed.append(goal_id)
+			add_coins(int(goal["coins"]))
+			return true
+	return false
+
+
+func mark_tip_seen(tip_id: String) -> void:
+	if tip_id in seen_tips:
+		return
+	seen_tips.append(tip_id)
+	save_progress()
 
 
 func add_season_xp(amount: int) -> void:

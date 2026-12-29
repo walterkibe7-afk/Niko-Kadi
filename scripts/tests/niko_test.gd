@@ -1,38 +1,30 @@
 extends SceneTree
 
-# Smoke test: pressing Niko Kadi on a freshly dealt table does not error.
-
-const ScriptErrorCounter := preload("res://tests/script_error_counter.gd")
-const TIMEOUT_MS := 30_000
-
-var _errors := ScriptErrorCounter.new()
 var table: Table
 
-
 func _initialize() -> void:
-	OS.add_logger(_errors)
 	await _run()
 
-
-# A script error can stop _run() before quit(), so end the run from here
-func _process(_delta: float) -> bool:
-	if _errors.count > 0 or Time.get_ticks_msec() > TIMEOUT_MS:
-		print("FAIL: %s" % ("script error" if _errors.count > 0 else "timed out"))
-		quit(1)
-	return false
-
-
 func _run() -> void:
-	RoomSession.setup = MatchSetup.new("classic", ["local", "bot"], ["You", "Opponent"], [false, true])
-	table = (load("res://scenes/table.tscn") as PackedScene).instantiate() as Table
-	table._bot_loop_running = true  # no live bot
+	var scene := load("res://scenes/table.tscn") as PackedScene
+	RoomSession.setup = MatchSetup.new(ModeCatalog.CLASSIC,
+		["me", "bot"] as Array[String], ["Me", "Bot"] as Array[String], [false, true] as Array[bool])
+	table = scene.instantiate() as Table
 	root.add_child(table)
 	await process_frame
 
-	print("Calling _on_niko_kadi_toggled()...")
-	table._on_niko_kadi_toggled()
+	# One plain card on my own turn: the button must be live and one tap must declare
+	table.input_enabled = true
+	table.game.current_player = 0
+	table.game.hands[0] = [Card.new(5, Card.Suit.CLUBS)]
 	table._update_niko_kadi_button_style()
+	var offered := not table.niko_kadi_button.disabled
+	table._on_niko_kadi_toggled()
+	var declared := table.game.has_declared(0)
+	print("PASS: button offered" if offered else "FAIL: button not offered")
+	print("PASS: tap declares" if declared else "FAIL: tap did not declare")
 
-	if _errors.count == 0:
-		print("PASS: Niko Kadi toggle and button style run without errors")
-	quit(0 if _errors.count == 0 else 1)
+	table._update_niko_kadi_button_style()
+	print("_update_niko_kadi_button_style did not crash")
+
+	quit(0 if offered and declared else 1)

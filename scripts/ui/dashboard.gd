@@ -1,41 +1,27 @@
 class_name Dashboard
 extends Control
 
-signal classic_mode_requested
+## The hub. Every way to play is one tap from here; everything else lives in the tabs.
+
 signal navigate_requested(screen_id: String)
-signal replay_tutorial_requested
+
+const NEW_PLAYER_MATCHES := 3
 
 var _top_bar: Control
-var _classic_card: Control
-var _game_pass_tile: Control
+var _online_card: Control
+var _today_card: Control
 var _bottom_dock: Control
-var _notif_popover: PanelContainer
-var _daily_modal: PanelContainer
 var _avatar_btn: Button
 var _name_lbl: Label
 var _lvl_lbl: Label
 var _xp_bar: ProgressBar
-var _xp_lbl: Label
 var _coins_lbl: Label
-var _rank_div_lbl: Label
-var _rank_rp_lbl: Label
-var _rank_bar: ProgressBar
-var _rank_badge_lbl: Label
-var _rank_next_lbl: Label
-var _deck_name_lbl: Label
-var _pass_tier_lbl: Label
-var _daily_streak_lbl: Label
-var _daily_reward_lbl: Label
-var _daily_claim_btn: Button
-var _daily_grid: GridContainer
+var _rank_btn: Button
+var _today_box: VBoxContainer
 
 
 static func set_match_setup(p_setup: MatchSetup) -> void:
 	RoomSession.setup = p_setup
-
-
-static func start_quick_play(mode_id: String, p_player_count: int = -1) -> void:
-	RoomSession.service.quick_play(mode_id, Time.get_ticks_msec(), p_player_count)
 
 
 func _ready() -> void:
@@ -51,408 +37,208 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var main_vbox := UrbanTheme.make_root_shell(self, "dashboard", 56)
-
-	# 1. Top Player Header (enlarged for comfortable mobile touch & clarity)
-	var hdr_panel := PanelContainer.new()
-	hdr_panel.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(UrbanTheme.BG_WARM_CREAM, 0.96), UrbanTheme.INK_ESPRESSO, 0, 2, 0.0))
-	main_vbox.add_child(hdr_panel)
-	_top_bar = hdr_panel
-
-	var hdr_m := MarginContainer.new()
-	hdr_m.add_theme_constant_override("margin_left", 18)
-	hdr_m.add_theme_constant_override("margin_right", 18)
-	hdr_m.add_theme_constant_override("margin_top", 12)
-	hdr_m.add_theme_constant_override("margin_bottom", 12)
-	hdr_panel.add_child(hdr_m)
-
-	var hdr_row := HBoxContainer.new()
-	hdr_row.add_theme_constant_override("separation", 10)
-	hdr_m.add_child(hdr_row)
-
-	_avatar_btn = UrbanTheme.make_button("A", "primary", 60, 26, 30)
-	_avatar_btn.custom_minimum_size = Vector2(60, 60)
-	_avatar_btn.pressed.connect(func() -> void: _emit_nav("profile"))
-	hdr_row.add_child(_avatar_btn)
-
-	var identity_col := VBoxContainer.new()
-	identity_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity_col.add_theme_constant_override("separation", 4)
-	hdr_row.add_child(identity_col)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 8)
-	identity_col.add_child(name_row)
-
-	_name_lbl = UrbanTheme.make_label("Player", 24, UrbanTheme.INK_ESPRESSO, "ui")
-	_name_lbl.clip_text = true
-	name_row.add_child(_name_lbl)
-	_lvl_lbl = UrbanTheme.make_label("LVL 1", 19, UrbanTheme.INK_MUTED, "condensed")
-	name_row.add_child(_lvl_lbl)
-
-	var xp_row := HBoxContainer.new()
-	xp_row.add_theme_constant_override("separation", 8)
-	identity_col.add_child(xp_row)
-	_xp_bar = UrbanTheme.make_progress_bar(10.0, UrbanTheme.INK_ESPRESSO, 10)
-	_xp_bar.custom_minimum_size = Vector2(120, 10)
-	xp_row.add_child(_xp_bar)
-	_xp_lbl = UrbanTheme.make_label("0/100 XP", 18, UrbanTheme.INK_MUTED, "condensed")
-	xp_row.add_child(_xp_lbl)
-
-	var coins_box := PanelContainer.new()
-	coins_box.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 18, 2, 0.0))
-	hdr_row.add_child(coins_box)
-	var cm := MarginContainer.new()
-	cm.add_theme_constant_override("margin_left", 14)
-	cm.add_theme_constant_override("margin_right", 14)
-	cm.add_theme_constant_override("margin_top", 10)
-	cm.add_theme_constant_override("margin_bottom", 10)
-	coins_box.add_child(cm)
-	_coins_lbl = UrbanTheme.make_label("250 C", 21, UrbanTheme.INK_ESPRESSO, "condensed")
-	cm.add_child(_coins_lbl)
-
-	var streak_btn := UrbanTheme.make_button("★", "terracotta", 52, 22, 26)
-	streak_btn.custom_minimum_size = Vector2(52, 52)
-	streak_btn.pressed.connect(_open_daily_modal)
-	hdr_row.add_child(streak_btn)
-
-	var bell_btn := UrbanTheme.make_button("◉", "secondary", 52, 22, 26)
-	bell_btn.custom_minimum_size = Vector2(52, 52)
-	bell_btn.pressed.connect(_toggle_notifications)
-	hdr_row.add_child(bell_btn)
-
-	var gear_btn := UrbanTheme.make_button("⚙", "secondary", 52, 22, 26)
-	gear_btn.custom_minimum_size = Vector2(52, 52)
-	gear_btn.pressed.connect(func() -> void: _emit_nav("settings"))
-	hdr_row.add_child(gear_btn)
-
-	# 2. Scrollable Body
-	var body := UrbanTheme.make_scroll_body(main_vbox)
+	var main_vbox := UrbanTheme.make_root_shell(self, "dashboard")
 	var prog := get_node("/root/Progression")
-	var deck := CosmeticsCatalog.get_deck(str(prog.selected_deck_id))
+	_build_header(main_vbox)
 
-	# --- CLASSIC MODE HERO CARD ---
-	var classic_wrap := UrbanTheme.make_badged_card("CLASSIC MODE", "espresso", "elevated", 22, 24)
-	_classic_card = classic_wrap["panel"]
-	var classic_box: VBoxContainer = classic_wrap["vbox"]
-	body.add_child(classic_wrap["root"])
-
-	var classic_top := HBoxContainer.new()
-	classic_top.add_theme_constant_override("separation", 14)
-	classic_box.add_child(classic_top)
-
-	var classic_copy := VBoxContainer.new()
-	classic_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	classic_copy.add_theme_constant_override("separation", 6)
-	classic_top.add_child(classic_copy)
-
-	classic_copy.add_child(UrbanTheme.make_label("10-CARD LIMIT · 10:00 CLOCK", 18, UrbanTheme.INK_MUTED, "ui"))
-	classic_copy.add_child(UrbanTheme.make_label("CLASSIC MODE", 38, UrbanTheme.INK_ESPRESSO, "display"))
-	var classic_desc := UrbanTheme.make_label(
-		"Choose Quick Play matchmaking, Solo bot tables, or Play with Friends rooms.",
-		20,
-		UrbanTheme.INK_UMBER,
-		"body"
-	)
-	classic_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	classic_copy.add_child(classic_desc)
-	classic_top.add_child(UrbanTheme.make_deck_svg_thumb(deck, true, 3, 14, Vector2(72, 100), -6.0))
-
-	var classic_well := UrbanTheme.make_inset_well(12, 16)
-	classic_box.add_child(classic_well["panel"])
-	var classic_summary := UrbanTheme.make_label("QUICK PLAY  ·  SOLO VS BOTS  ·  FRIENDS", 18, UrbanTheme.INK_UMBER, "ui")
-	classic_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	classic_well["vbox"].add_child(classic_summary)
-
-	var open_classic_btn := UrbanTheme.make_button("▶  OPEN CLASSIC MODE", "terracotta", 68, 24, 24)
-	open_classic_btn.pressed.connect(func() -> void: classic_mode_requested.emit())
-	classic_box.add_child(open_classic_btn)
-
-	# --- RANKED MODE HERO CARD ---
-	var ranked_wrap := UrbanTheme.make_badged_card("RANKED CIRCUIT", "oxblood", "oxblood", 22, 24)
-	var ranked_box: VBoxContainer = ranked_wrap["vbox"]
-	body.add_child(ranked_wrap["root"])
-
-	var ranked_top := HBoxContainer.new()
-	ranked_top.add_theme_constant_override("separation", 14)
-	ranked_box.add_child(ranked_top)
-
-	var ranked_copy := VBoxContainer.new()
-	ranked_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ranked_copy.add_theme_constant_override("separation", 4)
-	ranked_top.add_child(ranked_copy)
-	ranked_copy.add_child(UrbanTheme.make_label("COMPETITIVE LADDER · SEASON 01", 18, UrbanTheme.ACCENT_OXBLOOD, "ui"))
-	ranked_copy.add_child(UrbanTheme.make_label("RANKED MODE", 38, UrbanTheme.INK_ESPRESSO, "display"))
-
-	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(70, 70)
-	badge.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color("#F3E2E0"), UrbanTheme.ACCENT_OXBLOOD, 35, 2, 0.0))
-	ranked_top.add_child(badge)
-	_rank_badge_lbl = UrbanTheme.make_label("♛\nI", 21, UrbanTheme.ACCENT_OXBLOOD, "condensed")
-	_rank_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_rank_badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_child(_rank_badge_lbl)
-
-	var div_row := HBoxContainer.new()
-	ranked_box.add_child(div_row)
-	_rank_div_lbl = UrbanTheme.make_label("GOLD DIVISION", 22, UrbanTheme.INK_ESPRESSO, "ui")
-	_rank_div_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	div_row.add_child(_rank_div_lbl)
-	_rank_rp_lbl = UrbanTheme.make_label("0 RP", 28, UrbanTheme.ACCENT_OXBLOOD, "condensed")
-	div_row.add_child(_rank_rp_lbl)
-
-	_rank_bar = UrbanTheme.make_progress_bar(40.0, UrbanTheme.ACCENT_OXBLOOD, 14)
-	ranked_box.add_child(_rank_bar)
-
-	_rank_next_lbl = UrbanTheme.make_label("1000 RP  ·  NEXT TIER 1500 RP", 19, UrbanTheme.INK_MUTED, "condensed")
-	ranked_box.add_child(_rank_next_lbl)
-
-	var find_ranked_btn := UrbanTheme.make_button("⚔  FIND RANKED MATCH", "oxblood", 68, 24, 24)
-	find_ranked_btn.pressed.connect(func() -> void: _emit_nav("ranked"))
-	ranked_box.add_child(find_ranked_btn)
-
-	# --- 2-COLUMN QUICK ROW: EQUIPPED DECK + GAME PASS ---
-	var quick_grid := GridContainer.new()
-	quick_grid.columns = 2
-	quick_grid.add_theme_constant_override("h_separation", 12)
-	body.add_child(quick_grid)
-
-	var deck_tile := UrbanTheme.make_button("", "secondary", 104, 20, 22)
-	deck_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	deck_tile.pressed.connect(func() -> void: _emit_nav("collection"))
-	quick_grid.add_child(deck_tile)
-
-	var dm := MarginContainer.new()
-	dm.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dm.add_theme_constant_override("margin_left", 14)
-	dm.add_theme_constant_override("margin_right", 14)
-	dm.add_theme_constant_override("margin_top", 12)
-	dm.add_theme_constant_override("margin_bottom", 12)
-	deck_tile.add_child(dm)
-	var drow := HBoxContainer.new()
-	drow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	drow.add_theme_constant_override("separation", 12)
-	dm.add_child(drow)
-	var thumb := UrbanTheme.make_deck_svg_thumb(deck, false, 3, 14, Vector2(52, 74), 0.0)
-	thumb.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # keep card proportions in a taller tile
-	drow.add_child(thumb)
-	var dcol := VBoxContainer.new()
-	dcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	drow.add_child(dcol)
-	dcol.add_child(UrbanTheme.make_label("EQUIPPED DECK", 16, UrbanTheme.INK_MUTED, "ui"))
-	_deck_name_lbl = UrbanTheme.make_label(deck.display_name, 21, UrbanTheme.INK_ESPRESSO, "ui")
-	_deck_name_lbl.clip_text = true
-	dcol.add_child(_deck_name_lbl)
-
-	var pass_tile := UrbanTheme.make_button("", "secondary", 104, 20, 22)
-	pass_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pass_tile.pressed.connect(func() -> void: _emit_nav("game_pass"))
-	quick_grid.add_child(pass_tile)
-	_game_pass_tile = pass_tile
-
-	var pm := MarginContainer.new()
-	pm.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pm.add_theme_constant_override("margin_left", 16)
-	pm.add_theme_constant_override("margin_right", 16)
-	pm.add_theme_constant_override("margin_top", 12)
-	pm.add_theme_constant_override("margin_bottom", 12)
-	pass_tile.add_child(pm)
-	var pcol := VBoxContainer.new()
-	pcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	pm.add_child(pcol)
-	pcol.add_child(UrbanTheme.make_label("GAME PASS", 16, UrbanTheme.INK_MUTED, "ui"))
-	_pass_tier_lbl = UrbanTheme.make_label("TIER 1 · 0/5", 26, UrbanTheme.INK_ESPRESSO, "condensed")
-	pcol.add_child(_pass_tier_lbl)
-
-	# --- 3-COLUMN UTILITY ROW ---
-	var util_grid := GridContainer.new()
-	util_grid.columns = 3
-	util_grid.add_theme_constant_override("h_separation", 10)
-	body.add_child(util_grid)
-
-	for item in [
-		{"id": "arenas", "title": "ARENAS", "sub": "4 TABLES"},
-		{"id": "rules", "title": "RULES", "sub": "HOW TO PLAY"},
-		{"id": "settings", "title": "SETTINGS", "sub": "AUDIO · MIX"},
-	]:
-		var ubtn := UrbanTheme.make_button("", "secondary", 86, 19, 20)
-		ubtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var target_id: String = str(item["id"])
-		ubtn.pressed.connect(func() -> void: _emit_nav(target_id))
-		util_grid.add_child(ubtn)
-
-		var um := MarginContainer.new()
-		um.set_anchors_preset(Control.PRESET_FULL_RECT)
-		um.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		um.add_theme_constant_override("margin_left", 10)
-		um.add_theme_constant_override("margin_right", 10)
-		um.add_theme_constant_override("margin_top", 12)
-		um.add_theme_constant_override("margin_bottom", 12)
-		ubtn.add_child(um)
-		var ucol := VBoxContainer.new()
-		ucol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ucol.alignment = BoxContainer.ALIGNMENT_CENTER
-		um.add_child(ucol)
-		ucol.add_child(UrbanTheme.make_label(str(item["title"]), 20, UrbanTheme.INK_ESPRESSO, "ui"))
-		ucol.add_child(UrbanTheme.make_label(str(item["sub"]), 17, UrbanTheme.INK_MUTED, "condensed"))
-
-	# Tall screens: share the spare height between the rows instead of leaving a gap above the dock
+	var body := UrbanTheme.make_scroll_body(main_vbox)
 	(body.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for grid in [quick_grid, util_grid]:
-		(grid as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-		for tile in grid.get_children():
-			(tile as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for wrap in [classic_wrap, ranked_wrap]:
-		(wrap["root"] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-		(wrap["panel"] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-		(wrap["vbox"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	# Weighted by each row's natural height so they all grow by about the same proportion.
-	# (Not measured: wrapped text reports an inflated minimum before the first layout.)
-	(classic_wrap["root"] as Control).size_flags_stretch_ratio = 340.0
-	(ranked_wrap["root"] as Control).size_flags_stretch_ratio = 334.0
-	quick_grid.size_flags_stretch_ratio = 104.0
-	util_grid.size_flags_stretch_ratio = 86.0
+	_build_online_card(body, CosmeticsCatalog.get_deck(str(prog.selected_deck_id)))
 
-	# 3. Bottom Navigation Bar
+	# New players get the lesson first, before the other ways to play
+	if int(prog.matches_played) < NEW_PLAYER_MATCHES:
+		body.add_child(UrbanTheme.make_link_card("bulb", "New to Kadi?", "Learn by playing one easy match", func() -> void: _emit_nav("guided_match")))
+
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 14)
+	body.add_child(pair)
+	pair.add_child(_make_mode_tile("people", "With friends", "Same Wi-Fi or a code", "friends"))
+	pair.add_child(_make_mode_tile("bot", "Against bots", "Works without internet", "classic_solo"))
+
+	_rank_btn = UrbanTheme.make_link_card("trophy", "Ranked", " ", func() -> void: _emit_nav("ranked"))
+	body.add_child(_rank_btn)
+
+	var today := UrbanTheme.make_glass_card("elevated", 20, 24)
+	_today_card = today["panel"]
+	_today_box = today["vbox"]
+	_today_box.add_theme_constant_override("separation", 10)
+	body.add_child(_today_card)
+
 	_bottom_dock = UrbanTheme.make_bottom_nav("dashboard", _emit_nav)
 	main_vbox.add_child(_bottom_dock)
 
-	# 4. Notifications Popover
-	_notif_popover = PanelContainer.new()
-	_notif_popover.visible = false
-	_notif_popover.position = Vector2(260, 140)
-	_notif_popover.size = Vector2(436, 260)
-	_notif_popover.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 20, 2, 0.22))
-	add_child(_notif_popover)
-	var nm := MarginContainer.new()
-	nm.add_theme_constant_override("margin_left", 18)
-	nm.add_theme_constant_override("margin_right", 18)
-	nm.add_theme_constant_override("margin_top", 16)
-	nm.add_theme_constant_override("margin_bottom", 16)
-	_notif_popover.add_child(nm)
-	var ncol := VBoxContainer.new()
-	ncol.add_theme_constant_override("separation", 10)
-	nm.add_child(ncol)
-	ncol.add_child(UrbanTheme.make_label("CIRCUIT NOTICES", 21, UrbanTheme.INK_ESPRESSO, "ui"))
-	var n1 := UrbanTheme.make_label("• Season 01 Pass active — earn XP in Solo, Quick Play, or Friends rooms.", 19, UrbanTheme.INK_UMBER, "body")
-	n1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ncol.add_child(n1)
-	var rules_btn := UrbanTheme.make_button("Open How to Play / Rules", "primary", 52, 20, 18)
-	rules_btn.pressed.connect(func() -> void:
-		_notif_popover.visible = false
-		_emit_nav("rules")
+
+func _build_header(main_vbox: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UrbanTheme.make_bar_style(true))
+	main_vbox.add_child(panel)
+	_top_bar = panel
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	panel.add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	margin.add_child(row)
+
+	_avatar_btn = UrbanTheme.make_button("A", "primary", 76, 34, 38)
+	_avatar_btn.custom_minimum_size = Vector2(76, 76)
+	_avatar_btn.pressed.connect(func() -> void: _emit_nav("profile"))
+	row.add_child(_avatar_btn)
+
+	var identity := VBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.alignment = BoxContainer.ALIGNMENT_CENTER
+	identity.add_theme_constant_override("separation", 0)
+	row.add_child(identity)
+	_name_lbl = UrbanTheme.make_label("Player", 30, UrbanTheme.SURFACE_IVORY, "ui")
+	_name_lbl.clip_text = true
+	identity.add_child(_name_lbl)
+	var level_row := HBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 10)
+	identity.add_child(level_row)
+	_lvl_lbl = UrbanTheme.make_label("Level 1", 22, UrbanTheme.AMBER_TEXT, "ui")
+	level_row.add_child(_lvl_lbl)
+	_xp_bar = UrbanTheme.make_progress_bar(0.0, UrbanTheme.GOLD_BRIGHT, 12)
+	_xp_bar.add_theme_stylebox_override("background", UrbanTheme.make_panel_style(Color(1, 1, 1, 0.16), Color.TRANSPARENT, 7, 0, 0.0))
+	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	level_row.add_child(_xp_bar)
+
+	var coins := HBoxContainer.new()
+	coins.add_theme_constant_override("separation", 6)
+	row.add_child(coins)
+	coins.add_child(UrbanTheme.make_icon("coin", 32, UrbanTheme.GOLD_BRIGHT))
+	_coins_lbl = UrbanTheme.make_label("0", 28, UrbanTheme.SURFACE_IVORY, "condensed")
+	_coins_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coins.add_child(_coins_lbl)
+
+	var gear_btn := Button.new()
+	gear_btn.flat = true
+	gear_btn.focus_mode = Control.FOCUS_NONE
+	gear_btn.custom_minimum_size = Vector2(68, 68)
+	gear_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gear := UrbanTheme.make_icon("gear", 40, UrbanTheme.IVORY_MUTED)
+	gear.position = Vector2(14, 14)
+	gear_btn.add_child(gear)
+	gear_btn.pressed.connect(func() -> void:
+		UrbanTheme.play_ui_sfx(gear_btn)
+		_emit_nav("settings")
 	)
-	ncol.add_child(rules_btn)
-	var tour_btn := UrbanTheme.make_button("Replay Dashboard Tutorial", "secondary", 52, 20, 18)
-	tour_btn.pressed.connect(func() -> void:
-		_notif_popover.visible = false
-		replay_tutorial_requested.emit()
+	row.add_child(gear_btn)
+
+
+func _build_online_card(body: VBoxContainer, deck: DeckSkinData) -> void:
+	var card := UrbanTheme.make_glass_card("dark", 24, 28)
+	_online_card = card["panel"]
+	_online_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_online_card)
+	var box: VBoxContainer = card["vbox"]
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 20)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	box.add_child(top)
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	copy.add_theme_constant_override("separation", 4)
+	top.add_child(copy)
+	copy.add_child(UrbanTheme.make_label("Play online", 54, UrbanTheme.SURFACE_IVORY, "display"))
+	var desc := UrbanTheme.make_label("One real opponent. First to finish their cards wins.", 25, UrbanTheme.IVORY_MUTED, "body")
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	copy.add_child(desc)
+
+	var fan := Control.new()
+	fan.custom_minimum_size = Vector2(300, 236)
+	fan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(fan)
+	var ranks := [[1, 13], [2, 11], [3, 14]]
+	for i in ranks.size():
+		var thumb := UrbanTheme.make_deck_svg_thumb(deck, false, ranks[i][0], ranks[i][1], Vector2(142, 199), -14.0 + 14.0 * i)
+		thumb.position = Vector2(10.0 + 68.0 * i, 18.0 if i != 1 else 6.0)
+		thumb.size = Vector2(142, 199)
+		fan.add_child(thumb)
+
+	var btn := UrbanTheme.make_button("Find an opponent", "gold", 92, 34, 28)
+	btn.pressed.connect(func() -> void: _emit_nav("play_online"))
+	box.add_child(btn)
+
+
+func _make_mode_tile(icon_name: String, title: String, subtitle: String, target: String) -> Button:
+	var btn := UrbanTheme.make_button("", "secondary", 158, 24, 24)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.pressed.connect(func() -> void: _emit_nav(target))
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	btn.add_child(col)
+	col.add_child(UrbanTheme.make_icon(icon_name, 52, UrbanTheme.ACCENT_TERRACOTTA))
+	for part in [[title, 28, UrbanTheme.INK_ESPRESSO, "ui"], [subtitle, 22, UrbanTheme.INK_MUTED, "body"]]:
+		var lbl := UrbanTheme.make_label(part[0], part[1], part[2], part[3])
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(lbl)
+	return btn
+
+
+func _refresh_today(prog: Node) -> void:
+	UrbanTheme.clear_old_children(_today_box)
+	_today_box.add_child(UrbanTheme.make_label("Today", 30, UrbanTheme.INK_ESPRESSO, "display"))
+
+	var gift_ready := bool(prog.can_claim_daily_reward())
+	var day := (int(prog.daily_streak_day) % 7) + 1 if gift_ready else maxi(1, int(prog.daily_streak_day))
+	_add_today_row(
+		"flame",
+		"Daily gift, day %d of 7" % day,
+		"" if gift_ready else "Next one tomorrow",
+		int(prog.next_daily_reward_coins()),
+		gift_ready,
+		not gift_ready,
+		func() -> void: prog.claim_daily_reward()
 	)
-	ncol.add_child(tour_btn)
-
-	# 5. Daily Streak Modal
-	_build_daily_modal()
-
-
-func _build_daily_modal() -> void:
-	_daily_modal = PanelContainer.new()
-	_daily_modal.visible = false
-	_daily_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_daily_modal.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color(0.102, 0.086, 0.071, 0.64), Color(0, 0, 0, 0), 0, 0, 0.0))
-	add_child(_daily_modal)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_daily_modal.add_child(center)
-
-	var box := Control.new()
-	box.custom_minimum_size = Vector2(580, 520)
-	center.add_child(box)
-
-	var badged := UrbanTheme.make_badged_card("DAILY LOGIN", "terracotta", "elevated", 26, 26)
-	badged["root"].set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.add_child(badged["root"])
-
-	var vbox: VBoxContainer = badged["vbox"]
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 16)
-	_daily_streak_lbl = UrbanTheme.make_label("DAILY STREAK · DAY 1", 26, UrbanTheme.INK_ESPRESSO, "ui")
-	_daily_streak_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(_daily_streak_lbl)
-
-	_daily_reward_lbl = UrbanTheme.make_label("+100 COINS", 42, UrbanTheme.ACCENT_TERRACOTTA, "display")
-	_daily_reward_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(_daily_reward_lbl)
-
-	_daily_grid = GridContainer.new()
-	_daily_grid.columns = 7
-	_daily_grid.add_theme_constant_override("h_separation", 8)
-	vbox.add_child(_daily_grid)
-
-	_daily_claim_btn = UrbanTheme.make_button("CLAIM REWARD", "terracotta", 66, 23, 24)
-	_daily_claim_btn.pressed.connect(func() -> void:
-		var prog := get_node("/root/Progression")
-		if prog.claim_daily_reward():
-			_refresh_daily_modal()
-			refresh_from_progress()
-	)
-	vbox.add_child(_daily_claim_btn)
-
-	var close_btn := UrbanTheme.make_button("CLOSE", "ghost", 56, 20, 20, "ui_back")
-	close_btn.pressed.connect(func() -> void: _daily_modal.visible = false)
-	vbox.add_child(close_btn)
+	for goal in prog.daily_goals():
+		var goal_id := str(goal["id"])
+		_add_today_row(
+			"check" if bool(goal["claimed"]) or bool(goal["claimable"]) else "cards",
+			str(goal["title"]),
+			"%d of %d" % [int(goal["done"]), int(goal["target"])],
+			int(goal["coins"]),
+			bool(goal["claimable"]),
+			bool(goal["claimed"]),
+			func() -> void: prog.claim_daily_goal(goal_id)
+		)
 
 
-func _open_daily_modal() -> void:
-	_refresh_daily_modal()
-	_daily_modal.visible = true
-
-
-func _refresh_daily_modal() -> void:
-	var prog := get_node("/root/Progression")
-	var can_claim := bool(prog.can_claim_daily_reward())
-	var current_day := int(prog.daily_streak_day)
-	var next_day := (current_day % 7) + 1
-	var next_coins := int(prog.next_daily_reward_coins())
-	_daily_streak_lbl.text = "DAILY STREAK · DAY %d / 7" % (next_day if can_claim else maxi(1, current_day))
-	_daily_reward_lbl.text = "+%d COINS" % next_coins if can_claim else "CLAIMED TODAY"
-
-	for c in _daily_grid.get_children():
-		c.queue_free()
-	for d in range(1, 8):
-		var done := d <= current_day
-		var is_today := can_claim and d == next_day
-		var tile := PanelContainer.new()
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(0, 74)
-		tile.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(
-			UrbanTheme.ACCENT_TERRACOTTA if is_today else (UrbanTheme.SURFACE_IVORY if done else UrbanTheme.BG_INSET),
-			UrbanTheme.INK_ESPRESSO,
-			14, 2, 0.0
-		))
-		_daily_grid.add_child(tile)
-		var tc := VBoxContainer.new()
-		tc.alignment = BoxContainer.ALIGNMENT_CENTER
-		tile.add_child(tc)
-		var dl := UrbanTheme.make_label("D%d" % d, 18, UrbanTheme.SURFACE_IVORY if is_today else UrbanTheme.INK_ESPRESSO, "ui")
-		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tc.add_child(dl)
-		var cl := UrbanTheme.make_label("%d" % (75 + d * 25), 17, UrbanTheme.SURFACE_IVORY if is_today else UrbanTheme.INK_MUTED, "condensed")
-		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tc.add_child(cl)
-
-	_daily_claim_btn.disabled = not can_claim
-	_daily_claim_btn.text = "CLAIM +%d COINS" % next_coins if can_claim else "COME BACK TOMORROW"
-	UrbanTheme.apply_button_variant(_daily_claim_btn, "terracotta" if can_claim else "ghost", 24)
-
-
-func _toggle_notifications() -> void:
-	_notif_popover.visible = not _notif_popover.visible
+func _add_today_row(icon_name: String, title: String, detail: String, coins: int, ready: bool, finished: bool, on_claim: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 62
+	row.add_theme_constant_override("separation", 14)
+	_today_box.add_child(row)
+	row.add_child(UrbanTheme.make_icon(icon_name, 34, UrbanTheme.INK_MUTED if finished else UrbanTheme.ACCENT_TERRACOTTA))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", -4)
+	row.add_child(col)
+	var title_lbl := UrbanTheme.make_label(title, 25, UrbanTheme.INK_MUTED if finished else UrbanTheme.INK_ESPRESSO, "ui")
+	title_lbl.clip_text = true
+	col.add_child(title_lbl)
+	if not detail.is_empty() and not ready:
+		col.add_child(UrbanTheme.make_label("Done" if finished and icon_name == "check" else detail, 21, UrbanTheme.INK_MUTED, "body"))
+	if ready:
+		var claim := UrbanTheme.make_button("Collect %d" % coins, "terracotta", 60, 24, 20)
+		claim.custom_minimum_size.x = 168
+		claim.pressed.connect(on_claim)
+		row.add_child(claim)
+	elif not finished:
+		var amount := UrbanTheme.make_label("+%d" % coins, 26, UrbanTheme.ACCENT_TERRACOTTA, "condensed")
+		row.add_child(amount)
+		row.add_child(UrbanTheme.make_icon("coin", 26, UrbanTheme.ACCENT_TERRACOTTA))
 
 
 func _emit_nav(screen_id: String) -> void:
@@ -461,46 +247,40 @@ func _emit_nav(screen_id: String) -> void:
 
 func refresh_from_progress() -> void:
 	var prog := get_node("/root/Progression")
-	var xp_in_lvl := int(prog.season_xp) % 100
 	var frame := CosmeticsCatalog.get_frame(str(prog.selected_frame_id))
 	_avatar_btn.text = UrbanTheme.get_avatar_glyph(str(prog.avatar_id))
-	var av_sb := UrbanTheme.make_panel_style(frame["bg_color"], frame["border_color"], 30, 3, 0.08)
-	_avatar_btn.add_theme_stylebox_override("normal", av_sb)
-	_avatar_btn.add_theme_color_override("font_color", frame["border_color"])
+	for state in ["normal", "hover", "pressed"]:
+		_avatar_btn.add_theme_stylebox_override(state, UrbanTheme.make_panel_style(frame["bg_color"], frame["border_color"], 38, 4, 0.0))
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_avatar_btn.add_theme_color_override(color_name, frame["border_color"])
 
 	_name_lbl.text = str(prog.player_name)
-	_lvl_lbl.text = "LVL %d" % int(prog.season_level)
-	_xp_bar.value = float(max(8, xp_in_lvl))
-	_xp_lbl.text = "%d/100 XP" % xp_in_lvl
-	_coins_lbl.text = "%d C" % int(prog.coins)
-	_pass_tier_lbl.text = "TIER %d · %d/5" % [int(prog.season_level), prog.claimed_pass_tiers.size()]
-	_deck_name_lbl.text = CosmeticsCatalog.get_deck(str(prog.selected_deck_id)).display_name
+	_lvl_lbl.text = "Level %d" % int(prog.season_level)
+	_xp_bar.value = float(int(prog.season_xp) % 100)
+	_coins_lbl.text = str(int(prog.coins))
 
 	var rp := int(prog.rank_points)
 	var tier := UrbanTheme.get_tier_for_rp(rp)
-	var span := float(maxi(1, int(tier["max_rp"]) - int(tier["min_rp"])))
-	_rank_div_lbl.text = "%s DIVISION" % str(tier["name"]).to_upper()
-	_rank_rp_lbl.text = "%d RP" % rp
-	_rank_badge_lbl.text = "♛\n%s" % str(tier["code"])
-	_rank_bar.value = clampf(float(rp - int(tier["min_rp"])) * 100.0 / span, 6.0, 100.0)
-	_rank_next_lbl.text = "%d RP  ·  NEXT TIER %d RP" % [int(tier["min_rp"]), int(tier["max_rp"]) + 1]
+	var rank_lbl := _rank_btn.find_child("Subtitle", true, false) as Label
+	rank_lbl.text = "%s, %d points. %d to the next rank" % [str(tier["name"]), rp, maxi(0, int(tier["max_rp"]) + 1 - rp)]
+	_refresh_today(prog)
 
 
 func get_tutorial_targets() -> Dictionary:
 	return {
-		"top_bar": _top_bar,
-		"game_pass": _game_pass_tile,
-		"bottom_dock": _bottom_dock,
-		"play_button": _classic_card,
+		"online": _online_card,
+		"today": _today_card,
+		"tabs": _bottom_dock,
 	}
 
 
 func _connect_progress_signals() -> void:
 	var prog := get_node("/root/Progression")
-	if not prog.profile_changed.is_connected(refresh_from_progress):
-		prog.profile_changed.connect(refresh_from_progress)
-	if not prog.cosmetics_changed.is_connected(refresh_from_progress):
-		prog.cosmetics_changed.connect(refresh_from_progress)
-	if not prog.pass_changed.is_connected(refresh_from_progress):
-		prog.pass_changed.connect(refresh_from_progress)
-	prog.coins_changed.connect(func(_bal: int) -> void: refresh_from_progress())
+	for progress_signal in [prog.profile_changed, prog.cosmetics_changed, prog.pass_changed]:
+		if not progress_signal.is_connected(refresh_from_progress):
+			progress_signal.connect(refresh_from_progress)
+	prog.coins_changed.connect(_on_coins_changed)
+
+
+func _on_coins_changed(_balance: int) -> void:
+	refresh_from_progress()

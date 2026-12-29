@@ -11,6 +11,14 @@ var is_staged: bool = false
 var is_hovered: bool = false
 var deck_skin: DeckSkinData = null
 
+enum PlayHint { NONE, PLAYABLE, BLOCKED }
+var play_hint: PlayHint = PlayHint.NONE
+# Set by the table from the player's equipped glow
+static var hint_color := Color("#FFC24A")
+var _glide: Tween = null
+var _rest := Transform2D.IDENTITY
+var _rest_z: int = 0
+
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _shadow: Sprite2D = $Shadow
 
@@ -109,6 +117,13 @@ func _update_rim_panel() -> void:
 		sb.shadow_size = 6
 		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
 
+	if play_hint == PlayHint.PLAYABLE:
+		sb.set_border_width_all(4)
+		sb.border_color = hint_color
+		sb.shadow_size = 14
+		sb.shadow_color = Color(hint_color, 0.55)
+		sb.set_expand_margin_all(3.0)
+
 	_rim_panel.add_theme_stylebox_override("panel", sb)
 
 
@@ -173,17 +188,62 @@ func _update_shadow_state() -> void:
 		_shadow.scale = _sprite.scale
 
 
+# Marks whether this card can be played right now.
+func set_play_hint(hint: PlayHint) -> void:
+	if hint == play_hint:
+		return
+	play_hint = hint
+	modulate = Color(0.80, 0.78, 0.75) if hint == PlayHint.BLOCKED else Color.WHITE
+	_update_rim_panel()
+
+
+# Travels from an earlier spot to where the card now sits.
+func glide_from(from_pos: Vector2, from_rotation: float, from_scale: float, duration: float, delay: float = 0.0) -> void:
+	settle()
+	_rest = Transform2D(rotation, scale, 0.0, position)
+	_rest_z = z_index
+	position = from_pos
+	rotation = from_rotation
+	scale = Vector2.ONE * from_scale
+	z_index = maxi(z_index, 32)
+	_glide = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_glide.tween_property(self, "position", _rest.origin, duration).set_delay(delay)
+	_glide.tween_property(self, "rotation", _rest.get_rotation(), duration).set_delay(delay)
+	_glide.tween_property(self, "scale", _rest.get_scale(), duration).set_delay(delay)
+	_glide.chain().tween_callback(settle)
+
+
+# Ends any travel at once, leaving the card at its final spot.
+func settle() -> void:
+	if _glide == null:
+		return
+	_glide.kill()
+	_glide = null
+	position = _rest.origin
+	rotation = _rest.get_rotation()
+	scale = _rest.get_scale()
+	z_index = _rest_z
+
+
+func _move_to_lift() -> void:
+	settle()
+	var lift := card_size.y * (0.17 if is_staged else (0.055 if is_hovered else 0.0))
+	var target := base_pos - Vector2(0.0, lift)
+	if position.distance_to(target) > 1.0:
+		var from := position
+		position = target
+		glide_from(from, rotation, 1.0, 0.12)
+	_update_shadow_state()
+
+
 func set_staged(staged: bool) -> void:
 	is_staged = staged
-	position = base_pos + Vector2(0, -28 if is_staged else (-10 if is_hovered else 0))
-	_update_shadow_state()
+	_move_to_lift()
 
 
 func set_hovered(hovered: bool) -> void:
 	is_hovered = hovered
-	if not is_staged:
-		position = base_pos + Vector2(0, -10 if is_hovered else 0)
-	_update_shadow_state()
+	_move_to_lift()
 
 
 func contains_global_point(global_pt: Vector2) -> bool:

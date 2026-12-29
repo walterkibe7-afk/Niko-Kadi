@@ -32,7 +32,6 @@ func _init() -> void:
 	_connections.peer_opened.connect(_on_peer_opened)
 	_connections.peer_closed.connect(_on_peer_closed)
 	_connections.message_received.connect(_handle_client_message)
-	_rooms.queue_peer_released.connect(_on_queue_peer_released)
 	_rooms.managed_room_closed.connect(_on_managed_room_closed)
 
 
@@ -163,10 +162,6 @@ func _on_peer_closed(peer_id: int) -> void:
 	print("Client disconnected: peer_id=%d (remaining=%d)" % [peer_id, _connections.peer_count()])
 
 
-func _on_queue_peer_released(peer_id: int) -> void:
-	_matchmaking.enqueue(peer_id)
-
-
 func _on_managed_room_closed(match_id: String) -> void:
 	if _allocator.release_match(match_id):
 		print("Managed allocation released: match_id=%s" % match_id)
@@ -183,7 +178,7 @@ func _handle_client_message(peer_id: int, data: Dictionary) -> void:
 	match msg_type:
 		"queue":
 			_unclassified.erase(peer_id)
-			_matchmaking.handle_queue_message(peer_id, str(data.get("queue_type", "casual")))
+			_matchmaking.handle_queue_message(peer_id, str(data.get("queue_type", "casual")), int(data.get("player_count", 2)))
 		"create_room":
 			_unclassified.erase(peer_id)
 			_matchmaking.dequeue(peer_id)

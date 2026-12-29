@@ -5,6 +5,7 @@ const DEFAULT_PATH := "user://ranked_ratings.json"
 const DEFAULT_RP := 0
 const WIN_DELTA := 28
 const LOSS_DELTA := -14
+const EXTRA_WIN_PER_PLAYER := 14
 
 var path: String = DEFAULT_PATH
 var _ratings: Dictionary = {}  # device_id -> rp
@@ -51,8 +52,18 @@ func has_applied(match_id: String) -> bool:
 	return _applied_matches.has(match_id)
 
 
+# Beating more people pays more: +28 with 2 players, +42 with 3, +56 with 4.
+static func win_delta(player_count: int) -> int:
+	return WIN_DELTA + EXTRA_WIN_PER_PLAYER * (player_count - 2)
+
+
 func apply_result(match_id: String, winner_device_id: String, loser_device_id: String) -> Dictionary:
-	if match_id.is_empty() or winner_device_id.is_empty() or loser_device_id.is_empty():
+	return apply_table_result(match_id, winner_device_id, [loser_device_id] as Array[String])
+
+
+# One winner, everyone else at the table loses. Points never go below zero.
+func apply_table_result(match_id: String, winner_device_id: String, loser_device_ids: Array[String]) -> Dictionary:
+	if match_id.is_empty() or winner_device_id.is_empty() or loser_device_ids.is_empty() or loser_device_ids.has(""):
 		return {"applied": false, "duplicate": false, "changes": {}, "error": "invalid_argument"}
 	if _applied_matches.has(match_id):
 		var applied: Dictionary = _applied_matches[match_id]
@@ -63,33 +74,21 @@ func apply_result(match_id: String, winner_device_id: String, loser_device_id: S
 			"changes": stored_changes.duplicate(true)
 		}
 
-	var winner_before := get_rp(winner_device_id)
+	# Summed per device first: two seats can belong to the same phone
+	var deltas: Dictionary = {winner_device_id: win_delta(loser_device_ids.size() + 1)}
+	for device_id in loser_device_ids:
+		deltas[device_id] = int(deltas.get(device_id, 0)) + LOSS_DELTA
+
 	var changes: Dictionary = {}
-	if winner_device_id == loser_device_id:
-		var combined_after := maxi(0, winner_before + WIN_DELTA + LOSS_DELTA)
-		_ratings[winner_device_id] = combined_after
-		changes[winner_device_id] = {
-			"rp_delta": combined_after - winner_before,
-			"new_rp": combined_after
-		}
-	else:
-		var loser_before := get_rp(loser_device_id)
-		var winner_after := winner_before + WIN_DELTA
-		var loser_after := maxi(0, loser_before + LOSS_DELTA)
-		_ratings[winner_device_id] = winner_after
-		_ratings[loser_device_id] = loser_after
-		changes[winner_device_id] = {
-			"rp_delta": winner_after - winner_before,
-			"new_rp": winner_after
-		}
-		changes[loser_device_id] = {
-			"rp_delta": loser_after - loser_before,
-			"new_rp": loser_after
-		}
+	for device_id in deltas:
+		var before := get_rp(device_id)
+		var after := maxi(0, before + int(deltas[device_id]))
+		_ratings[device_id] = after
+		changes[device_id] = {"rp_delta": after - before, "new_rp": after}
 
 	_applied_matches[match_id] = {
 		"winner_device_id": winner_device_id,
-		"loser_device_id": loser_device_id,
+		"loser_device_ids": loser_device_ids.duplicate(),
 		"changes": changes
 	}
 	_save_ratings()

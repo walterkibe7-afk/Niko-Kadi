@@ -8,14 +8,14 @@ Reviewed: 2026-12-11. Scope: architecture only; no implementation.
 | --- | --- | --- |
 | Authoritative match logic | **Implemented** | `scripts/net/LanMatchHost.gd` owns a `GameState` and `ChessClock`, validates actions (`validate_action`), applies them (`handle_action`), advances timeouts (`tick`), and builds per-viewer snapshots (`build_snapshot_for`, hidden hands). Reused by both the LAN host and the dedicated server. |
 | Dedicated WebSocket server | **Implemented** | `scripts/server/server_main.gd` (scene `scenes/server/server_main.tscn`, set as `run/main_scene.dedicated_server` in `project.godot`). Raw `TCPServer` + `WebSocketPeer`, JSON messages, 16 ms tick. Configured only by `PORT` and `PLAYER_COUNT` env vars. Hosts many `ServerRoom`s in one process. |
-| Public queue | **Partial** | Single FIFO `_queue`, fixed `_target_players`, and only **one** active public match per process (`_has_active_queue_match`). No ranked/casual distinction, no skill. Idle unclassified peers are auto-queued after 3 s. |
+| Public queue | **Partial** | One casual queue plus one ranked queue per table size (2, 3, 4). Any number of public matches run side by side. No skill matching. Idle unclassified peers are auto-queued after 3 s. |
 | Private rooms | **Implemented, limited** | 6-char codes, host/guests, configure, ready, start, rematch votes. Room state lives only in server memory. |
 | Rematch | **Implemented** | `_handle_rematch_request`: unanimous votes restart a match in the same room. |
 | Disconnect handling | **Partial** | `LanMatchHost.handle_disconnect` immediately retires/eliminates the player (timeout). **No reconnection**; peer ids are connection-scoped counters (`_peer_counter`). The server now tells remaining players who left (`player_left`) and whether a friend room stays open (`room_open`). |
 | Identity | **Missing (trusted client input)** | `user_id` / `display_name` are copied from any client message (`_remember_identity`). The client generates `player_<usec>_<rand>` in `room_screen.gd`. Spoofable. |
 | Authentication / tokens | **Missing** | No code found (searched for token, jwt, login, password, oauth). |
 | Persistence | **Missing server-side** | The server keeps no durable data. Client profile and ranked data are a local `ConfigFile` (`scripts/progression/player_progress.gd`, `user://kadi_player_progress.cfg`, autoload `Progression`). |
-| Ranking | **Partial, local** | `record_ranked_result` applies fixed +28 / −14 on the client (`rank_points` starts at 1180). The server never reports results. |
+| Ranking | **Partial** | The server decides results and stores points in `user://ranked_ratings.json` (`server_ranked_ratings.gd`): winner +28 / +42 / +56 with 2 / 3 / 4 players, everyone else −14, never below 0. Sent to clients as `match_result`. |
 | Match results | **Missing** | `GameState.is_game_over()` / `winner` exist, but the server emits no result event and stores nothing. Clients decide their own “won”. |
 | Leaderboards, history, seasons | **Missing** | `ranked.gd` shows a static “SEASON 01” label. |
 | Friends | **Partial, simulated** | `scripts/online/LocalRoomService.gd` scripts four fake friends against the `RoomService` base class. |
@@ -157,7 +157,7 @@ in one transaction → leaderboard update → COMPLETED`. Detail:
 | Rating storage | Append-only `rating_events` ledger + current value on `season_ratings` updated in the same transaction | Ledger is the audit source; the current row is a documented, reconcilable denormalization. |
 | Redis | Queues, rate limits, presence, caches | Justified by churn/TTL needs; never a source of truth. A Postgres-only start is feasible (D-3). |
 | Reconnection | Seat held for a grace period with a rotating reconnect token | Fairness vs. stalling; the chess clock keeps running, which bounds stalling. |
-| Ranked mode | 2-player only at first | The existing ranked flow is 2-player; multi-player rating is open (D-6). |
+| Ranked mode | 2, 3 or 4 players | The player picks the table size and only meets others who picked it (D-6). |
 
 ## Unresolved decisions
 
@@ -170,7 +170,7 @@ Need a product/owner decision; the documents do not guess.
 | D-3 | Redis at launch or later | Queue/rate limit can start in Postgres (`SELECT … FOR UPDATE SKIP LOCKED`); Redis is justified as queue size or request rate grows. |
 | D-4 | Account creation policy | Guest-first (device secret) vs. mandatory email. Affects abuse resistance and account recovery. |
 | D-5 | Third-party identity (OAuth/platform sign-in) | Not assumed; `auth_identities` allows it later. |
-| D-6 | Rating system and multi-player ranked | Elo-style vs. Glicko-2; how 3–4 player placements adjust RP; whether ranked stays 2-player. The existing `+28/−14` is a placeholder. |
+| D-6 | Rating system and multi-player ranked | **Decided:** ranked has 2, 3 and 4 player tables with one winner each, +28 / +42 / +56, and −14 for everyone else. Still open: whether to move to Elo-style or Glicko-2. |
 | D-7 | Disconnect grace length and ranked abandon penalty | e.g. 30–60 s grace; RP/cooldown penalty. |
 | D-8 | Which progression becomes server-owned | Ranked RP/stats: yes (this plan). Coins/XP/cosmetics/pass: unspecified; spoofable local data today. |
 | D-9 | Fate of `kadi_relay_server.mjs` | Delete, archive, or keep as a dev tool. Not on the current client path. |
