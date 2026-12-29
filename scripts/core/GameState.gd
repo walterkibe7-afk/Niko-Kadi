@@ -192,7 +192,7 @@ func next_player(from: int, steps: int = 1) -> int:
 func _grant_turn(player: int) -> void:
 	if declared[player]:
 		unlocked[player] = true
-		_log("%s's Niko Kadi unlocked!" % _who(player))
+		_log("%s Niko Kadi unlocked!" % ("Your" if player == 0 else _who(player) + "'s"))
 	current_player = player
 
 
@@ -349,7 +349,7 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 			_end_turn(player)
 
 	if hands[player].is_empty() and winner == 0:
-		_log("%s is out of cards without winning" % _who(player))
+		_log("%s %s out of cards without winning" % [_who(player), _be(player)])
 	if declared[player]:
 		_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 	return true
@@ -408,7 +408,7 @@ func accept_jump(player: int) -> bool:
 	pending_jump_rank = 0
 	pending_jump_by = -1
 	var next := next_player(player)
-	_log("%s was skipped -> %s plays" % [_who(player), _who(next)])
+	_log("%s %s skipped -> %s %s" % [_who(player), "were" if player == 0 else "was", _who(next), "play" if next == 0 else "plays"])
 	_grant_turn(next)
 	return true
 
@@ -511,7 +511,7 @@ func eliminate(player: int, reason: int) -> void:
 		over_limit_player = player
 	else:
 		timed_out_player = player
-	_log("%s is out (%s)" % [_who(player), "over the hand limit" if reason == OutReason.OVER_LIMIT else "timed out"])
+	_log("%s %s out (%s)" % [_who(player), _be(player), "over the hand limit" if reason == OutReason.OVER_LIMIT else "timed out"])
 	player_eliminated.emit(player, reason)
 	if player == call_by:
 		_end_call()
@@ -558,6 +558,11 @@ func _who(player: int) -> String:
 	if player_count == 2:
 		return "Opp"
 	return "Bot %d" % player
+
+
+# Player 0 is shown as "You", which takes plural verbs
+func _be(player: int) -> String:
+	return "are" if player == 0 else "is"
 
 
 func _suit_sym(suit: int) -> String:
