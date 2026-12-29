@@ -13,31 +13,17 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var main_vbox := UrbanTheme.make_root_shell(self, "welcome", false)
+	var main_vbox := UrbanTheme.make_root_shell(self, "welcome")
+	_build_header(main_vbox)
 	var body := UrbanTheme.make_scroll_body(main_vbox)
 	(body.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_theme_constant_override("separation", 22)
 
 	var prog := get_node_or_null("/root/Progression")
-	var deck := CosmeticsCatalog.get_deck(CosmeticsCatalog.DEFAULT_DECK_ID if prog == null else str(prog.selected_deck_id))
-	var fan_center := CenterContainer.new()
-	body.add_child(fan_center)
-	var fan := Control.new()
-	fan.custom_minimum_size = Vector2(430, 290)
-	fan_center.add_child(fan)
-	var cards := [[0, 13], [1, 12], [2, 11], [3, 14]]
-	for i in cards.size():
-		var angle := -18.0 + 12.0 * i
-		var card := UrbanTheme.make_deck_svg_thumb(deck, false, cards[i][0], cards[i][1], Vector2(168, 235), angle)
-		card.position = Vector2(12.0 + 80.0 * i, 24.0 + absf(angle) * 1.2)
-		card.size = Vector2(168, 235)
-		fan.add_child(card)
+	_build_hero(body, CosmeticsCatalog.get_deck(CosmeticsCatalog.DEFAULT_DECK_ID if prog == null else str(prog.selected_deck_id)))
 
-	body.add_child(_centered("Niko Kadi", 72, UrbanTheme.INK_ESPRESSO, "display"))
-	body.add_child(_centered("The Kenyan card game. Match the suit or number, stack the pick-ups, and announce your last card.", 27, UrbanTheme.INK_UMBER, "body"))
-
-	var card_box := UrbanTheme.make_glass_card("elevated", 24, 26)
+	var card_box := UrbanTheme.make_glass_card("elevated", 24, 24)
 	body.add_child(card_box["panel"])
 	card_box["vbox"].add_child(UrbanTheme.make_label("Your name at the table", 26, UrbanTheme.INK_ESPRESSO, "ui"))
 	_name_input = LineEdit.new()
@@ -50,12 +36,46 @@ func _build_ui() -> void:
 		_name_input.text = str(prog.player_name)
 	card_box["vbox"].add_child(_name_input)
 
-	var learn_btn := UrbanTheme.make_button("Teach me while I play", "terracotta", 92, 32, 28)
+	var footer := UrbanTheme.make_footer(main_vbox)
+	var learn_btn := UrbanTheme.make_button("Teach me while I play", "gold", 88, 32, 26)
 	learn_btn.pressed.connect(func() -> void: _submit_welcome(true))
-	body.add_child(learn_btn)
+	footer.add_child(learn_btn)
 	var known_btn := UrbanTheme.make_button("I already know Kadi", "secondary", 78, 27, 26)
 	known_btn.pressed.connect(func() -> void: _submit_welcome(false))
-	body.add_child(known_btn)
+	footer.add_child(known_btn)
+
+
+# Same dark bar as the other screens, without a back button: there is nowhere to go back to.
+func _build_header(main_vbox: VBoxContainer) -> void:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", UrbanTheme.make_bar_style(true))
+	main_vbox.add_child(bar)
+	var title := UrbanTheme.make_label("Welcome", 34, UrbanTheme.SURFACE_IVORY, "display")
+	title.custom_minimum_size = Vector2(0, 86)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(title)
+
+
+# Dark brass-edged card, like "Play online" on the main screen.
+func _build_hero(body: VBoxContainer, deck: DeckSkinData) -> void:
+	var hero := UrbanTheme.make_glass_card("dark", 28, 26)
+	body.add_child(hero["panel"])
+	var fan_center := CenterContainer.new()
+	hero["vbox"].add_child(fan_center)
+	var fan := Control.new()
+	fan.custom_minimum_size = Vector2(430, 290)
+	fan_center.add_child(fan)
+	var cards := [[0, 13], [1, 12], [2, 11], [3, 14]]
+	for i in cards.size():
+		var angle := -18.0 + 12.0 * i
+		var card := UrbanTheme.make_deck_svg_thumb(deck, false, cards[i][0], cards[i][1], Vector2(168, 235), angle)
+		card.position = Vector2(12.0 + 80.0 * i, 24.0 + absf(angle) * 1.2)
+		card.size = Vector2(168, 235)
+		fan.add_child(card)
+
+	hero["vbox"].add_child(_centered("Niko Kadi", 72, UrbanTheme.SURFACE_IVORY, "display"))
+	hero["vbox"].add_child(_centered("The Kenyan card game. Match the suit or number, stack the pick-ups, and announce your last card.", 26, UrbanTheme.IVORY_MUTED, "body"))
 
 
 func _centered(text: String, font_px: int, color: Color, kind: String) -> Label:

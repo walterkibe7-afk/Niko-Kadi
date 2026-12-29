@@ -32,7 +32,7 @@ The Node.js relay entry point is `kadi_relay_server.mjs`.
 
 1. Install **Godot 4.7.x** (standard, non-.NET build).
 2. Open `project.godot` in the Godot editor.
-3. Run the project; the main scene is `scenes/main/main.tscn`.
+3. Run the project; it opens on `scenes/boot/loading.tscn`, which loads `scenes/main/main.tscn`.
 
 Headless project scan:
 
