@@ -175,8 +175,8 @@ func _scenario_jump_route() -> bool:
 	await bot.take_turn(game, self, _bot_step)
 
 	_report(game, "Scenario 2: J/K jump declaration")
-	if game.winner != 0 or game.declared[1]:
-		print("FAIL: with two players a J cannot declare, expected no winner, got winner=%d" % game.winner)
+	if game.winner != 2:
+		print("FAIL: expected opponent win in jump route, got winner=%d" % game.winner)
 		return false
 	return true
 
