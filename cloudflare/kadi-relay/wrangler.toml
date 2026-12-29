@@ -1,0 +1,8 @@
+name = "kadi-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+account_id = "833a292e260425ae8e26f0dc02fe232a"
+
+[[r2_buckets]]
+binding = "KADI-DATA"
+bucket_name = "kadi-data"
