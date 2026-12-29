@@ -19,6 +19,10 @@ var out_reason: Array[int] = []        # -1 while still in
 var hands: Array[Array] = []
 var declared: Array[bool] = []         # declared on the play that left them with 1 card
 var unlocked: Array[bool] = []         # their turn has come round again since declaring
+# Who may still declare late: whoever acted last, until the next player acts (-1: nobody)
+var late_declare_player: int = -1
+# Skipped the only opponent down to your last card: no declaring until someone else really plays
+var kadi_blocked: Array[bool] = []
 var pickup_memory: Array = []          # per player: [hearts, diamonds, clubs, spades]
 
 var current_suit: int
@@ -55,6 +59,7 @@ func _init(p_mode: GameMode, p_player_count: int) -> void:
 		hands.append([])
 		declared.append(false)
 		unlocked.append(false)
+		kadi_blocked.append(false)
 		active.append(true)
 		out_reason.append(-1)
 		pickup_memory.append([0.0, 0.0, 0.0, 0.0])
@@ -107,6 +112,7 @@ func can_win_with_last_card(player: int) -> bool:
 # had a full turn since you got down to this card, so it unlocks immediately.
 func declare_now(player: int) -> void:
 	assert(current_player == player, "declare_now is for your own turn")
+	assert(not kadi_blocked[player], "No declaring after skipping the only opponent to your last card")
 	assert(not awaiting_answer, "Can't declare in the middle of a Q/8 answer")
 	assert(hands[player].size() == 1 and hands[player][0].is_plain(), "Declaring needs exactly one plain card")
 	assert(not declared[player], "Already declared")
@@ -115,11 +121,15 @@ func declare_now(player: int) -> void:
 	_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 
 
-# Declare after the play that left you with 1 plain card, before the opponent moves.
+# True after a play or pick up that left you with 1 plain card, until the next player acts.
+func can_declare_late(player: int) -> bool:
+	return (late_declare_player == player and current_player != player and not declared[player]
+			and not kadi_blocked[player]
+			and hands[player].size() == 1 and hands[player][0].is_plain())
+
+
 func declare_late(player: int) -> void:
-	assert(current_player != player, "Late declaration must happen before the opponent acts")
-	assert(hands[player].size() == 1 and hands[player][0].is_plain(), "Late declaration needs exactly one plain card")
-	assert(not declared[player], "Already declared")
+	assert(can_declare_late(player), "Too late to declare, or not holding exactly one plain card")
 	declared[player] = true
 	_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 
@@ -187,7 +197,7 @@ func next_player(from: int, steps: int = 1) -> int:
 func _grant_turn(player: int) -> void:
 	if declared[player]:
 		unlocked[player] = true
-		_log("%s's Niko Kadi unlocked!" % _who(player))
+		_log("%s Niko Kadi unlocked!" % ("Your" if player == 0 else _who(player) + "'s"))
 	current_player = player
 
 
@@ -227,6 +237,18 @@ func _holds_called_card(player: int) -> bool:
 	return false
 
 
+# J always skips; K does too when the game started too small for it to reverse
+func _skips_only_opponent(rank: int) -> bool:
+	return active_count() == 2 and (rank == 11 or (rank == 13 and player_count < mode.rules.k_reverses_min_players))
+
+
+# Someone else really played, so earlier blocks no longer apply
+func _lift_kadi_blocks(actor: int) -> void:
+	for p in player_count:
+		if p != actor:
+			kadi_blocked[p] = false
+
+
 # Single place that says whether the draw pile may be used right now.
 func can_pick_up(player: int) -> bool:
 	if player != current_player or awaiting_suit_choice or awaiting_call or pending_jump_rank != 0:
@@ -257,6 +279,8 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 		return false  # a chain can never empty your hand
 	if not can_play(cards[0]):
 		return false
+	late_declare_player = player
+	_lift_kadi_blocks(player)
 
 	# Enforce declaration rules here, not only in the UI: callers (including the
 	# bot) may pass declare=true for an ineligible last card such as a Q.
@@ -278,6 +302,7 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 	# A play that leaves exactly 1 card must declare, otherwise the last card stays locked
 	declared[player] = hands[player].size() == 1 and valid_declare
 	unlocked[player] = false
+	kadi_blocked[player] = hands[player].size() == 1 and _skips_only_opponent(rank)
 
 	var count: int = cards.size()
 	var played_str := _cards_str(cards)
@@ -343,7 +368,7 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 			_end_turn(player)
 
 	if hands[player].is_empty() and winner == 0:
-		_log("%s is out of cards without winning" % _who(player))
+		_log("%s %s out of cards without winning" % [_who(player), _be(player)])
 	if declared[player]:
 		_log("%s declared NIKO KADI! (1 card left)" % _who(player))
 	return true
@@ -352,6 +377,7 @@ func play_cards(player: int, cards: Array[Card], declare: bool) -> bool:
 func choose_suit(player: int, suit: int, declare: bool) -> bool:
 	if player != current_player or not awaiting_suit_choice:
 		return false
+	late_declare_player = player
 	_log("%s chose suit %s" % [_who(player), _suit_sym(suit)])
 	current_suit = suit
 	awaiting_suit_choice = false
@@ -371,6 +397,7 @@ func choose_call(player: int, rank: int, suit: int, declare: bool) -> bool:
 		return false
 	assert(rank >= 2 and rank <= 13, "Called rank must be 2-13")
 	assert(suit >= 0 and suit <= 3, "Called suit must be 0-3")
+	late_declare_player = player
 	_log("%s called %s%s" % [_who(player), rank_str(rank), _suit_sym(suit)])
 	call_rank = rank
 	call_suit = suit
@@ -396,10 +423,11 @@ func rank_str(rank: int) -> String:
 func accept_jump(player: int) -> bool:
 	if pending_jump_rank == 0 or player != current_player:
 		return false
+	late_declare_player = -1
 	pending_jump_rank = 0
 	pending_jump_by = -1
 	var next := next_player(player)
-	_log("%s was skipped -> %s plays" % [_who(player), _who(next)])
+	_log("%s %s skipped -> %s %s" % [_who(player), "were" if player == 0 else "was", _who(next), "play" if next == 0 else "plays"])
 	_grant_turn(next)
 	return true
 
@@ -408,6 +436,9 @@ func accept_jump(player: int) -> bool:
 func pick_up(player: int) -> void:
 	if not can_pick_up(player):
 		return
+	late_declare_player = player
+	_lift_kadi_blocks(player)
+	kadi_blocked[player] = false
 	var count := 1
 	var reason := "draw"
 	var call_failed := false
@@ -486,6 +517,7 @@ func is_game_over() -> int:
 func resolve_timeout(flagged: int) -> void:
 	assert(winner == 0, "Game is already decided")
 	assert(flagged == current_player, "Only the player whose turn it is can time out")
+	late_declare_player = -1
 	eliminate(flagged, OutReason.TIMEOUT)
 	if winner == 0:
 		_clear_pending()
@@ -500,7 +532,7 @@ func eliminate(player: int, reason: int) -> void:
 		over_limit_player = player
 	else:
 		timed_out_player = player
-	_log("%s is out (%s)" % [_who(player), "over the hand limit" if reason == OutReason.OVER_LIMIT else "timed out"])
+	_log("%s %s out (%s)" % [_who(player), _be(player), "over the hand limit" if reason == OutReason.OVER_LIMIT else "timed out"])
 	player_eliminated.emit(player, reason)
 	if player == call_by:
 		_end_call()
@@ -521,6 +553,8 @@ func can_declare_on_play(player: int, cards: Array[Card]) -> bool:
 	var rank: int = cards[0].rank
 	# Q (12) and 8 never win and keep the turn in awaiting_answer, so they cannot carry a declaration
 	if rank == 12 or rank == 8:
+		return false
+	if _skips_only_opponent(rank):
 		return false
 	for card in cards:
 		if card.rank != rank or cards.count(card) != 1 or not hands[player].has(card):
@@ -547,6 +581,11 @@ func _who(player: int) -> String:
 	if player_count == 2:
 		return "Opp"
 	return "Bot %d" % player
+
+
+# Player 0 is shown as "You", which takes plural verbs
+func _be(player: int) -> String:
+	return "are" if player == 0 else "is"
 
 
 func _suit_sym(suit: int) -> String:

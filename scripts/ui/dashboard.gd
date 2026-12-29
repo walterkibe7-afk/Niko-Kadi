@@ -20,6 +20,7 @@ var _coins_lbl: Label
 var _rank_div_lbl: Label
 var _rank_rp_lbl: Label
 var _rank_bar: ProgressBar
+var _rank_badge_lbl: Label
 var _rank_next_lbl: Label
 var _deck_name_lbl: Label
 var _pass_tier_lbl: Label
@@ -187,10 +188,10 @@ func _build_ui() -> void:
 	badge.custom_minimum_size = Vector2(70, 70)
 	badge.add_theme_stylebox_override("panel", UrbanTheme.make_panel_style(Color("#F3E2E0"), UrbanTheme.ACCENT_OXBLOOD, 35, 2, 0.0))
 	ranked_top.add_child(badge)
-	var badge_lbl := UrbanTheme.make_label("♛\nIII", 21, UrbanTheme.ACCENT_OXBLOOD, "condensed")
-	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_child(badge_lbl)
+	_rank_badge_lbl = UrbanTheme.make_label("♛\nI", 21, UrbanTheme.ACCENT_OXBLOOD, "condensed")
+	_rank_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rank_badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_child(_rank_badge_lbl)
 
 	var div_row := HBoxContainer.new()
 	ranked_box.add_child(div_row)
@@ -233,7 +234,9 @@ func _build_ui() -> void:
 	drow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	drow.add_theme_constant_override("separation", 12)
 	dm.add_child(drow)
-	drow.add_child(UrbanTheme.make_deck_svg_thumb(deck, false, 3, 14, Vector2(52, 74), 0.0))
+	var thumb := UrbanTheme.make_deck_svg_thumb(deck, false, 3, 14, Vector2(52, 74), 0.0)
+	thumb.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # keep card proportions in a taller tile
+	drow.add_child(thumb)
 	var dcol := VBoxContainer.new()
 	dcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -297,6 +300,23 @@ func _build_ui() -> void:
 		um.add_child(ucol)
 		ucol.add_child(UrbanTheme.make_label(str(item["title"]), 20, UrbanTheme.INK_ESPRESSO, "ui"))
 		ucol.add_child(UrbanTheme.make_label(str(item["sub"]), 17, UrbanTheme.INK_MUTED, "condensed"))
+
+	# Tall screens: share the spare height between the rows instead of leaving a gap above the dock
+	(body.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for grid in [quick_grid, util_grid]:
+		(grid as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		for tile in grid.get_children():
+			(tile as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for wrap in [classic_wrap, ranked_wrap]:
+		(wrap["root"] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		(wrap["panel"] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		(wrap["vbox"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	# Weighted by each row's natural height so they all grow by about the same proportion.
+	# (Not measured: wrapped text reports an inflated minimum before the first layout.)
+	(classic_wrap["root"] as Control).size_flags_stretch_ratio = 340.0
+	(ranked_wrap["root"] as Control).size_flags_stretch_ratio = 334.0
+	quick_grid.size_flags_stretch_ratio = 104.0
+	util_grid.size_flags_stretch_ratio = 86.0
 
 	# 3. Bottom Navigation Bar
 	_bottom_dock = UrbanTheme.make_bottom_nav("dashboard", _emit_nav)
@@ -461,6 +481,7 @@ func refresh_from_progress() -> void:
 	var span := float(maxi(1, int(tier["max_rp"]) - int(tier["min_rp"])))
 	_rank_div_lbl.text = "%s DIVISION" % str(tier["name"]).to_upper()
 	_rank_rp_lbl.text = "%d RP" % rp
+	_rank_badge_lbl.text = "♛\n%s" % str(tier["code"])
 	_rank_bar.value = clampf(float(rp - int(tier["min_rp"])) * 100.0 / span, 6.0, 100.0)
 	_rank_next_lbl.text = "%d RP  ·  NEXT TIER %d RP" % [int(tier["min_rp"]), int(tier["max_rp"]) + 1]
 

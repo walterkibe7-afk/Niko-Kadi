@@ -131,13 +131,13 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 				return "Not your turn"
 			if game.awaiting_answer:
 				return "Cannot declare while answering"
+			if game.kadi_blocked[player]:
+				return "Cannot declare after a J or K skip"
 			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
 				return "Declaration requires one plain card"
 		"declare_late":
-			if player == game.current_player:
-				return "Not a late declaration"
-			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
-				return "Declaration requires one plain card"
+			if not game.can_declare_late(player):
+				return "Too late to declare Niko Kadi"
 
 	return ""
 
@@ -275,6 +275,7 @@ func build_snapshot_for(viewer_player: int, now_ms: int) -> Dictionary:
 	var declared_rot: Array[bool] = []
 	var active_rot: Array[bool] = []
 	var unlocked_rot: Array[bool] = []
+	var blocked_rot: Array[bool] = []
 	var clock_rot: Array[int] = []
 	for offset in n:
 		var src := (viewer_player + offset) % n
@@ -282,6 +283,7 @@ func build_snapshot_for(viewer_player: int, now_ms: int) -> Dictionary:
 		declared_rot.append(game.declared[src])
 		active_rot.append(game.active[src])
 		unlocked_rot.append(game.unlocked[src])
+		blocked_rot.append(game.kadi_blocked[src])
 		clock_rot.append(clock.time_left(src, now_ms))
 
 	var top := game.top_card()
@@ -313,8 +315,10 @@ func build_snapshot_for(viewer_player: int, now_ms: int) -> Dictionary:
 		"call_by": _rot_opt(game.call_by, viewer_player, n),
 		"call_round": game.call_round,
 		"declared": declared_rot,
+		"late_declare_player": _rot_opt(game.late_declare_player, viewer_player, n),
 		"active": active_rot,
 		"unlocked": unlocked_rot,
+		"kadi_blocked": blocked_rot,
 		"winner": 0 if game.winner == 0 else 1 + _rot(game.winner - 1, viewer_player, n),
 		"over_limit_player": _rot_opt(game.over_limit_player, viewer_player, n),
 		"timed_out_player": _rot_opt(game.timed_out_player, viewer_player, n),
@@ -387,6 +391,7 @@ static func apply_snapshot_to_mirror(mirror: GameState, snap: Dictionary) -> Arr
 	var decl: Array[bool] = []
 	decl.assign(snap["declared"])
 	mirror.declared = decl
+	mirror.late_declare_player = int(snap.get("late_declare_player", -1))
 
 	var act: Array[bool] = []
 	act.assign(snap["active"])
@@ -395,6 +400,11 @@ static func apply_snapshot_to_mirror(mirror: GameState, snap: Dictionary) -> Arr
 	var unl: Array[bool] = []
 	unl.assign(snap["unlocked"])
 	mirror.unlocked = unl
+
+	if snap.has("kadi_blocked"):
+		var blocked: Array[bool] = []
+		blocked.assign(snap["kadi_blocked"])
+		mirror.kadi_blocked = blocked
 
 	mirror.winner = int(snap["winner"])
 	mirror.over_limit_player = int(snap["over_limit_player"])

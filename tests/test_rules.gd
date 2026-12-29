@@ -394,8 +394,46 @@ func test_rule10_can_declare_now_with_one_plain_card() -> void:
 
 func test_rule10_declare_late_after_opponent_turn() -> void:
 	var g := make_game([[c(7, 0)], []], [c(5, 1)], [], 1, 0, false, 0, 0, 0, false, -1, false, 0, -1, [false, false], [false, false])
+	g.late_declare_player = 0
 	g.declare_late(0)
 	assert(g.declared[0] == true, "Rule 10: declare_late should work")
+
+
+func test_rule10_late_window_closes_when_next_player_acts() -> void:
+	var g := make_game([[c(7, 0), c(9, 1)], [c(4, 2), c(6, 2)]], [c(5, 1)], [c(4, 0), c(10, 3)], 0)
+	assert(g.play_cards(0, [g.hands[0][1]], false))
+	assert(g.can_declare_late(0), "Window open before the next player acts")
+	g.pick_up(g.current_player)
+	assert(not g.can_declare_late(0), "Window closed once the next player has acted")
+
+
+func test_rule10_late_window_opens_after_pick_up() -> void:
+	var g := make_game([[], [c(4, 2), c(6, 2)]], [c(5, 1)], [], 0)
+	g.draw_pile.cards.clear()  # make_game ignores its draw argument
+	g.draw_pile.cards.append(c(7, 0))
+	g.pick_up(0)
+	assert(g.can_declare_late(0), "Drawing up to one plain card opens the window")
+
+
+func test_rule10_no_declare_after_skipping_only_opponent() -> void:
+	for rank in [11, 13]:
+		var g := make_game([[c(rank, 1), c(7, 1)], [c(4, 2), c(6, 2)]], [c(5, 1)], [], 0)
+		var special: Card = g.hands[0][0]
+		var only: Array[Card] = [special]
+		assert(not g.can_declare_on_play(0, only), "No declaring with the J/K")
+		assert(g.play_cards(0, [special], true))
+		assert(not g.declared[0] and not g.can_declare_late(0), "No late declaration")
+		assert(g.accept_jump(1))
+		assert(g.kadi_blocked[0], "Still blocked when the turn comes back")
+		assert(g.play_cards(0, [g.hands[0][0]], true))
+		assert(g.winner == 0, "J/K then a plain card does not win")
+
+
+func test_rule10_skip_block_lifts_after_opponent_plays() -> void:
+	var g := make_game([[c(11, 1), c(7, 1)], [c(11, 2), c(6, 2)]], [c(5, 1)], [], 0)
+	assert(g.play_cards(0, [g.hands[0][0]], false))
+	assert(g.play_cards(1, [g.hands[1][0]], false))
+	assert(not g.kadi_blocked[0], "Opponent really played, so the block is gone")
 
 
 # ============================================================
@@ -542,6 +580,10 @@ func _init() -> void:
 	run_test("Rule 10: card locked until declared + opponent turn", test_rule10_card_locked_until_declared_and_opponent_turn)
 	run_test("Rule 10: declare_now with 1 plain card", test_rule10_can_declare_now_with_one_plain_card)
 	run_test("Rule 10: declare_late after opponent turn", test_rule10_declare_late_after_opponent_turn)
+	run_test("Rule 10: late window closes when next player acts", test_rule10_late_window_closes_when_next_player_acts)
+	run_test("Rule 10: late window opens after pick up", test_rule10_late_window_opens_after_pick_up)
+	run_test("Rule 10: no declare after skipping only opponent", test_rule10_no_declare_after_skipping_only_opponent)
+	run_test("Rule 10: skip block lifts after opponent plays", test_rule10_skip_block_lifts_after_opponent_plays)
 	
 	# Rule 11
 	run_test("Rule 11: win with plain last card", test_rule11_win_with_plain_last_card)

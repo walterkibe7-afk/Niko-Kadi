@@ -1016,6 +1016,9 @@ func _update_hand_count_labels() -> void:
 		_hand_pill_label.text = "HAND · %d/%d" % [game.hands[0].size(), limit]
 
 func _update_niko_kadi_button_style() -> void:
+	# Online and LAN: the window stays open until the snapshot shows the next player acted
+	if _remote_mode:
+		_late_declare_open = _remote_snapshot_applied and game.can_declare_late(0)
 	var standby := not _can_show_niko_kadi() and not _late_declare_open
 	niko_kadi_button.visible = not _is_over()
 	niko_kadi_button.disabled = standby or (_remote_mode and _awaiting_server)
@@ -1120,7 +1123,7 @@ func _update_ui_state() -> void:
 		_update_declaration_banner()
 		return
 
-	if _late_declare_open:
+	if _late_declare_open and not _remote_mode:
 		_update_niko_kadi_button_style()
 		_update_declaration_banner()
 		_check_jump_state()
@@ -1805,8 +1808,7 @@ func _place_my_hand(hand: Array, y_center: float) -> void:
 		my_hand_views.append(cv)
 
 func _offer_late_declaration() -> void:
-	var eligible: bool = game.hands[0].size() == 1 and game.hands[0][0].is_plain() and not game.declared[0]
-	if not eligible:
+	if not game.can_declare_late(0):
 		return
 	_late_declare_open = true
 	is_niko_kadi_declared = false
@@ -1820,6 +1822,7 @@ func _offer_late_declaration() -> void:
 func _take_late_declaration() -> void:
 	if _remote_mode:
 		_play_sfx("niko_kadi", 0.02)
+		game.late_declare_player = -1  # no double send; the next snapshot is authoritative
 		_send_remote_action("declare_late")
 		_late_declare_open = false
 		return
@@ -2267,7 +2270,7 @@ func _can_show_niko_kadi() -> bool:
 	if game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call or _is_over():
 		return false
 	if game.hands[0].size() == 1:
-		return game.hands[0][0].is_plain() and not game.declared[0] and not game.awaiting_answer and not game.awaiting_call
+		return game.hands[0][0].is_plain() and not game.declared[0] and not game.kadi_blocked[0] and not game.awaiting_answer and not game.awaiting_call
 	if staged_chain.is_empty():
 		return _has_declaration_play()
 	var hand: Array = game.hands[0]

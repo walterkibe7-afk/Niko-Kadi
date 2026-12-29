@@ -431,12 +431,9 @@ static func make_bottom_nav(active_id: String, on_navigate: Callable) -> PanelCo
 		var tab_id: String = str(t["id"])
 		var is_active := tab_id == active_id
 		var btn := Button.new()
-		btn.text = "%s\n%s" % [str(t["glyph"]), str(t["label"])]
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 84)
-		btn.add_theme_font_override("font", font_ui())
-		btn.add_theme_font_size_override("font_size", 20)
 		var sb := make_panel_style(
 			INK_ESPRESSO if is_active else Color(0, 0, 0, 0),
 			Color("#080604") if is_active else Color(0, 0, 0, 0),
@@ -452,8 +449,22 @@ static func make_bottom_nav(active_id: String, on_navigate: Callable) -> PanelCo
 		btn.add_theme_stylebox_override("hover", hover)
 		btn.add_theme_stylebox_override("pressed", sb)
 		var fg := SURFACE_IVORY if is_active else INK_UMBER
-		btn.add_theme_color_override("font_color", fg)
-		btn.add_theme_color_override("font_hover_color", INK_ESPRESSO if not is_active else SURFACE_IVORY)
+		# Glyphs come from different fallback fonts, so each gets a fixed-height slot
+		# to keep every tab's label on the same line
+		var col := VBoxContainer.new()
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 0)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(col)
+		for part in [str(t["glyph"]), str(t["label"])]:
+			var lbl := make_label(part, 20, fg, "ui")
+			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl.custom_minimum_size = Vector2(0, 30)
+			lbl.clip_text = true
+			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(lbl)
 		btn.pressed.connect(func() -> void:
 			play_ui_sfx(btn, "ui_click")
 			on_navigate.call(tab_id)

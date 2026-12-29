@@ -433,32 +433,19 @@ func test_jump_finish_with_declare() -> bool:
 	if not game.play_card(0, j, true):
 		print("FAIL: test_jump_finish_with_declare (play J)")
 		return false
-	if not game.declared[0] or game.unlocked[0] or game.current_player != 1:
-		print("FAIL: test_jump_finish_with_declare (state after J)")
+	if game.declared[0] or game.can_declare_late(0):
+		print("FAIL: test_jump_finish_with_declare (J skip must not be declarable)")
 		return false
-		
-	# Bot has no J/K, accepts jump
 	if not game.accept_jump(1):
 		print("FAIL: test_jump_finish_with_declare (accept_jump)")
 		return false
-		
-	# Now player 0 should be unlocked and current_player == 0
-	if game.current_player != 0 or not game.unlocked[0]:
-		print("FAIL: test_jump_finish_with_declare (jumper should be unlocked and current)")
+	if game.current_player != 0 or not game.kadi_blocked[0]:
+		print("FAIL: test_jump_finish_with_declare (still blocked on the returned turn)")
 		return false
-		
-	# 4 is legal and wins
-	if not game.can_play(c4):
-		print("FAIL: test_jump_finish_with_declare (c4 should be legal)")
+	if not game.play_card(0, c4, false) or game.is_game_over() != 0:
+		print("FAIL: test_jump_finish_with_declare (J then 4 must not win)")
 		return false
-	if not game.play_card(0, c4, false):
-		print("FAIL: test_jump_finish_with_declare (play c4)")
-		return false
-	if game.is_game_over() != 1:
-		print("FAIL: test_jump_finish_with_declare (player 0 should win)")
-		return false
-		
-	print("PASS: J + 4 with declare = true allows 4 to be played and wins")
+	print("PASS: J + 4 cannot be declared and does not win")
 	return true
 
 func test_jump_finish_without_declare() -> bool:
