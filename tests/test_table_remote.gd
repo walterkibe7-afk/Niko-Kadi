@@ -2,10 +2,23 @@ extends SceneTree
 
 const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
 const TableScene := preload("res://scenes/table.tscn")
+const ScriptErrorCounter := preload("res://tests/script_error_counter.gd")
+const TIMEOUT_MS := 30_000
+
+var _errors := ScriptErrorCounter.new()
 
 
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	await _run()
+
+
+# A script error can stop _run() before quit(), so end the run from here
+func _process(_delta: float) -> bool:
+	if _errors.count > 0 or Time.get_ticks_msec() > TIMEOUT_MS:
+		print("FAIL: %s" % ("script error" if _errors.count > 0 else "timed out"))
+		quit(1)
+	return false
 
 
 func _run() -> void:
@@ -78,8 +91,12 @@ func _run() -> void:
 	table._on_remote_connection_status_changed("Connected", true)
 	assert(exit_requests[0] == 0, "A connected status does not exit to the dashboard")
 	table._on_remote_connection_status_changed("Disconnected", false)
+	assert(exit_requests[0] == 1, "A disconnect exits to the dashboard")
 	table._on_remote_opponent_left("Opponent left")
-	assert(exit_requests[0] == 2, "Disconnect and opponent-left events exit to the dashboard")
+	assert(exit_requests[0] == 1, "The exit is only requested once")
+	table._exit_requested = false
+	table._on_remote_opponent_left("Opponent left")
+	assert(exit_requests[0] == 2, "An opponent leaving exits to the dashboard")
 	assert(net.latest_snapshot.is_empty(), "Remote exits disconnect Net and clear cached state")
 
 	var moves_before_repeat := table._recent_moves.size()
@@ -168,5 +185,6 @@ func _run() -> void:
 	net._peer_user_ids = saved_peer_user_ids
 	RoomSession.setup = null
 	prog.selected_arena_id = saved_arena_id
-	print("PASS: remote snapshots, LAN host authority, move history, and in-flight input lock")
-	quit()
+	if _errors.count == 0:
+		print("PASS: remote snapshots, LAN host authority, move history, and in-flight input lock")
+	quit(0 if _errors.count == 0 else 1)

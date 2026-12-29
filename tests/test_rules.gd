@@ -1,10 +1,14 @@
 extends SceneTree
 
 const CLASSIC_MODE := preload("res://scripts/core/ClassicMode.gd")
+const ScriptErrorCounter := preload("res://tests/script_error_counter.gd")
+
+var _errors := ScriptErrorCounter.new()
+var _failed: Array[String] = []
 
 # Test helper - creates GameState using the same pattern as bot_sim.gd
 func make_game(hands: Array, discard: Array = [], draw: Array = [], 
-		current_player: int = 0, current_suit: int = 0,
+		current_player: int = 0, current_suit: int = -1,
 		awaiting_suit_choice: bool = false, pending_penalty: int = 0,
 		pending_jump_rank: int = 0, pending_jump_by: int = -1,
 		awaiting_answer: bool = false, question_suit: int = -1,
@@ -14,8 +18,9 @@ func make_game(hands: Array, discard: Array = [], draw: Array = [],
 		print_log: bool = false) -> GameState:
 	
 	# Handle default values
-	if hands.size() == 0:
-		hands = [[], []]
+	hands = hands.duplicate()
+	while hands.size() < 2:
+		hands.append([])
 	if discard.size() == 0:
 		discard = []
 	if draw.size() == 0:
@@ -38,6 +43,8 @@ func make_game(hands: Array, discard: Array = [], draw: Array = [],
 	game.draw_pile = Deck.new()
 	game.draw_pile.build()
 	game.draw_pile.shuffle()
+	if not draw.is_empty():
+		game.draw_pile.cards.assign(draw)  # the last entry is drawn first
 	
 	for c in hands[0]:
 		game.hands[0].append(c)
@@ -48,10 +55,10 @@ func make_game(hands: Array, discard: Array = [], draw: Array = [],
 	game.discard_pile.clear()
 	for c in discard:
 		game.discard_pile.append(c)
-	if discard.size() > 0:
-		game.current_suit = discard[-1].suit
-	else:
+	if current_suit >= 0:
 		game.current_suit = current_suit
+	elif discard.size() > 0:
+		game.current_suit = discard[-1].suit
 	
 	# Starter card: if discard is empty, draw a non-special card
 	if game.discard_pile.size() == 0:
@@ -60,7 +67,8 @@ func make_game(hands: Array, discard: Array = [], draw: Array = [],
 			game.draw_pile.cards.push_front(starter)
 			starter = game.draw_pile.draw()
 		game.discard_pile.append(starter)
-		game.current_suit = starter.suit
+		if current_suit < 0:
+			game.current_suit = starter.suit
 	
 	game.current_player = current_player
 	game.awaiting_suit_choice = awaiting_suit_choice
@@ -94,8 +102,13 @@ func c(rank: int, suit: int) -> Card:
 
 func run_test(name: String, test_fn: Callable) -> void:
 	print("Running: " + name)
+	var errors_before: int = _errors.count
 	test_fn.call()
-	print("  PASS")
+	if _errors.count == errors_before:
+		print("  PASS")
+	else:
+		_failed.append(name)
+		print("  FAIL")
 
 
 # ============================================================
@@ -134,39 +147,39 @@ func test_rule5_plain_cards() -> void:
 
 func test_rule6_play_2_adds_penalty() -> void:
 	var g := make_game([[c(2, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(2, 0)], false) == true, "Rule 6: playing 2 should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 6: playing 2 should succeed")
 	assert(g.pending_penalty == 2, "Rule 6: penalty should be 2")
 	assert(g.current_player == 1, "Rule 6: turn should pass to opponent")
 
 
 func test_rule6_play_3_adds_penalty() -> void:
 	var g := make_game([[c(3, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(3, 0)], false) == true, "Rule 6: playing 3 should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 6: playing 3 should succeed")
 	assert(g.pending_penalty == 3, "Rule 6: penalty should be 3")
 
 
 func test_rule6_penalty_stacks_2_on_2() -> void:
-	var g := make_game([[c(2, 1)]], [c(2, 0)], [], 1, 0, false, 2)
-	assert(g.play_cards(1, [c(2, 1)], false) == true, "Rule 6: countering 2 with 2 should succeed")
+	var g := make_game([[], [c(2, 1)]], [c(2, 0)], [], 1, 0, false, 2)
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 6: countering 2 with 2 should succeed")
 	assert(g.pending_penalty == 4, "Rule 6: penalty should stack to 4")
 	assert(g.current_player == 0, "Rule 6: turn should pass back")
 
 
 func test_rule6_penalty_stacks_3_on_3() -> void:
-	var g := make_game([[c(3, 1)]], [c(3, 0)], [], 1, 0, false, 3)
-	assert(g.play_cards(1, [c(3, 1)], false) == true, "Rule 6: countering 3 with 3 should succeed")
+	var g := make_game([[], [c(3, 1)]], [c(3, 0)], [], 1, 0, false, 3)
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 6: countering 3 with 3 should succeed")
 	assert(g.pending_penalty == 6, "Rule 6: penalty should stack to 6")
 
 
 func test_rule6_penalty_stacks_2_on_3() -> void:
-	var g := make_game([[c(2, 1)]], [c(3, 0)], [], 1, 0, false, 3)
-	assert(g.play_cards(1, [c(2, 1)], false) == true, "Rule 6: countering 3 with 2 should succeed (proposed default)")
+	var g := make_game([[], [c(2, 0)]], [c(3, 0)], [], 1, 0, false, 3)
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 6: countering 3 with 2 should succeed (proposed default)")
 	assert(g.pending_penalty == 5, "Rule 6: penalty should stack to 5")
 
 
 func test_rule6_penalty_stacks_3_on_2() -> void:
-	var g := make_game([[c(3, 1)]], [c(2, 0)], [], 1, 0, false, 2)
-	assert(g.play_cards(1, [c(3, 1)], false) == true, "Rule 6: countering 2 with 3 should succeed (proposed default)")
+	var g := make_game([[], [c(3, 0)]], [c(2, 0)], [], 1, 0, false, 2)
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 6: countering 2 with 3 should succeed (proposed default)")
 	assert(g.pending_penalty == 5, "Rule 6: penalty should stack to 5")
 
 
@@ -192,21 +205,21 @@ func test_rule6_penalty_must_match_suit_or_rank() -> void:
 func test_rule7_ace_on_normal_play_changes_suit() -> void:
 	var g := make_game([[c(14, 0)]], [c(5, 0)], [], 0, 0)
 	assert(g.can_play(c(14, 0)) == true, "Rule 7: Ace is always playable on normal play")
-	assert(g.play_cards(0, [c(14, 0)], false) == true, "Rule 7: playing Ace should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 7: playing Ace should succeed")
 	assert(g.awaiting_suit_choice == true, "Rule 7: Ace should trigger suit choice")
 
 
 func test_rule7_ace_blocks_penalty_stack() -> void:
-	var g := make_game([[c(14, 0)]], [c(2, 0)], [], 1, 0, false, 2)
+	var g := make_game([[], [c(14, 0)]], [c(2, 0)], [], 1, 0, false, 2)
 	assert(g.can_play(c(14, 0)) == true, "Rule 7: Ace is playable on penalty")
-	assert(g.play_cards(1, [c(14, 0)], false) == true, "Rule 7: playing Ace on penalty should succeed")
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 7: playing Ace on penalty should succeed")
 	assert(g.pending_penalty == 0, "Rule 7: Ace should clear penalty stack")
 	assert(g.current_suit == 0, "Rule 7: single blocking Ace keeps suit (transparent)")
 
 
 func test_rule7_two_aces_on_penalty_blocks_and_changes_suit() -> void:
-	var g := make_game([[c(14, 0), c(14, 1)]], [c(2, 0)], [], 1, 0, false, 4)
-	assert(g.play_cards(1, [c(14, 0), c(14, 1)], false) == true, "Rule 7: two Aces on penalty should succeed")
+	var g := make_game([[], [c(14, 0), c(14, 1), c(5, 2)]], [c(2, 0)], [], 1, 0, false, 4)
+	assert(g.play_cards(1, [g.hands[1][0], g.hands[1][1]], false) == true, "Rule 7: two Aces on penalty should succeed")
 	assert(g.pending_penalty == 0, "Rule 7: penalty should be cleared")
 	assert(g.awaiting_suit_choice == true, "Rule 7: two Aces should trigger suit choice")
 
@@ -222,7 +235,7 @@ func test_rule7_ace_can_be_played_anytime() -> void:
 
 func test_rule8_j_skips_opponent() -> void:
 	var g := make_game([[c(11, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(11, 0)], false) == true, "Rule 8: playing J should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 8: playing J should succeed")
 	assert(g.pending_jump_rank == 11, "Rule 8: jump rank should be J")
 	assert(g.pending_jump_by == 0, "Rule 8: jump_by should be player 0")
 	assert(g.current_player == 1, "Rule 8: turn should pass to opponent (target of jump)")
@@ -230,7 +243,7 @@ func test_rule8_j_skips_opponent() -> void:
 
 func test_rule8_k_reverses_like_j_in_2p() -> void:
 	var g := make_game([[c(13, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(13, 0)], false) == true, "Rule 8: playing K should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 8: playing K should succeed")
 	assert(g.pending_jump_rank == 13, "Rule 8: jump rank should be K")
 	assert(g.current_player == 1, "Rule 8: K acts like J in 2p, turn passes to opponent")
 
@@ -257,8 +270,8 @@ func test_rule8_accept_jump_passes_turn_to_jumper() -> void:
 
 
 func test_rule8_last_jumper_plays_next_after_chain() -> void:
-	var g := make_game([[c(11, 1)], []], [c(11, 0)], [], 1, 0, false, 0, 11, 0)
-	assert(g.play_cards(1, [c(11, 1)], false) == true, "Rule 8: countering J with J should succeed")
+	var g := make_game([[], [c(11, 1)]], [c(11, 0)], [], 1, 0, false, 0, 11, 0)
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Rule 8: countering J with J should succeed")
 	assert(g.pending_jump_rank == 11, "Rule 8: jump rank should still be J")
 	assert(g.pending_jump_by == 1, "Rule 8: jump_by should now be player 1 (last jumper)")
 	assert(g.current_player == 0, "Rule 8: turn passes to opponent (player 0)")
@@ -270,15 +283,15 @@ func test_rule8_last_jumper_plays_next_after_chain() -> void:
 
 func test_rule9_q_triggers_question() -> void:
 	var g := make_game([[c(12, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(12, 0)], false) == true, "Rule 9: playing Q should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 9: playing Q should succeed")
 	assert(g.awaiting_answer == true, "Rule 9: Q should trigger awaiting_answer")
 	assert(g.question_suit == 0, "Rule 9: question suit should be current suit")
-	assert(g.current_player == 1, "Rule 9: same player must answer (turn passes to opponent)")
+	assert(g.current_player == 0, "Rule 9: the same player must answer or pick up")
 
 
 func test_rule9_8_triggers_question() -> void:
 	var g := make_game([[c(8, 0)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(8, 0)], false) == true, "Rule 9: playing 8 should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 9: playing 8 should succeed")
 	assert(g.awaiting_answer == true, "Rule 9: 8 should trigger awaiting_answer")
 	assert(g.question_suit == 0, "Rule 9: question suit should be current suit")
 
@@ -315,18 +328,40 @@ func test_rule9_picked_card_cannot_be_played_same_turn() -> void:
 
 func test_rule10_declare_when_play_leaves_one_card() -> void:
 	var g := make_game([[c(5, 0), c(7, 0)]], [c(5, 1)], [], 0, 0)
-	assert(g.play_cards(0, [c(5, 0)], true) == true, "Rule 10: declaring with play that leaves 1 card should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], true) == true, "Rule 10: declaring with play that leaves 1 card should succeed")
 	assert(g.declared[0] == true, "Rule 10: player should be declared")
 	assert(g.unlocked[0] == false, "Rule 10: declaration should be locked (opponent hasn't had turn)")
 
 
 func test_rule10_declare_requires_plain_card_remaining() -> void:
-	var g := make_game([[c(11, 0), c(7, 0)]], [c(5, 1)], [], 0, 0)
-	assert(g.can_declare_on_play(0, [c(11, 0)]) == true, "Rule 10: J play leaving plain card can declare")
+	var g := make_game([[c(5, 0), c(7, 0)]], [c(5, 1)], [], 0, 0)
+	assert(g.can_declare_on_play(0, [g.hands[0][0]]) == true, "Rule 10: plain play leaving a plain card can declare")
 	
 	var g2 := make_game([[c(12, 0), c(7, 0)]], [c(5, 1)], [], 0, 0)
-	assert(g2.can_declare_on_play(0, [c(12, 0)]) == false, "Rule 10: Q cannot carry declaration")
-	assert(g2.can_declare_on_play(0, [c(12, 0)]) == false, "Rule 10: Q cannot carry declaration")
+	assert(g2.can_declare_on_play(0, [g2.hands[0][0]]) == false, "Rule 10: Q cannot carry declaration")
+	assert(g2.can_declare_on_play(0, [g2.hands[0][0]]) == false, "Rule 10: Q cannot carry declaration")
+
+
+func test_rule10_no_jk_declare_with_two_players() -> void:
+	for rank in [11, 13]:
+		var g := make_game([[c(rank, 0), c(7, 0)], [c(5, 0)]], [c(5, 0)], [], 0, 0)
+		assert(not g.can_declare_on_play(0, [g.hands[0][0]]), "Rule 10: with two players, rank %d cannot be declared" % rank)
+
+
+func test_rule10_no_j_declare_after_elimination() -> void:
+	var g := GameState.new(ClassicMode.new(), 3)
+	g.hands[0] = [c(11, 0), c(7, 0)]
+	g.discard_pile = [c(5, 0)]
+	g.active[2] = false
+	assert(not g.can_declare_on_play(0, [g.hands[0][0]]), "Rule 10: J cannot be declared once two players are left")
+
+
+func test_rule10_jk_declare_with_three_players() -> void:
+	for rank in [11, 13]:
+		var g := GameState.new(ClassicMode.new(), 3)
+		g.hands[0] = [c(rank, 0), c(7, 0)]
+		g.discard_pile = [c(5, 0)]
+		assert(g.can_declare_on_play(0, [g.hands[0][0]]), "Rule 10: with three players, rank %d can be declared" % rank)
 
 
 func test_rule10_declare_voids_on_pickup() -> void:
@@ -369,14 +404,14 @@ func test_rule10_declare_late_after_opponent_turn() -> void:
 
 func test_rule11_win_with_plain_last_card() -> void:
 	var g := make_game([[c(7, 0)], [c(5, 0)]], [c(5, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-	assert(g.play_cards(0, [c(7, 0)], false) == true, "Rule 11: playing last plain card should succeed")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 11: playing last plain card should succeed")
 	assert(g.is_game_over() == 1, "Rule 11: player 0 should win")
 	assert(g.winner == 1, "Rule 11: winner should be player 0 (index 1)")
 
 
 func test_rule11_cannot_win_with_special_last_card() -> void:
 	var g := make_game([[c(11, 0)], [c(5, 0)]], [c(5, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-	assert(g.play_cards(0, [c(11, 0)], false) == true, "Rule 11: playing J as last card is legal play")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 11: playing J as last card is legal play")
 	assert(g.is_game_over() == 0, "Rule 11: game should NOT end (special card can't win)")
 	assert(g.winner == 0, "Rule 11: no winner yet")
 	assert(g.hands[0].is_empty(), "Rule 11: hand is empty but didn't win")
@@ -384,27 +419,27 @@ func test_rule11_cannot_win_with_special_last_card() -> void:
 
 func test_rule11_j_plus_plain_not_a_win() -> void:
 	var g2 := make_game([[c(11, 0)], [c(5, 0)]], [c(11, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-	assert(g2.play_cards(0, [c(11, 0)], false) == true, "Rule 11: playing J as only card")
+	assert(g2.play_cards(0, [g2.hands[0][0]], false) == true, "Rule 11: playing J as only card")
 	assert(g2.is_game_over() == 0, "Rule 11: J as last card should NOT win")
 
 
 func test_rule11_cannot_win_with_q_or_8() -> void:
 	for rank in [12, 8]:
 		var g := make_game([[c(rank, 0)], [c(5, 0)]], [c(rank, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-		assert(g.play_cards(0, [c(rank, 0)], false) == true, "Rule 11: playing Q/8 as only card")
+		assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 11: playing Q/8 as only card")
 		assert(g.is_game_over() == 0, "Rule 11: Q/8 as last card should NOT win")
 
 
 func test_rule11_cannot_win_with_ace() -> void:
 	var g := make_game([[c(14, 0)], [c(5, 0)]], [c(14, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-	assert(g.play_cards(0, [c(14, 0)], false) == true, "Rule 11: playing Ace as only card")
+	assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 11: playing Ace as only card")
 	assert(g.is_game_over() == 0, "Rule 11: Ace as last card should NOT win")
 
 
 func test_rule11_cannot_win_with_2_or_3() -> void:
 	for rank in [2, 3]:
 		var g := make_game([[c(rank, 0)], [c(5, 0)]], [c(rank, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [true, false], [true, false])
-		assert(g.play_cards(0, [c(rank, 0)], false) == true, "Rule 11: playing " + str(rank) + " as only card")
+		assert(g.play_cards(0, [g.hands[0][0]], false) == true, "Rule 11: playing " + str(rank) + " as only card")
 		assert(g.is_game_over() == 0, "Rule 11: " + str(rank) + " as last card should NOT win")
 
 
@@ -413,8 +448,8 @@ func test_rule11_cannot_win_with_2_or_3() -> void:
 # ============================================================
 
 func test_two_aces_call_exact_card() -> void:
-	var g := make_game([[c(14, 0), c(14, 1)]], [c(5, 0)], [], 0, 0)
-	assert(g.play_cards(0, [c(14, 0), c(14, 1)], false) == true, "Two Aces should trigger awaiting_call")
+	var g := make_game([[c(14, 0), c(14, 1), c(5, 2)]], [c(5, 0)], [], 0, 0)
+	assert(g.play_cards(0, [g.hands[0][0], g.hands[0][1]], false) == true, "Two Aces should trigger awaiting_call")
 	assert(g.awaiting_call == true, "Two Aces should set awaiting_call")
 	assert(g.call_rank == 0, "Call rank should be 0 until chosen")
 	assert(g.call_suit == -1, "Call suit should be -1 until chosen")
@@ -430,23 +465,23 @@ func test_choose_call_sets_call_rank_and_suit() -> void:
 
 
 func test_answer_call_with_exact_card() -> void:
-	var g := make_game([[c(7, 2)]], [c(14, 0), c(14, 1)], [], 1, 2, false, 0, 0, 0, false, -1, false, 7, 2)
+	var g := make_game([[], [c(7, 2)]], [c(14, 0), c(14, 1)], [], 1, 2, false, 0, 0, 0, false, -1, false, 7, 2)
 	assert(g.can_play(c(7, 2)) == true, "Exact called card should be playable")
-	assert(g.play_cards(1, [c(7, 2)], false) == true, "Playing exact called card should succeed")
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Playing exact called card should succeed")
 	assert(g.call_rank == 0, "Call should be cleared")
 
 
 func test_answer_call_with_ace() -> void:
-	var g := make_game([[c(14, 0)]], [c(14, 1), c(14, 2)], [], 1, 0, false, 0, 0, 0, false, -1, false, 7, 2)
+	var g := make_game([[], [c(14, 0)]], [c(14, 1), c(14, 2)], [], 1, 2, false, 0, 0, 0, false, -1, false, 7, 2)
 	assert(g.can_play(c(14, 0)) == true, "Ace should be playable to answer call")
-	assert(g.play_cards(1, [c(14, 0)], false) == true, "Playing Ace to answer call should succeed")
+	assert(g.play_cards(1, [g.hands[1][0]], false) == true, "Playing Ace to answer call should succeed")
 	assert(g.call_rank == 0, "Call should be cleared")
-	assert(g.current_suit == 0, "One Ace removes number, suit stays")
+	assert(g.current_suit == 2, "One Ace removes number, suit stays")
 
 
 func test_answer_call_with_two_aces_cancels_call_and_chooses_suit() -> void:
-	var g := make_game([[c(14, 0), c(14, 1)]], [c(14, 2), c(14, 3)], [], 1, 0, false, 0, 0, 0, false, -1, false, 7, 2)
-	assert(g.play_cards(1, [c(14, 0), c(14, 1)], false) == true, "Two Aces should cancel call")
+	var g := make_game([[], [c(14, 0), c(14, 1), c(5, 2)]], [c(14, 2), c(14, 3)], [], 1, 2, false, 0, 0, 0, false, -1, false, 7, 2)
+	assert(g.play_cards(1, [g.hands[1][0], g.hands[1][1]], false) == true, "Two Aces should cancel call")
 	assert(g.awaiting_suit_choice == true, "Two Aces should trigger suit choice")
 	assert(g.call_rank == 0, "Call should be cleared")
 
@@ -456,6 +491,7 @@ func test_answer_call_with_two_aces_cancels_call_and_chooses_suit() -> void:
 # ============================================================
 
 func _init() -> void:
+	OS.add_logger(_errors)
 	# Rule 4
 	run_test("Rule 4: matching suit legal", test_rule4_play_matching_suit_legal)
 	run_test("Rule 4: matching rank legal", test_rule4_play_matching_rank_legal)
@@ -499,6 +535,9 @@ func _init() -> void:
 	# Rule 10
 	run_test("Rule 10: declare when play leaves 1 card", test_rule10_declare_when_play_leaves_one_card)
 	run_test("Rule 10: declare requires plain card remaining", test_rule10_declare_requires_plain_card_remaining)
+	run_test("Rule 10: no J/K declare with two players", test_rule10_no_jk_declare_with_two_players)
+	run_test("Rule 10: no J declare after elimination", test_rule10_no_j_declare_after_elimination)
+	run_test("Rule 10: J/K declare with three players", test_rule10_jk_declare_with_three_players)
 	run_test("Rule 10: pickup voids declaration", test_rule10_declare_voids_on_pickup)
 	run_test("Rule 10: card locked until declared + opponent turn", test_rule10_card_locked_until_declared_and_opponent_turn)
 	run_test("Rule 10: declare_now with 1 plain card", test_rule10_can_declare_now_with_one_plain_card)
@@ -550,6 +589,15 @@ func _init() -> void:
 	run_test("Call: single Ace ends call", test_call_single_ace_ends_call)
 	run_test("Call: 4-card penalty eliminates caller", test_call_4card_penalty_eliminates_caller)
 	run_test("Call: default NEXT_PLAYER scope", test_call_default_scope_next_player)
+	_print_notes()
+	if _failed.is_empty() and _errors.count == 0:
+		print("\n=== ALL TESTS PASSED ===")
+		quit(0)
+	else:
+		print("\n=== %d TEST(S) FAILED ===" % _failed.size())
+		for name in _failed:
+			print("  " + name)
+		quit(1)
 
 # ============================================================
 # Phase 1: N-player core tests
@@ -680,14 +728,14 @@ func test_3p_k_reverses_direction() -> void:
 	g.draw_pile.shuffle()
 	g.hands[0] = [c(13, 0)]
 	g.hands[1] = [c(5, 0)]
-	g.hands[2] = [c(7, 0)]
+	g.hands[2] = [c(13, 1), c(7, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(13, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.direction == -1, "3p: K should flip direction to anticlockwise")
 	assert(g.current_player == 2, "3p: K should pass to previous player (2)")
 	# Second K flips back
 	g.pending_jump_rank = 0
-	g.play_cards(2, [c(13, 1)], false)
+	g.play_cards(2, [g.hands[2][0]], false)
 	assert(g.direction == 1, "3p: second K should flip direction back to clockwise")
 	assert(g.current_player == 0, "3p: after direction flip, next is player 0")
 
@@ -700,7 +748,7 @@ func test_2p_k_still_jump() -> void:
 	g.hands[0] = [c(13, 0)]
 	g.hands[1] = [c(5, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(13, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.pending_jump_rank == 13, "2p: K should still set pending_jump_rank")
 	assert(g.current_player == 1, "2p: K passes to opponent in 2-player")
 
@@ -721,7 +769,7 @@ func test_4p_eliminate_two_k_still_reverses() -> void:
 	assert(g.direction == 1, "4p: direction starts as clockwise")
 	g.hands[0] = [c(13, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(13, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.direction == -1, "4p: K still flips direction even with 2 active players")
 
 
@@ -737,7 +785,7 @@ func test_3p_niko_kadi_voided_when_opponent_empty() -> void:
 	g.unlocked[0] = true
 	g.current_player = 0
 	assert(not g.can_win_with_last_card(0), "3p: declaration void when opponent has no cards")
-	g.play_cards(0, [c(7, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.winner == 0, "3p: no winner when declaration is void")
 	assert(g.hands[0].is_empty(), "3p: player is out of cards but didn't win")
 
@@ -754,7 +802,7 @@ func test_3p_niko_kadi_wins_when_opponent_has_card() -> void:
 	g.unlocked[0] = true
 	g.current_player = 0
 	assert(g.can_win_with_last_card(0), "3p: declaration valid when opponents have cards")
-	g.play_cards(0, [c(7, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.winner == 1, "3p: player 0 wins (winner=1)")
 
 
@@ -777,10 +825,10 @@ func test_penalty_top_card_only() -> void:
 	g.hands[0] = [c(3, 0)]
 	g.hands[1] = [c(2, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(3, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.pending_penalty == 3, "TOP_CARD_ONLY: penalty is 3 after playing 3")
 	g.current_player = 1
-	g.play_cards(1, [c(2, 0)], false)
+	g.play_cards(1, [g.hands[1][0]], false)
 	assert(g.pending_penalty == 2, "TOP_CARD_ONLY: penalty becomes 2 (top card only), not 5")
 
 
@@ -793,10 +841,10 @@ func test_penalty_additive() -> void:
 	g.hands[0] = [c(3, 0)]
 	g.hands[1] = [c(2, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(3, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.pending_penalty == 3, "ADDITIVE: penalty is 3 after playing 3")
 	g.current_player = 1
-	g.play_cards(1, [c(2, 0)], false)
+	g.play_cards(1, [g.hands[1][0]], false)
 	assert(g.pending_penalty == 5, "ADDITIVE: penalty stacks to 5")
 
 
@@ -809,10 +857,10 @@ func test_ace_block_clears_penalty() -> void:
 	g.hands[0] = [c(3, 0)]
 	g.hands[1] = [c(14, 0)]
 	g.current_player = 0
-	g.play_cards(0, [c(3, 0)], false)
+	g.play_cards(0, [g.hands[0][0]], false)
 	assert(g.pending_penalty == 3, "penalty is 3 after playing 3")
 	g.current_player = 1
-	g.play_cards(1, [c(14, 0)], false)
+	g.play_cards(1, [g.hands[1][0]], false)
 	assert(g.pending_penalty == 0, "Ace block clears penalty to 0")
 	# Penalty does not move on - next player plays normally
 	g.current_player = 2  # wraps to 0 in 2p
@@ -857,12 +905,18 @@ func test_over_limit_elimination_3p() -> void:
 
 # --- Call tests (ALL_PLAYERS scope, 4 players) ---
 
+func _remove_from_draw_pile(g: GameState, rank: int, suit: int) -> void:
+	for i in range(g.draw_pile.cards.size() - 1, -1, -1):
+		if g.draw_pile.cards[i].rank == rank and g.draw_pile.cards[i].suit == suit:
+			g.draw_pile.cards.remove_at(i)
+
 func _setup_call_game() -> GameState:
 	var g := GameState.new(ClassicMode.new(), 4)
 	g.mode.rules.call_scope = RuleSet.CallScope.ALL_PLAYERS
 	g.draw_pile = Deck.new()
 	g.draw_pile.build()
 	g.draw_pile.shuffle()
+	_remove_from_draw_pile(g, 7, 0)
 	var ace1 := c(14, 0)
 	var ace2 := c(14, 1)
 	g.hands[0] = [ace1, ace2, c(5, 2)]
@@ -918,12 +972,13 @@ func test_call_round2_caller_fails() -> void:
 	g.pick_up(3)
 	# P0 (caller) doesn't have 7♥, picks up +4 (caller_failed_penalty), call ends
 	s0 = g.hands[0].size()
+	var suit_before_call := g.call_prev_suit
 	assert(g.can_pick_up(0), "call: caller can pick up in round 2 without the card")
 	g.pick_up(0)
 	assert(g.hands[0].size() == s0 + 4, "call: caller picks up 4 in round 2")
 	assert(g.call_by == -1, "call: call ends after failed caller penalty")
 	assert(g.call_rank == 0, "call: call_rank cleared")
-	assert(g.current_suit == g.call_prev_suit, "call: suit returns to pre-call suit")
+	assert(g.current_suit == suit_before_call, "call: suit returns to pre-call suit")
 	assert(g.current_player == 1, "call: current_player is 1 after call ends")
 
 
@@ -999,6 +1054,10 @@ func test_call_caller_cannot_play_ace() -> void:
 	var g := _setup_call_game()
 	var ace := c(14, 2)
 	g.hands[0].append(ace)  # P0 has an Ace
+	g.pick_up(1)
+	g.pick_up(2)
+	g.pick_up(3)
+	assert(g.current_player == 0, "call: turn is back with the caller")
 	# Caller cannot play Ace during their own call
 	assert(not g.can_play(ace), "call: caller cannot play Ace during own call")
 
@@ -1020,10 +1079,11 @@ func test_call_4card_penalty_eliminates_caller() -> void:
 	g.draw_pile = Deck.new()
 	g.draw_pile.build()
 	g.draw_pile.shuffle()
-	# P0 has 8 cards + two Aces = 10, then +4 failed call penalty = 14 > 10
+	_remove_from_draw_pile(g, 7, 0)
+	# P0 keeps 7 cards after two Aces, then +2 and +4 = 13 > 10
 	var ace1 := c(14, 0)
 	var ace2 := c(14, 1)
-	g.hands[0] = [ace1, ace2, c(3, 0), c(4, 0), c(5, 0), c(6, 0), c(7, 0), c(8, 0), c(9, 0)]
+	g.hands[0] = [ace1, ace2, c(3, 0), c(4, 0), c(5, 0), c(6, 0), c(10, 0), c(8, 0), c(9, 0)]
 	g.hands[1] = [c(3, 1)]
 	g.hands[2] = [c(4, 1)]
 	g.hands[3] = [c(5, 1)]
@@ -1097,8 +1157,7 @@ func test_call_default_scope_next_player() -> void:
 	assert(g3_call.awaiting_call == true and g3_call.awaiting_suit_choice == false, "Three Aces defending call triggers awaiting_call")
 
 
-	print("\n=== ALL TESTS PASSED ===")
-	
+func _print_notes() -> void:
 	# ============================================================
 	# Ambiguities / Disagreements between rules.md and GameState.gd
 	# ============================================================
@@ -1146,5 +1205,3 @@ func test_call_default_scope_next_player() -> void:
 	print("   rules.md: 'must declare with that play' (no exception)")
 	print("   GameState can_declare_on_play: requires remaining card to be plain (line 365)")
 	print("   This is a DISAGREEMENT: GameState prevents declaring with special remaining.")
-	
-	quit()
