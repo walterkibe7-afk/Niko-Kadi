@@ -75,6 +75,7 @@ var _queues: Dictionary = {}  # place -> songs still to play this round
 var _last_song: Dictionary = {}  # place -> file name
 var _resume: Dictionary = {}  # place -> {"song", "position"}
 var _next_song: Dictionary = {}  # chosen and loading ahead of the blend
+var _waiting: Dictionary = {}  # {"song", "fade", "position"}: starts as soon as its file is loaded
 var _duck_db := 0.0
 var _duck_target := 0.0
 var _duck_hold := 0.0
@@ -171,6 +172,7 @@ func play_music(place: String) -> void:
 func stop_music() -> void:
 	_remember_position()
 	_return_next_song()
+	_waiting = {}
 	_place = ""
 	_active = null
 	for deck in _decks:
@@ -188,6 +190,11 @@ func _remember_position() -> void:
 
 # A song picked but never heard goes back to the front of its list.
 func _return_next_song() -> void:
+	if not _waiting.is_empty():
+		# A song picking up where it left off never came from the list
+		if float(_waiting["position"]) == 0.0:
+			(_queues[_place] as Array).push_front(_waiting["song"])
+		_waiting = {}
 	if not _next_song.is_empty():
 		(_queues[_place] as Array).push_front(_next_song)
 		_next_song = {}
@@ -208,7 +215,23 @@ func _take_next_song(place: String) -> Dictionary:
 	return song
 
 
+# Songs are several megabytes, so they load in the background instead of freezing the game.
 func _start_song(song: Dictionary, fade_seconds: float, from_position: float = 0.0) -> void:
+	_waiting = {"song": song, "fade": fade_seconds, "position": from_position}
+	var path := MUSIC_DIR + str(song["file"])
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(path)
+
+
+func _start_waiting_song() -> void:
+	if _waiting.is_empty():
+		return
+	var song: Dictionary = _waiting["song"]
+	if ResourceLoader.load_threaded_get_status(MUSIC_DIR + str(song["file"])) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var fade_seconds: float = _waiting["fade"]
+	var from_position: float = _waiting["position"]
+	_waiting = {}
 	for other in _decks:
 		other.target = 0.0
 		other.fade_seconds = fade_seconds
@@ -239,6 +262,7 @@ func _load_song(path: String) -> AudioStream:
 
 
 func _process(delta: float) -> void:
+	_start_waiting_song()
 	_blend_into_next_song()
 	_update_duck(delta)
 	for deck in _decks:
@@ -255,7 +279,7 @@ func _process(delta: float) -> void:
 
 
 func _blend_into_next_song() -> void:
-	if _active == null:
+	if _active == null or not _waiting.is_empty():
 		return
 	var left := 0.0
 	if _active.player.playing:

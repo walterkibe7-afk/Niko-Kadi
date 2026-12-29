@@ -5,7 +5,10 @@ extends Control
 
 signal welcome_completed(player_name: String, wants_guided_match: bool)
 
+const HERO_CARDS := [[0, 13], [1, 12], [2, 11], [3, 14]]  # suit, rank
+
 var _name_input: LineEdit
+var _name_hint: Label
 
 
 func _ready() -> void:
@@ -35,6 +38,11 @@ func _build_ui() -> void:
 	if prog != null and str(prog.player_name) != "Player":
 		_name_input.text = str(prog.player_name)
 	card_box["vbox"].add_child(_name_input)
+	_name_hint = UrbanTheme.make_label("Type a name first, so other players know who you are.", 24, UrbanTheme.ACCENT_OXBLOOD, "body")
+	_name_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_hint.visible = false
+	card_box["vbox"].add_child(_name_hint)
+	_name_input.text_changed.connect(func(_text: String) -> void: _name_hint.visible = false)
 
 	var footer := UrbanTheme.make_footer(main_vbox)
 	var learn_btn := UrbanTheme.make_button("Teach me while I play", "gold", 88, 32, 26)
@@ -66,10 +74,9 @@ func _build_hero(body: VBoxContainer, deck: DeckSkinData) -> void:
 	var fan := Control.new()
 	fan.custom_minimum_size = Vector2(430, 290)
 	fan_center.add_child(fan)
-	var cards := [[0, 13], [1, 12], [2, 11], [3, 14]]
-	for i in cards.size():
+	for i in HERO_CARDS.size():
 		var angle := -18.0 + 12.0 * i
-		var card := UrbanTheme.make_deck_svg_thumb(deck, false, cards[i][0], cards[i][1], Vector2(168, 235), angle)
+		var card := UrbanTheme.make_deck_svg_thumb(deck, false, HERO_CARDS[i][0], HERO_CARDS[i][1], Vector2(168, 235), angle)
 		card.position = Vector2(12.0 + 80.0 * i, 24.0 + absf(angle) * 1.2)
 		card.size = Vector2(168, 235)
 		fan.add_child(card)
@@ -87,4 +94,8 @@ func _centered(text: String, font_px: int, color: Color, kind: String) -> Label:
 
 func _submit_welcome(wants_guided_match: bool) -> void:
 	var chosen := _name_input.text.strip_edges()
-	welcome_completed.emit("Player" if chosen.is_empty() else chosen, wants_guided_match)
+	if not PlayerProgress.is_real_name(chosen):
+		_name_hint.visible = true
+		_name_input.grab_focus()
+		return
+	welcome_completed.emit(chosen, wants_guided_match)

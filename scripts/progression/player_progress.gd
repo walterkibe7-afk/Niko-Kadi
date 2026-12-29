@@ -206,6 +206,17 @@ func set_avatar_id(new_id: String) -> void:
 	profile_changed.emit()
 
 
+# A stray tap used to finish sign-up without a name. Those players are asked once more; their
+# progress stays.
+func needs_welcome() -> bool:
+	return not onboarding_completed or not is_real_name(player_name)
+
+
+static func is_real_name(text: String) -> bool:
+	var trimmed := text.strip_edges()
+	return not trimmed.is_empty() and trimmed.to_lower() != "player"
+
+
 func complete_welcome(chosen_name: String) -> void:
 	var trimmed := chosen_name.strip_edges()
 	if not trimmed.is_empty():

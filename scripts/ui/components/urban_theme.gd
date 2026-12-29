@@ -552,7 +552,20 @@ static func make_scroll_body(parent: VBoxContainer) -> VBoxContainer:
 	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_theme_constant_override("separation", 18)
 	margin.add_child(vbox)
+	_let_drags_through(margin)
 	return vbox
+
+
+# Cards and buttons normally keep a finger drag to themselves, so the page under them never
+# scrolled on a phone (a mouse wheel gets through anyway). Also covers anything added later.
+# Sliders keep their drags.
+static func _let_drags_through(node: Node) -> void:
+	if node is Control and not node is Slider and node.mouse_filter == Control.MOUSE_FILTER_STOP:
+		node.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not node.child_entered_tree.is_connected(_let_drags_through):
+		node.child_entered_tree.connect(_let_drags_through)
+	for child in node.get_children():
+		_let_drags_through(child)
 
 
 # Rewards waiting to be collected put a dot on the Rewards tab.

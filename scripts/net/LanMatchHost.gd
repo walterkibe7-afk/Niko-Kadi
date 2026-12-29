@@ -46,7 +46,7 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 		return "Match is already over"
 	if not _peer_to_player.has(peer_id):
 		return "Unknown player"
-	if not action in ["play_cards", "pick_up", "choose_suit", "choose_call", "accept_jump", "declare_now", "declare_late"]:
+	if not action in ["play_cards", "pick_up", "choose_suit", "choose_call", "accept_jump", "declare_late"]:
 		return "Unknown action"
 	if not payload is Dictionary:
 		return "Invalid payload"
@@ -126,15 +126,6 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 		"accept_jump":
 			if game.pending_jump_rank == 0 or player != game.current_player:
 				return "No jump to accept"
-		"declare_now":
-			if player != game.current_player:
-				return "Not your turn"
-			if game.awaiting_answer:
-				return "Cannot declare while answering"
-			if game.kadi_blocked[player]:
-				return "Cannot declare after a J or K skip"
-			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
-				return "Declaration requires one plain card"
 		"declare_late":
 			if not game.can_declare_late(player):
 				return "Too late to declare Niko Kadi"
@@ -170,9 +161,6 @@ func handle_action(sender_peer_id: int, action: String, payload: Dictionary, now
 			assert(player == game.current_player, "accept_jump out of turn")
 			var ok := game.accept_jump(player)
 			assert(ok, "Illegal accept_jump rejected by host")
-		"declare_now":
-			assert(player == game.current_player, "declare_now out of turn")
-			game.declare_now(player)
 		"declare_late":
 			game.declare_late(player)
 		_:

@@ -173,3 +173,21 @@ func _run() -> void:
 	prog.selected_arena_id = saved_arena_id
 	print("PASS: remote snapshots, LAN host authority, move history, and in-flight input lock")
 	quit()
+
+
+
+# The host's table holds the real game. Its Niko Kadi tap right after playing used to be refused.
+func _check_host_late_declaration(table: Table) -> void:
+	var g: GameState = table.game
+	g.hands[0] = [Card.new(7, Card.Suit.SPADES)] as Array[Card]
+	g.current_player = 1
+	g.declared[0] = false
+	g.kadi_blocked[0] = false
+	g.late_declare_player = 0
+	table._update_niko_kadi_button_style()
+	assert(table._late_declare_open, "The host can announce right after playing")
+	table._take_late_declaration()
+	assert(g.declared[0] and not g.unlocked[0], "The host's announcement counts, and the guest still gets a turn")
+	g.declared[0] = false
+	g.current_player = 0
+	assert(not table._can_show_niko_kadi(), "No announcing on the turn the last card is played")

@@ -108,20 +108,8 @@ func can_win_with_last_card(player: int) -> bool:
 	return true
 
 
-# Declare on your own turn while holding one plain card. The opponent has already
-# had a full turn since you got down to this card, so it unlocks immediately.
-func declare_now(player: int) -> void:
-	assert(current_player == player, "declare_now is for your own turn")
-	assert(not kadi_blocked[player], "No declaring after skipping the only opponent to your last card")
-	assert(not awaiting_answer, "Can't declare in the middle of a Q/8 answer")
-	assert(hands[player].size() == 1 and hands[player][0].is_plain(), "Declaring needs exactly one plain card")
-	assert(not declared[player], "Already declared")
-	declared[player] = true
-	unlocked[player] = true
-	_log("%s declared NIKO KADI! (1 card left)" % _who(player))
-
-
 # True after a play or pick up that left you with 1 plain card, until the next player acts.
+# There is no declaring later than that: the others must get a turn to defend.
 func can_declare_late(player: int) -> bool:
 	return (late_declare_player == player and current_player != player and not declared[player]
 			and not kadi_blocked[player]

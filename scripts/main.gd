@@ -17,6 +17,20 @@ var _active_overlay: Node = null
 var _in_friends_room_match: bool = false
 
 
+# Pictures and lettering the first screen needs, in small pieces. The loading screen runs one
+# per frame, so it keeps moving instead of freezing when the game takes over.
+static func warm_up_steps(prog: PlayerProgress) -> Array[Callable]:
+	var steps: Array[Callable] = []
+	for font: Callable in [UrbanTheme.font_display, UrbanTheme.font_ui, UrbanTheme.font_body, UrbanTheme.font_condensed]:
+		steps.append(func() -> void: (font.call() as Font).get_string_size("Niko Kadi"))
+	steps.append(func() -> void: UrbanTheme.font_body().get_string_size("\u2660\u2665\u2666\u2663"))
+	var deck := CosmeticsCatalog.get_deck(str(prog.selected_deck_id))
+	var cards: Array = WelcomeScreen.HERO_CARDS if prog.needs_welcome() else Dashboard.HERO_CARDS
+	for card: Array in cards:
+		steps.append(func() -> void: UrbanTheme.make_deck_svg_thumb(deck, false, card[0], card[1], Vector2(168, 235)).free())
+	return steps
+
+
 func _ready() -> void:
 	# Leave immersive mode so the game ends above Android's navigation bar
 	# instead of running underneath it.
@@ -31,7 +45,7 @@ func _ready() -> void:
 		net.match_result_received.connect(_on_match_result_received)
 	var prog := get_node("/root/Progression")
 	_play_music("lobby")
-	if prog.onboarding_completed:
+	if not prog.needs_welcome():
 		if not RoomSession.is_installed():
 			RoomSession.install(LocalRoomService.new(prog.player_name))
 		_show_dashboard(not prog.tutorial_completed)

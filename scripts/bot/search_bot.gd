@@ -95,19 +95,9 @@ func _finish(game: GameState, player: int, search: Search) -> void:
 	for i in search.alive:
 		if search.score[i] > search.score[best]:
 			best = i
-	_declare_if_waiting(game, player)
 	_apply(game, player, search.options[best])
 	if game.is_game_over() == 0 and game.can_declare_late(player):
 		game.declare_late(player)
-
-
-# Holding one undeclared plain card at the start of a turn: declaring unlocks it at once.
-func _declare_if_waiting(game: GameState, player: int) -> void:
-	var hand: Array = game.hands[player]
-	if (hand.size() == 1 and hand[0].is_plain() and not game.declared[player]
-			and not game.kadi_blocked[player] and not game.awaiting_answer
-			and not game.awaiting_suit_choice and not game.awaiting_call):
-		game.declare_now(player)
 
 
 func _options(game: GameState, player: int) -> Array:
@@ -171,7 +161,6 @@ func _apply(game: GameState, player: int, option: Array) -> void:
 
 # 1 for a win, 0 for a loss, otherwise the estimated chance of winning from there
 func _play_out(sim: GameState, player: int, option: Array) -> float:
-	_declare_if_waiting(sim, player)
 	_apply(sim, player, option)
 	if sim.winner == 0 and sim.can_declare_late(player):
 		sim.declare_late(player)
@@ -179,7 +168,6 @@ func _play_out(sim: GameState, player: int, option: Array) -> float:
 		if sim.winner != 0 or not sim.active[player]:
 			break
 		var p := sim.current_player
-		_declare_if_waiting(sim, p)
 		_quick_step(sim, p)
 		if sim.winner == 0 and sim.can_declare_late(p):
 			sim.declare_late(p)

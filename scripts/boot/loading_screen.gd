@@ -28,6 +28,8 @@ var _bar: ProgressBar
 var _status: Label
 var _elapsed := 0.0
 var _finished := false
+var _main: PackedScene
+var _warm_up: Array[Callable] = []
 
 
 func _ready() -> void:
@@ -43,6 +45,9 @@ func _process(delta: float) -> void:
 	if _finished:
 		return
 	_elapsed += delta
+	if _main != null:
+		_prepare_first_screen()
+		return
 	var progress: Array = []
 	var status := ResourceLoader.load_threaded_get_status(MAIN_SCENE, progress)
 	match status:
@@ -51,18 +56,29 @@ func _process(delta: float) -> void:
 			var creep := 0.9 * (1.0 - exp(-_elapsed / CREEP_SECONDS))
 			_bar.value = maxf(_bar.value, maxf(creep, minf(float(progress[0]), 0.9)))
 		ResourceLoader.THREAD_LOAD_LOADED:
-			if _elapsed >= MIN_SECONDS - FILL_SECONDS:
-				_finished = true
-				var fill := create_tween()
-				fill.tween_property(_bar, "value", 1.0, FILL_SECONDS)
-				fill.tween_callback(_open_main)
+			_main = ResourceLoader.load_threaded_get(MAIN_SCENE) as PackedScene
+			if _main == null:
+				_fail()
+				return
+			# Loaded by path, now that the game's classes are in memory (see the note at the top)
+			_warm_up = load("res://scripts/main.gd").warm_up_steps(get_node("/root/Progression"))
 		_:
 			_fail()
 
 
+# One small piece per frame, so the screen never stands still.
+func _prepare_first_screen() -> void:
+	if not _warm_up.is_empty():
+		(_warm_up.pop_front() as Callable).call()
+	elif _elapsed >= MIN_SECONDS - FILL_SECONDS:
+		_finished = true
+		var fill := create_tween()
+		fill.tween_property(_bar, "value", 1.0, FILL_SECONDS)
+		fill.tween_callback(_open_main)
+
+
 func _open_main() -> void:
-	var scene := ResourceLoader.load_threaded_get(MAIN_SCENE) as PackedScene
-	if scene == null or get_tree().change_scene_to_packed(scene) != OK:
+	if get_tree().change_scene_to_packed(_main) != OK:
 		_fail()
 
 

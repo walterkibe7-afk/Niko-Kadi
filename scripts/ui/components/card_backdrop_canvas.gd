@@ -31,10 +31,13 @@ var _suits_layer: Control
 var _cards_layer: Control
 var _scrim_rect: ColorRect
 var _card_motion: Array[Dictionary] = []
+var _cards_to_add: Array = []  # one per frame, so opening a screen does not stall a phone
 var _motion_time: float = 0.0
 
 
 func _process(delta: float) -> void:
+	if not _cards_to_add.is_empty():
+		_add_card_art(_cards_to_add.pop_front())
 	_motion_time += delta
 	var amp_x := size.x * 0.018
 	var amp_y := size.y * 0.010
@@ -114,8 +117,7 @@ func rebuild_composition() -> void:
 
 	for s in cfg["suits"]:
 		_add_suit_silhouette(s)
-	for item in cfg["cards"]:
-		_add_card_art(item)
+	_cards_to_add = (cfg["cards"] as Array).duplicate()
 
 
 func _add_suit_silhouette(cfg: Dictionary) -> void:

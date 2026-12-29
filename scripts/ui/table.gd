@@ -1500,15 +1500,6 @@ func _do_accept_skip() -> void:
 func _on_niko_kadi_toggled() -> void:
 	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or not _can_show_niko_kadi():
 		return
-	if game.hands[0].size() == 1:
-		if _remote_mode:
-			_play_sfx("niko_kadi", 0.02)
-			_send_remote_action("declare_now")
-			return
-		game.declare_now(0)
-		_play_sfx("niko_kadi", 0.02)
-		_update_ui_state()
-		return
 	if is_niko_kadi_declared:
 		return  # one-way: a declaration can't be undone by extra presses
 	is_niko_kadi_declared = true
@@ -2122,6 +2113,8 @@ func _pick_tip(must_draw: bool, prog: Node) -> Dictionary:
 		urgent.append(["question", "Now answer your question", "Play a card of the same suit, but not a Jack or King. No answer? Draw one."])
 	if _can_show_niko_kadi():
 		urgent.append(["kadi", "Announce your last card", "Tap Niko Kadi first, then play. Without it your last card cannot win."])
+	elif game.hands[0].size() == 1 and game.hands[0][0].is_plain() and not game.declared[0]:
+		urgent.append(["not_announced", "Niko Kadi was not announced", "This card cannot win now. Draw, then announce when you are down to one card again."])
 	for tip in urgent:
 		if _wants_tip(tip[0], prog):
 			return {"id": tip[0], "title": tip[1], "body": tip[2]}
@@ -2222,7 +2215,9 @@ func _offer_late_declaration() -> void:
 func _take_late_declaration() -> void:
 	if _remote_mode:
 		_play_sfx("niko_kadi", 0.02)
-		game.late_declare_player = -1  # no double send; the next snapshot is authoritative
+		# On the hosting phone this is the real game, which still has to check the declaration
+		if _lan_match_host == null:
+			game.late_declare_player = -1  # no double send; the next snapshot is authoritative
 		_send_remote_action("declare_late")
 		_late_declare_open = false
 		return
@@ -2709,8 +2704,6 @@ func _collect_combinations(cards: Array, start: int, take: int, current: Array, 
 func _can_show_niko_kadi() -> bool:
 	if game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call or _is_over():
 		return false
-	if game.hands[0].size() == 1:
-		return game.hands[0][0].is_plain() and not game.declared[0] and not game.kadi_blocked[0] and not game.awaiting_answer and not game.awaiting_call
 	if staged_chain.is_empty():
 		return _has_declaration_play()
 	var hand: Array = game.hands[0]

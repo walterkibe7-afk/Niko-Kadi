@@ -6,6 +6,7 @@ extends Control
 signal navigate_requested(screen_id: String)
 
 const NEW_PLAYER_MATCHES := 3
+const HERO_CARDS := [[1, 13], [2, 11], [3, 14]]  # suit, rank
 
 var _top_bar: Control
 var _online_card: Control
@@ -156,9 +157,8 @@ func _build_online_card(body: VBoxContainer, deck: DeckSkinData) -> void:
 	fan.custom_minimum_size = Vector2(300, 236)
 	fan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(fan)
-	var ranks := [[1, 13], [2, 11], [3, 14]]
-	for i in ranks.size():
-		var thumb := UrbanTheme.make_deck_svg_thumb(deck, false, ranks[i][0], ranks[i][1], Vector2(142, 199), -14.0 + 14.0 * i)
+	for i in HERO_CARDS.size():
+		var thumb := UrbanTheme.make_deck_svg_thumb(deck, false, HERO_CARDS[i][0], HERO_CARDS[i][1], Vector2(142, 199), -14.0 + 14.0 * i)
 		thumb.position = Vector2(10.0 + 68.0 * i, 18.0 if i != 1 else 6.0)
 		thumb.size = Vector2(142, 199)
 		fan.add_child(thumb)

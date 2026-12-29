@@ -137,7 +137,7 @@ Server → client: `waiting_for_opponent`, `room_created`, `room_state`,
 it today; it sends `opponent_left` instead.)
 
 Actions accepted by `LanMatchHost.validate_action`: `play_cards`, `pick_up`,
-`choose_suit`, `choose_call`, `accept_jump`, `declare_now`, `declare_late`.
+`choose_suit`, `choose_call`, `accept_jump`, `declare_late`.
 
 ### 3.2 Proposed additions (managed mode)
 

@@ -385,11 +385,14 @@ func test_rule10_card_locked_until_declared_and_opponent_turn() -> void:
 	assert(g2.unlocked[0] == false, "Rule 10: without declaration, card stays locked")
 
 
-func test_rule10_can_declare_now_with_one_plain_card() -> void:
-	var g := make_game([[c(7, 0)], []], [c(5, 1)], [], 0, 0, false, 0, 0, 0, false, -1, false, 0, -1, [false, false], [false, false])
-	g.declare_now(0)
-	assert(g.declared[0] == true, "Rule 10: declare_now should work with 1 plain card")
-	assert(g.unlocked[0] == true, "Rule 10: declare_now unlocks immediately (opponent already had turn)")
+func test_rule10_no_declaring_on_the_turn_you_play_the_last_card() -> void:
+	var g := make_game([[c(7, 0), c(9, 1)], [c(4, 2), c(6, 2)]], [c(5, 1)], [c(4, 0), c(10, 3)], 0)
+	assert(g.play_cards(0, [g.hands[0][1]], false))
+	g.pick_up(1)
+	assert(g.current_player == 0 and not g.can_declare_late(0), "Too late once the turn is back")
+	g.current_suit = 0
+	assert(g.play_cards(0, [g.hands[0][0]], true))
+	assert(g.winner == 0, "An undeclared last card does not win")
 
 
 func test_rule10_declare_late_after_opponent_turn() -> void:
@@ -578,7 +581,7 @@ func _init() -> void:
 	run_test("Rule 10: J/K declare with three players", test_rule10_jk_declare_with_three_players)
 	run_test("Rule 10: pickup voids declaration", test_rule10_declare_voids_on_pickup)
 	run_test("Rule 10: card locked until declared + opponent turn", test_rule10_card_locked_until_declared_and_opponent_turn)
-	run_test("Rule 10: declare_now with 1 plain card", test_rule10_can_declare_now_with_one_plain_card)
+	run_test("Rule 10: no declaring on the turn you play the last card", test_rule10_no_declaring_on_the_turn_you_play_the_last_card)
 	run_test("Rule 10: declare_late after opponent turn", test_rule10_declare_late_after_opponent_turn)
 	run_test("Rule 10: late window closes when next player acts", test_rule10_late_window_closes_when_next_player_acts)
 	run_test("Rule 10: late window opens after pick up", test_rule10_late_window_opens_after_pick_up)
@@ -1230,7 +1233,6 @@ func _print_notes() -> void:
 	print("   you must declare WITH THAT PLAY.' GameState has:")
 	print("   - can_declare_on_play: checked during play_cards (declare with the play)")
 	print("   - declare_late: after play, before opponent moves (for when you forget?)")
-	print("   - declare_now: on your turn when you already have 1 card (opponent had turn)")
 	print("   The distinction between declare_late and can_declare_on_play is not in rules.md.")
 	print("")
 	print("6. Rule 11: 'Playing J + a plain card to go cardless is NOT a win.'")

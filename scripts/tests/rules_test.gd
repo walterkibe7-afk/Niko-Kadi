@@ -38,7 +38,6 @@ func _init() -> void:
 	# Last-card finish rule tests
 	all_passed = test_lone_three_on_penalty_no_win() and all_passed
 	all_passed = test_lone_plain_declared_wins() and all_passed
-	all_passed = test_declare_now_unlocks_and_wins() and all_passed
 	all_passed = test_plain_last_card_locked_without_opponent() and all_passed
 	all_passed = test_empty_hand_no_legal_move_pickup() and all_passed
 	all_passed = test_lone_queen_pickup_ends_turn() and all_passed
@@ -470,7 +469,7 @@ func test_jump_finish_without_declare() -> bool:
 	if game.unlocked[0] or game.can_win_with_last_card(0):
 		print("FAIL: test_jump_finish_without_declare (should not be able to win without declare)")
 		return false
-	# Under new rules, plain card can be played but doesn't win (or player can declare_now)
+	# Under new rules, plain card can be played but doesn't win
 	if not game.can_play(c4):
 		print("FAIL: test_jump_finish_without_declare (c4 is playable)")
 		return false
@@ -841,36 +840,6 @@ func test_lone_plain_declared_wins() -> bool:
 		return false
 
 	print("PASS: lone plain last card with declare+unlock wins")
-	return true
-
-
-func test_declare_now_unlocks_and_wins() -> bool:
-	var game := GameState.new(ClassicMode.new(), 2)
-	game.start_game()
-	game.discard_pile = [Card.new(5, 3)]
-	game.current_suit = 3
-	game.current_player = 0
-	var four := Card.new(4, 3)
-	game.hands[0] = [four]
-	game.hands[1] = [Card.new(9, 0)]
-	game.declared[0] = false
-	game.unlocked[0] = false
-
-	if game.can_win_with_last_card(0):
-		print("FAIL: test_declare_now_unlocks_and_wins (can_win before declare_now)")
-		return false
-	game.declare_now(0)
-	if not game.declared[0] or not game.unlocked[0] or not game.can_win_with_last_card(0):
-		print("FAIL: test_declare_now_unlocks_and_wins (state after declare_now)")
-		return false
-	if not game.play_card(0, four, false):
-		print("FAIL: test_declare_now_unlocks_and_wins (play four)")
-		return false
-	if game.winner != 1 or game.is_game_over() != 1:
-		print("FAIL: test_declare_now_unlocks_and_wins (winner check)")
-		return false
-
-	print("PASS: declare_now declares, unlocks, and allows last card to win")
 	return true
 
 
