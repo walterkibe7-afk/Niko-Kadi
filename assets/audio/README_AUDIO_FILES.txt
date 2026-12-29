@@ -5,10 +5,19 @@ filenames below. `AudioManager` (`scripts/audio/audio_manager.gd`) checks
 `ResourceLoader.exists()` before loading, so missing files are safely ignored
 until you drop them in.
 
-Music Tracks (bus: Music — recommended looping .ogg)
-----------------------------------------------------
-- res://assets/audio/bgm_lobby.ogg       Warm acoustic / lounge loop for menus
-- res://assets/audio/bgm_table.ogg       Focused rhythmic tabletop loop for matches
+Music Tracks (bus: Music, folder: res://assets/audio/music/)
+------------------------------------------------------------
+Menus:
+- kadi_moja.mp3               "Kadi Moja", the theme song. Always opens the game
+- platinum_plucks.mp3         "Platinum Plucks"
+Matches (shuffled, no repeats until all have played):
+- forward_motion.mp3          "Forward Motion"
+- log_drums_and_rhodes.mp3    "Log Drums & Rhodes"
+- platinum_plucks_match.mp3   "Platinum Plucks (2)"
+
+To add or swap a song, put the file in that folder and list it in PLAYLISTS in
+audio_manager.gd. "gain" (in dB) evens out loudness between songs. Leave looping off
+in the import settings: the game blends each song into the next by itself.
 
 Sound Effects (bus: SFX — recommended .wav or .ogg)
 ---------------------------------------------------

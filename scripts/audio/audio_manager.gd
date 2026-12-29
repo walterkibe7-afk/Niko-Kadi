@@ -1,18 +1,47 @@
 class_name AudioManager
 extends Node
 
+## Music and sound effects.
+##
+## Music is grouped by place ("lobby" for the menus, "table" for matches). Songs blend into
+## each other instead of stopping and starting, sit at the same loudness, and dip for a
+## moment when a big sound such as "Niko Kadi" plays.
+
 const BUS_MUSIC := "Music"
 const BUS_SFX := "SFX"
 
-const TRACK_PATHS := {
-	"lobby": ["res://assets/audio/bgm_lobby.ogg"],
-	# In-match gameplay music: instrumental tracks labeled to play while playing.
-	"table": [
-		"res://Forward Motion.mp3",
-		"res://Log Drums & Rhodes.mp3",
-		"res://Platinum Plucks (2).mp3",
-	],
+const MUSIC_DIR := "res://assets/audio/music/"
+
+# "gain" evens out how loud each recording is (measured average brought to -16 dB; the match
+# songs sit another 2 dB lower so cards and the clock stay clear). "shuffle" off keeps the
+# listed order, so the game always opens on its theme song.
+const PLAYLISTS := {
+	"lobby": {
+		"shuffle": false,
+		"songs": [
+			{"file": "kadi_moja.mp3", "gain": -1.0},
+			{"file": "platinum_plucks.mp3", "gain": 0.0},
+		],
+	},
+	"table": {
+		"shuffle": true,
+		"songs": [
+			{"file": "forward_motion.mp3", "gain": -1.5},
+			{"file": "log_drums_and_rhodes.mp3", "gain": -3.5},
+			{"file": "platinum_plucks_match.mp3", "gain": -5.5},
+		],
+	},
 }
+
+const FADE_FIRST := 2.0  # music arriving out of silence
+const FADE_PLACE := 1.5  # menu to match and back
+const FADE_SONG := 5.0  # the end of one song into the next
+const PREPARE_SECONDS := 15.0  # load the next song this long before it is needed
+
+# Sounds the music makes room for, and by how many dB
+const DUCK_DB := {"niko_kadi": -8.0, "victory": -12.0, "defeat": -12.0}
+const DUCK_ATTACK := 0.08
+const DUCK_RELEASE := 0.9
 
 const SFX_PATHS := {
 	"ui_click": "res://assets/audio/sfx_ui_click.wav",
@@ -28,17 +57,37 @@ const SFX_PATHS := {
 	"defeat": "res://assets/audio/sfx_defeat.wav",
 }
 
-var _music_player: AudioStreamPlayer
+# One song being played. Three of them, so quickly leaving a match in the middle of a
+# blend still fades instead of cutting off.
+class MusicDeck:
+	var player: AudioStreamPlayer
+	var song := ""
+	var gain := 0.0
+	var level := 0.0
+	var target := 0.0
+	var fade_seconds := 1.0
+
+
+var _decks: Array[MusicDeck] = []
+var _active: MusicDeck = null
+var _place: String = ""
+var _queues: Dictionary = {}  # place -> songs still to play this round
+var _last_song: Dictionary = {}  # place -> file name
+var _resume: Dictionary = {}  # place -> {"song", "position"}
+var _next_song: Dictionary = {}  # chosen and loading ahead of the blend
+var _duck_db := 0.0
+var _duck_target := 0.0
+var _duck_hold := 0.0
+
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor: int = 0
-var _current_track: String = ""
-var _current_playlist: Array = []
-var _playlist_index: int = 0
 var _stream_cache: Dictionary = {}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if DisplayServer.get_name() == "headless":
+		set_process(false)
 		return
 	_ensure_audio_buses()
 	_build_players()
@@ -59,11 +108,13 @@ func _ensure_audio_buses() -> void:
 func _build_players() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	_music_player = AudioStreamPlayer.new()
-	_music_player.name = "MusicPlayer"
-	_music_player.bus = BUS_MUSIC
-	_music_player.finished.connect(_on_music_finished)
-	add_child(_music_player)
+	for i in range(3):
+		var deck := MusicDeck.new()
+		deck.player = AudioStreamPlayer.new()
+		deck.player.name = "MusicDeck_%d" % i
+		deck.player.bus = BUS_MUSIC
+		add_child(deck.player)
+		_decks.append(deck)
 
 	for i in range(8):
 		var p := AudioStreamPlayer.new()
@@ -100,48 +151,130 @@ func _set_bus_volume(bus_name: String, pct: int) -> void:
 		AudioServer.set_bus_volume_db(idx, linear_to_db(float(clamped) / 100.0))
 
 
-func play_music(track_id: String) -> void:
-	if DisplayServer.get_name() == "headless":
+# Moves the music to a place. Asking for the place already playing changes nothing, so a
+# rematch or a new menu page never restarts the song.
+func play_music(place: String) -> void:
+	if _decks.is_empty() or place == _place or not PLAYLISTS.has(place):
 		return
-	if track_id == _current_track and _music_player != null and _music_player.playing:
-		return
-	_current_track = track_id
-	var tracks: Array = TRACK_PATHS.get(track_id, [])
-	_current_playlist = tracks.duplicate()
-	_playlist_index = 0
-	if _current_playlist.size() > 1:
-		_playlist_index = randi() % _current_playlist.size()
-	_play_next_track()
-
-
-func _play_next_track() -> void:
-	if _music_player == null or _current_playlist.is_empty():
-		return
-	for offset in range(_current_playlist.size()):
-		var index := (_playlist_index + offset) % _current_playlist.size()
-		var stream := _load_stream(str(_current_playlist[index]))
-		if stream != null:
-			_playlist_index = (index + 1) % _current_playlist.size()
-			_music_player.stream = stream
-			_music_player.play()
-			return
-	_music_player.stop()
-
-
-func _on_music_finished() -> void:
-	if _current_track.is_empty():
-		return
-	_play_next_track()
+	var fade := FADE_FIRST if _active == null else FADE_PLACE
+	_remember_position()
+	_return_next_song()
+	_place = place
+	# The menus pick up where they left off. Every match starts on a fresh song.
+	var saved: Dictionary = _resume.get(place, {})
+	if place == "lobby" and not saved.is_empty():
+		_start_song(saved["song"], fade, float(saved["position"]))
+	else:
+		_start_song(_take_next_song(place), fade)
 
 
 func stop_music() -> void:
-	if DisplayServer.get_name() == "headless":
+	_remember_position()
+	_return_next_song()
+	_place = ""
+	_active = null
+	for deck in _decks:
+		deck.target = 0.0
+		deck.fade_seconds = FADE_PLACE
+
+
+func _remember_position() -> void:
+	if _active == null or not _active.player.playing:
 		return
-	_current_track = ""
-	_current_playlist = []
-	_playlist_index = 0
-	if _music_player != null:
-		_music_player.stop()
+	for song: Dictionary in PLAYLISTS[_place]["songs"]:
+		if song["file"] == _active.song:
+			_resume[_place] = {"song": song, "position": _active.player.get_playback_position()}
+
+
+# A song picked but never heard goes back to the front of its list.
+func _return_next_song() -> void:
+	if not _next_song.is_empty():
+		(_queues[_place] as Array).push_front(_next_song)
+		_next_song = {}
+
+
+# Every song once before any repeats, and never the same one twice in a row.
+func _take_next_song(place: String) -> Dictionary:
+	var queue: Array = _queues.get(place, [])
+	if queue.is_empty():
+		queue = (PLAYLISTS[place]["songs"] as Array).duplicate()
+		if PLAYLISTS[place]["shuffle"]:
+			queue.shuffle()
+			if queue.size() > 1 and queue[0]["file"] == _last_song.get(place, ""):
+				queue.push_back(queue.pop_front())
+	var song: Dictionary = queue.pop_front()
+	_queues[place] = queue
+	_last_song[place] = song["file"]
+	return song
+
+
+func _start_song(song: Dictionary, fade_seconds: float, from_position: float = 0.0) -> void:
+	for other in _decks:
+		other.target = 0.0
+		other.fade_seconds = fade_seconds
+	_active = null
+	var stream := _load_song(MUSIC_DIR + str(song["file"]))
+	if stream == null:
+		push_warning("Music file missing: " + str(song["file"]))
+		return
+	var deck := _decks[0]
+	for other in _decks:
+		if other.level < deck.level:
+			deck = other
+	deck.song = song["file"]
+	deck.gain = song["gain"]
+	deck.level = 0.0
+	deck.target = 1.0
+	deck.player.stream = stream
+	deck.player.volume_db = -80.0
+	deck.player.play(from_position)
+	_active = deck
+
+
+# Not kept in _stream_cache: only the songs in use stay in memory.
+func _load_song(path: String) -> AudioStream:
+	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return ResourceLoader.load_threaded_get(path) as AudioStream
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+func _process(delta: float) -> void:
+	_blend_into_next_song()
+	_update_duck(delta)
+	for deck in _decks:
+		if not deck.player.playing:
+			deck.level = 0.0
+			continue
+		deck.level = move_toward(deck.level, deck.target, delta / deck.fade_seconds)
+		if deck.level <= 0.0 and deck.target <= 0.0:
+			deck.player.stop()
+			deck.player.stream = null
+			continue
+		# A sine curve keeps the total loudness steady while two songs overlap
+		deck.player.volume_db = linear_to_db(maxf(sin(deck.level * PI / 2.0), 0.0001)) + deck.gain + _duck_db
+
+
+func _blend_into_next_song() -> void:
+	if _active == null:
+		return
+	var left := 0.0
+	if _active.player.playing:
+		left = _active.player.stream.get_length() - _active.player.get_playback_position()
+	if left <= PREPARE_SECONDS and _next_song.is_empty():
+		_next_song = _take_next_song(_place)
+		ResourceLoader.load_threaded_request(MUSIC_DIR + str(_next_song["file"]))
+	if left <= FADE_SONG:
+		var song := _next_song
+		_next_song = {}
+		_start_song(song, FADE_SONG)
+
+
+func _update_duck(delta: float) -> void:
+	if _duck_hold > 0.0:
+		_duck_hold -= delta
+		_duck_db = move_toward(_duck_db, _duck_target, absf(_duck_target) * delta / DUCK_ATTACK)
+	elif _duck_db < 0.0:
+		_duck_db = move_toward(_duck_db, 0.0, absf(_duck_target) * delta / DUCK_RELEASE)
 
 
 func play_sfx(cue_id: String, pitch_variance: float = 0.04) -> void:
@@ -156,6 +289,9 @@ func play_sfx(cue_id: String, pitch_variance: float = 0.04) -> void:
 	player.stream = stream
 	player.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
 	player.play()
+	if DUCK_DB.has(cue_id):
+		_duck_target = minf(float(DUCK_DB[cue_id]), _duck_target if _duck_hold > 0.0 else 0.0)
+		_duck_hold = maxf(_duck_hold, stream.get_length())
 
 
 func _load_stream(path: String) -> AudioStream:
