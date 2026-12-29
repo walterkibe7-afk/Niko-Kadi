@@ -5,8 +5,13 @@ const BUS_MUSIC := "Music"
 const BUS_SFX := "SFX"
 
 const TRACK_PATHS := {
-	"lobby": "res://assets/audio/bgm_lobby.ogg",
-	"table": "res://assets/audio/bgm_table.ogg",
+	"lobby": ["res://assets/audio/bgm_lobby.ogg"],
+	# In-match gameplay music: instrumental tracks labeled to play while playing.
+	"table": [
+		"res://Forward Motion.mp3",
+		"res://Log Drums & Rhodes.mp3",
+		"res://Platinum Plucks (2).mp3",
+	],
 }
 
 const SFX_PATHS := {
@@ -27,6 +32,8 @@ var _music_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor: int = 0
 var _current_track: String = ""
+var _current_playlist: Array = []
+var _playlist_index: int = 0
 var _stream_cache: Dictionary = {}
 
 
@@ -55,6 +62,7 @@ func _build_players() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
 	_music_player.bus = BUS_MUSIC
+	_music_player.finished.connect(_on_music_finished)
 	add_child(_music_player)
 
 	for i in range(8):
@@ -98,18 +106,40 @@ func play_music(track_id: String) -> void:
 	if track_id == _current_track and _music_player != null and _music_player.playing:
 		return
 	_current_track = track_id
-	var path: String = str(TRACK_PATHS.get(track_id, ""))
-	var stream := _load_stream(path)
-	if stream == null or _music_player == null:
+	var tracks: Array = TRACK_PATHS.get(track_id, [])
+	_current_playlist = tracks.duplicate()
+	_playlist_index = 0
+	if _current_playlist.size() > 1:
+		_playlist_index = randi() % _current_playlist.size()
+	_play_next_track()
+
+
+func _play_next_track() -> void:
+	if _music_player == null or _current_playlist.is_empty():
 		return
-	_music_player.stream = stream
-	_music_player.play()
+	for offset in range(_current_playlist.size()):
+		var index := (_playlist_index + offset) % _current_playlist.size()
+		var stream := _load_stream(str(_current_playlist[index]))
+		if stream != null:
+			_playlist_index = (index + 1) % _current_playlist.size()
+			_music_player.stream = stream
+			_music_player.play()
+			return
+	_music_player.stop()
+
+
+func _on_music_finished() -> void:
+	if _current_track.is_empty():
+		return
+	_play_next_track()
 
 
 func stop_music() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	_current_track = ""
+	_current_playlist = []
+	_playlist_index = 0
 	if _music_player != null:
 		_music_player.stop()
 
