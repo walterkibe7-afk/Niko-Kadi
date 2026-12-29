@@ -359,8 +359,23 @@ func test_rule10_can_declare_now_with_one_plain_card() -> void:
 
 func test_rule10_declare_late_after_opponent_turn() -> void:
 	var g := make_game([[c(7, 0)], []], [c(5, 1)], [], 1, 0, false, 0, 0, 0, false, -1, false, 0, -1, [false, false], [false, false])
+	g.late_declare_player = 0
 	g.declare_late(0)
 	assert(g.declared[0] == true, "Rule 10: declare_late should work")
+
+
+func test_rule10_late_window_closes_when_next_player_acts() -> void:
+	var g := make_game([[c(7, 0), c(9, 1)], [c(4, 2), c(6, 2)]], [c(5, 1)], [c(4, 0), c(10, 3)], 0)
+	assert(g.play_cards(0, [c(9, 1)], false))
+	assert(g.can_declare_late(0), "Window open before the next player acts")
+	g.pick_up(g.current_player)
+	assert(not g.can_declare_late(0), "Window closed once the next player has acted")
+
+
+func test_rule10_late_window_opens_after_pick_up() -> void:
+	var g := make_game([[], [c(4, 2), c(6, 2)]], [c(5, 1)], [c(7, 0)], 0)
+	g.pick_up(0)
+	assert(g.can_declare_late(0), "Drawing up to one plain card opens the window")
 
 
 # ============================================================
@@ -503,6 +518,8 @@ func _init() -> void:
 	run_test("Rule 10: card locked until declared + opponent turn", test_rule10_card_locked_until_declared_and_opponent_turn)
 	run_test("Rule 10: declare_now with 1 plain card", test_rule10_can_declare_now_with_one_plain_card)
 	run_test("Rule 10: declare_late after opponent turn", test_rule10_declare_late_after_opponent_turn)
+	run_test("Rule 10: late window closes when next player acts", test_rule10_late_window_closes_when_next_player_acts)
+	run_test("Rule 10: late window opens after pick up", test_rule10_late_window_opens_after_pick_up)
 	
 	# Rule 11
 	run_test("Rule 11: win with plain last card", test_rule11_win_with_plain_last_card)

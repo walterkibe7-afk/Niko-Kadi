@@ -134,10 +134,8 @@ func validate_action(peer_id: int, action: String, payload) -> String:
 			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
 				return "Declaration requires one plain card"
 		"declare_late":
-			if player == game.current_player:
-				return "Not a late declaration"
-			if game.declared[player] or game.hands[player].size() != 1 or not game.hands[player][0].is_plain():
-				return "Declaration requires one plain card"
+			if not game.can_declare_late(player):
+				return "Too late to declare Niko Kadi"
 
 	return ""
 
@@ -313,6 +311,7 @@ func build_snapshot_for(viewer_player: int, now_ms: int) -> Dictionary:
 		"call_by": _rot_opt(game.call_by, viewer_player, n),
 		"call_round": game.call_round,
 		"declared": declared_rot,
+		"late_declare_player": _rot_opt(game.late_declare_player, viewer_player, n),
 		"active": active_rot,
 		"unlocked": unlocked_rot,
 		"winner": 0 if game.winner == 0 else 1 + _rot(game.winner - 1, viewer_player, n),
@@ -387,6 +386,7 @@ static func apply_snapshot_to_mirror(mirror: GameState, snap: Dictionary) -> Arr
 	var decl: Array[bool] = []
 	decl.assign(snap["declared"])
 	mirror.declared = decl
+	mirror.late_declare_player = int(snap.get("late_declare_player", -1))
 
 	var act: Array[bool] = []
 	act.assign(snap["active"])
