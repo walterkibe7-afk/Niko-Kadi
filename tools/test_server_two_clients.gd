@@ -186,8 +186,10 @@ func _init() -> void:
 		_fail(all_clients, "Timed out waiting for rejection error on out-of-turn action from Client %s" % idle_label)
 		return
 	_poll_for(all_clients, 200)
-	if a["snaps"].size() != count_a_before or b["snaps"].size() != count_b_before:
-		_fail(all_clients, "Out-of-turn action produced unexpected snapshot")
+	# Only the refused player is sent the current state again.
+	var count_active_before := count_a_before if a_has_turn else count_b_before
+	if active["snaps"].size() != count_active_before:
+		_fail(all_clients, "Out-of-turn action sent a snapshot to the other player")
 		return
 	var snap_a_after_reject: Dictionary = a["snaps"].back()
 	if int(snap_a_after_reject.get("draw_pile_size", -1)) != draw_pile_before or snap_a_after_reject.get("hand_sizes", []) != hand_sizes_a_before:
@@ -212,19 +214,22 @@ func _init() -> void:
 		active_label, draw_pile_before, int(a["snaps"].back()["draw_pile_size"])
 	])
 
-	# (c) Third client mid-match must be rejected with explicit error
+	# (c) Third client mid-match must wait in the queue, not join the running match
 	var c := _make_client(url, "client_c", "Client C")
 	all_clients.append(c)
 	c["net"].connect_online()
 	if not _wait_until(all_clients, func() -> bool:
-		return not c["errors"].is_empty() or not c["setups"].is_empty()
+		return not c["waiting"].is_empty() or not c["errors"].is_empty() or not c["setups"].is_empty()
 	, 5000):
-		_fail(all_clients, "Timed out waiting for 3rd client rejection error")
+		_fail(all_clients, "Timed out waiting for the 3rd client to be queued")
 		return
 	if not c["setups"].is_empty():
 		_fail(all_clients, "3rd client unexpectedly received match_start")
 		return
-	print("PASS: 3rd client mid-match rejected with error: '%s'" % c["errors"][0])
+	if not c["errors"].is_empty():
+		_fail(all_clients, "3rd client got an error instead of a place in the queue: %s" % str(c["errors"]))
+		return
+	print("PASS: 3rd client mid-match waits in the queue ('%s')" % c["waiting"][0])
 	_cleanup_clients([c])
 	all_clients.erase(c)
 

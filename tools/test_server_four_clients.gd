@@ -145,18 +145,21 @@ func _init() -> void:
 				return
 	print("PASS: 4-player match_start with distinct seats (0..3) and 4 full clocks")
 
-	# 5th client rejected
+	# 5th client waits in the queue, not joining the running match
 	var extra := _make_client(url, "p4", "P4")
 	extra["net"].connect_online()
 	if not _wait_until(clients + [extra], func() -> bool:
-		return not extra["errors"].is_empty() or not extra["setups"].is_empty()
+		return not extra["waiting"].is_empty() or not extra["errors"].is_empty() or not extra["setups"].is_empty()
 	, 5000):
-		_fail(clients + [extra], "Timed out waiting for 5th client rejection")
+		_fail(clients + [extra], "Timed out waiting for the 5th client to be queued")
 		return
 	if not extra["setups"].is_empty():
 		_fail(clients + [extra], "5th client unexpectedly received match_start")
 		return
-	print("PASS: 5th client rejected mid-match ('%s')" % extra["errors"][0])
+	if not extra["errors"].is_empty():
+		_fail(clients + [extra], "5th client got an error instead of a place in the queue: %s" % str(extra["errors"]))
+		return
+	print("PASS: 5th client mid-match waits in the queue ('%s')" % extra["waiting"][0])
 	_cleanup_clients([extra])
 
 	# Disconnect P1 (seat 1) mid-match -> game must CONTINUE with P0, P2, P3 (3 active)

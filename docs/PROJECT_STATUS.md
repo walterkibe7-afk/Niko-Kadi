@@ -185,11 +185,9 @@ PC, and Godot 4.7.2 clients connected to it:
 - `tools/test_server_friend_room.gd` — passed, with its address changed to
   `ws://127.0.0.1:8080` for the run.
 - `tools/test_server_two_clients.gd` and `tools/test_server_four_clients.gd` —
-  **fail as committed, because they are out of date.** Both expect an extra
-  player to be turned away, but the server now queues them. The two-client test
-  also expects no reply state after a refused move, but the server now resends
-  it. Temporary copies adjusted for this passed; the files in the repository
-  still need updating.
+  passed, each on two separate servers. Both were updated first: they expected
+  extra players to be turned away, but the server now queues them, and it sends
+  a refused player the current state again.
 
 Not tested: ranked matches through the packaged server, building the image from
 `Containerfile`, a server on the hosting computer, and online play from real
