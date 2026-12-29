@@ -1,6 +1,6 @@
 # Project status
 
-Reviewed: 2026-12-11
+Reviewed: 2026-12-11. Online server entries updated: 2026-12-29.
 
 This is a source-based inventory of the project, not a release-readiness
 assessment. “Implemented” means relevant code or content exists in this
@@ -65,8 +65,8 @@ actually run.
   end-to-end.
 - **Online matchmaking is basic.** The dedicated server pairs connected
   clients in the public queue according to its configured player count and
-  starts Classic mode. The public queue allows one active public match at a
-  time; private rooms can run independently and concurrently. No account
+  starts Classic mode. Several public matches and private rooms can run at the
+  same time, and extra players wait in the queue. No account
   identity, persistent matchmaking queue, skill-based pairing, or public room
   browser is present. `ServerConfig.gd` currently points to
   `ws://192.168.1.65:8080`, a private-network address; it is not a public
@@ -116,7 +116,8 @@ under “Verification during this review” below; unlisted files were not run.
   `tests/test_server_rematch.gd`, and the live/integration scripts under
   `tools/` such as `test_net_online.gd`, `test_net_two_clients.gd`,
   `test_server_two_clients.gd`, `test_server_four_clients.gd`,
-  `test_server_friend_room.gd`, and `test_room_screen_friend_room.gd`.
+  `test_server_friend_room.gd`, `test_server_niko_kadi.gd`, and
+  `test_room_screen_friend_room.gd`.
 - UI/art and repro helpers also exist under `scripts/tests/` and
   `scripts/sim/`.
 
@@ -170,6 +171,29 @@ screen's online host and guest flows driven headlessly against the live
 server. A manual two-window GUI session with real mouse/touch input was not
 performed. Ranked rating updates remain local and were not server-verified. No
 Android device or public-internet deployment was tested.
+
+**Server package verification (2026-12-29):** `build/server/Kadi.pck` was
+rebuilt from the current code. The previous package dated from 2026-12-10. The
+new one was run in the `debian:bookworm-slim` container image on a development
+PC, and Godot 4.7.2 clients connected to it:
+
+- `tools/test_server_niko_kadi.gd` — passed on three separate servers.
+  Announcing Niko Kadi right after playing down to one card is accepted and the
+  opponent is told; announcing on the turn the last card is played is refused.
+  The previous package failed this test because it allowed the late
+  announcement.
+- `tools/test_server_friend_room.gd` — passed, with its address changed to
+  `ws://127.0.0.1:8080` for the run.
+- `tools/test_server_two_clients.gd` and `tools/test_server_four_clients.gd` —
+  **fail as committed, because they are out of date.** Both expect an extra
+  player to be turned away, but the server now queues them. The two-client test
+  also expects no reply state after a refused move, but the server now resends
+  it. Temporary copies adjusted for this passed; the files in the repository
+  still need updating.
+
+Not tested: ranked matches through the packaged server, building the image from
+`Containerfile`, a server on the hosting computer, and online play from real
+phones. The rebuilt server has not been deployed.
 
 ## Updating this document
 

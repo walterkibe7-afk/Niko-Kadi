@@ -46,6 +46,29 @@ Run an individual script-based test or reproduction:
 godot --headless --path . --script res://scripts/tests/opponent_finish_repro.gd
 ```
 
+## Run the online server
+
+The packaged server is in `build/server/` (rebuilt 2026-12-29). Start it on the
+computer that hosts online matches, from the project folder:
+
+```sh
+podman build -t kadi-server .
+podman run -d --name kadi-server -p 8080:8080 -e PORT=8080 -e PLAYER_COUNT=2 kadi-server
+```
+
+- The build step downloads system packages, so it needs internet.
+- Stop any older Kadi server on that computer first.
+- The app connects to the address in `scripts/net/ServerConfig.gd`, currently
+  `ws://192.168.1.65:8080`. That is a home network address: the server computer
+  must have it, and the phones must be on the same network. Playing from
+  elsewhere needs a public server address in the app.
+- Use an app built from the same version as the server. Older apps still offer
+  announcing Niko Kadi on the turn the last card is played, which the server
+  now refuses.
+
+What has been tested is recorded in
+[docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
 ## Rules
 
 The full rules reference is in [docs/rules.md](docs/rules.md).
