@@ -32,7 +32,7 @@ const DOCK_MARGIN := 16.0
 
 const CARD_VIEW_SCENE := preload("res://scenes/card_view.tscn")
 const SIMPLE_BOT := preload("res://scripts/bot/simple_bot.gd")
-const SMART_BOT := preload("res://scripts/bot/smart_bot.gd")
+const SEARCH_BOT := preload("res://scripts/bot/search_bot.gd")
 const LanMatchHost := preload("res://scripts/net/LanMatchHost.gd")
 const TableSurface := preload("res://scripts/ui/components/table_surface.gd")
 const SeatFan := preload("res://scripts/ui/components/seat_fan.gd")
@@ -292,6 +292,8 @@ func _on_remote_rematch_waiting(_message: String) -> void:
 
 func _on_remote_match_result_received(result: Dictionary) -> void:
 	_ranked_result = result.duplicate(true)
+	if str(result.get("reason", "")) == "forfeit":
+		_mark_rematch_unavailable("They left the table")
 	var rp_override := int(_ranked_result["new_rp"]) if _ranked_result.has("new_rp") else -1
 	_refresh_top_info(rp_override)
 	_update_ranked_result_label()
@@ -650,6 +652,8 @@ func _on_remote_opponent_left(_message: String) -> void:
 
 
 func _on_remote_player_left(player_name: String) -> void:
+	# A rematch needs everybody, whether they left during the match or after it
+	_mark_rematch_unavailable("They left the table")
 	var popup := Panel.new()
 	popup.z_index = 200
 	popup.size = Vector2(520.0, 90.0)
@@ -806,7 +810,7 @@ func _apply_cream_layout() -> void:
 	lobby_button.text = "Quit"
 	lobby_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lobby_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	lobby_button.add_theme_font_size_override("font_size", 25)
+	lobby_button.add_theme_font_size_override("font_size", UrbanTheme.ui_px(25))
 	UrbanTheme.apply_button_variant(lobby_button, "secondary", 28)
 
 	# Suit in play, right under the piles
@@ -845,14 +849,14 @@ func _apply_cream_layout() -> void:
 	my_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	my_name_label.clip_text = true
 	my_name_label.add_theme_font_override("font", UrbanTheme.font_ui())
-	my_name_label.add_theme_font_size_override("font_size", 28)
+	my_name_label.add_theme_font_size_override("font_size", UrbanTheme.ui_px(28))
 
 	my_count_label.position = Vector2(104.0, 52.0)
 	my_count_label.size = Vector2(84.0, 32.0)
 	my_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	my_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	my_count_label.add_theme_font_override("font", UrbanTheme.font_ui())
-	my_count_label.add_theme_font_size_override("font_size", 24)
+	my_count_label.add_theme_font_size_override("font_size", UrbanTheme.ui_px(24))
 
 	# The dock already shows the local clock in large digits
 	my_clock_label.visible = false
@@ -870,11 +874,11 @@ func _apply_cream_layout() -> void:
 	my_penalty_badge.position = Vector2(196.0, 52.0)
 	my_penalty_badge.size = Vector2(64.0, 34.0)
 	my_penalty_badge.add_theme_font_override("font", UrbanTheme.font_ui())
-	my_penalty_badge.add_theme_font_size_override("font_size", 22)
+	my_penalty_badge.add_theme_font_size_override("font_size", UrbanTheme.ui_px(22))
 
 	niko_kadi_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	niko_kadi_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	niko_kadi_button.add_theme_font_size_override("font_size", 28)
+	niko_kadi_button.add_theme_font_size_override("font_size", UrbanTheme.ui_px(28))
 
 	for banner in [opponent_banner, player_banner]:
 		if banner != null:
@@ -980,7 +984,7 @@ func _build_framed_arena() -> void:
 	_dock_draw_btn.focus_mode = Control.FOCUS_NONE
 	_dock_draw_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dock_draw_btn.add_theme_font_override("font", UrbanTheme.font_ui())
-	_dock_draw_btn.add_theme_font_size_override("font_size", 28)
+	_dock_draw_btn.add_theme_font_size_override("font_size", UrbanTheme.ui_px(28))
 	bottom_controls.add_child(_dock_draw_btn)
 
 	_chain_commit_button = Button.new()
@@ -989,7 +993,7 @@ func _build_framed_arena() -> void:
 	_chain_commit_button.visible = false
 	_chain_commit_button.focus_mode = Control.FOCUS_NONE
 	_chain_commit_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	_chain_commit_button.add_theme_font_size_override("font_size", 26)
+	_chain_commit_button.add_theme_font_size_override("font_size", UrbanTheme.ui_px(26))
 	UrbanTheme.apply_button_variant(_chain_commit_button, "terracotta", 24)
 	_chain_commit_button.pressed.connect(_commit_staged_chain)
 	bottom_controls.add_child(_chain_commit_button)
@@ -1646,7 +1650,7 @@ func _make_call_button(text: String, btn_size: Vector2) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_theme_font_override("font", UrbanTheme.font_ui())
-	btn.add_theme_font_size_override("font_size", 28)
+	btn.add_theme_font_size_override("font_size", UrbanTheme.ui_px(28))
 	return btn
 
 func _build_direction_label() -> void:
@@ -1685,7 +1689,7 @@ func _make_panel_label(parent: Node, pos: Vector2, label_size: Vector2, font_siz
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", UrbanTheme.font_ui())
-	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_font_size_override("font_size", UrbanTheme.ui_px(font_size))
 	lbl.add_theme_color_override("font_color", UrbanTheme.INK_ESPRESSO)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(lbl)
@@ -2250,7 +2254,7 @@ func _create_bot() -> SimpleBot:
 		var easy_bot: SimpleBot = SIMPLE_BOT.new()
 		easy_bot.mistake_rate = 0.25
 		return easy_bot
-	return SMART_BOT.new()
+	return SEARCH_BOT.new()
 
 func _on_bot_step() -> void:
 	var current_top: Card = game.top_card()

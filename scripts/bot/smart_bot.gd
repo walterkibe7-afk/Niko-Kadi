@@ -30,17 +30,21 @@ func step(game: GameState, player: int) -> void:
 				best = value
 				pick = c
 		assert(pick != null, "no call candidate scored")
-		assert(game.choose_call(player, pick.rank, pick.suit, hand.size() == 1), "choose_call rejected")
+		# Never act inside assert(): release builds skip the whole expression
+		var ok := game.choose_call(player, pick.rank, pick.suit, hand.size() == 1)
+		assert(ok, "choose_call rejected")
 
 	elif game.awaiting_suit_choice:
-		assert(game.choose_suit(player, _best_suit(game, player, hand), hand.size() == 1), "choose_suit rejected")
+		var ok := game.choose_suit(player, _best_suit(game, player, hand), hand.size() == 1)
+		assert(ok, "choose_suit rejected")
 
 	elif game.pending_jump_rank != 0:
 		# Answering a jump: shed a lot only when the hand is already big, otherwise
 		# spend the single J/K and keep the rest for the next one.
 		var plays := _legal_plays(game, player)
 		if plays.is_empty():
-			assert(game.accept_jump(player), "accept_jump rejected")
+			var ok := game.accept_jump(player)
+			assert(ok, "accept_jump rejected")
 		else:
 			_commit(game, player, _best_play(game, player, plays, _score_response))
 
@@ -171,7 +175,8 @@ func _key_beats(a: Array, b: Array) -> bool:
 
 func _commit(game: GameState, player: int, cards: Array) -> void:
 	var declare: bool = game.hands[player].size() - cards.size() == 1
-	assert(game.play_cards(player, cards, declare), "Bot play was rejected by GameState")
+	var ok := game.play_cards(player, cards, declare)
+	assert(ok, "Bot play was rejected by GameState")
 
 
 # Jump answers and called cards: declaring Niko Kadi first, then how much is shed.

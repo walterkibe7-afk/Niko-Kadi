@@ -57,6 +57,8 @@ func _run() -> void:
 	_test_ranked_and_casual_are_never_paired()
 	_test_default_queue_type_is_casual()
 	_test_ranked_is_two_player_classic()
+	_test_ranked_table_sizes()
+	_test_several_matches_at_once()
 	_test_ranked_setup_and_rematch_stay_ranked()
 
 	if _failures > 0:
@@ -118,8 +120,45 @@ func _test_ranked_is_two_player_classic() -> void:
 	if room == null:
 		return
 	_expect(room.is_ranked, "ranked room is marked ranked regardless of casual target size")
-	_expect(room.player_count == 2 and room.peers == [1, 4], "ranked matches are exactly two players")
+	_expect(room.player_count == 2 and room.peers == [1, 4], "ranked matches default to two players")
 	_expect(room.mode_id == ModeCatalog.CLASSIC, "ranked matches are Classic mode")
+
+
+func _test_ranked_table_sizes() -> void:
+	for size in [2, 3, 4]:
+		var ids: Array[int] = []
+		for i in size + 1:
+			ids.append(i + 1)
+		var harness := _make_harness(ids)
+		var rooms: ServerRooms = harness["rooms"]
+		var matchmaking: ServerMatchmaking = harness["matchmaking"]
+		# someone who wants another size must never fill the last seat
+		matchmaking.handle_queue_message(ids.back(), "ranked", 2 if size != 2 else 3)
+		for i in size - 1:
+			matchmaking.handle_queue_message(ids[i], "ranked", size)
+		_expect(rooms._rooms.is_empty(), "%d-player ranked waits for the last player" % size)
+		matchmaking.handle_queue_message(ids[size - 1], "ranked", size)
+		var room := _only_room(rooms)
+		_expect(room != null and room.is_ranked and room.player_count == size and room.peers == ids.slice(0, size),
+			"%d ranked players share one table" % size)
+
+	var harness := _make_harness([1, 2])
+	harness["matchmaking"].handle_queue_message(1, "ranked", 99)
+	harness["matchmaking"].handle_queue_message(2, "ranked", 0)
+	var room := _only_room(harness["rooms"])
+	_expect(room != null and room.player_count == 2, "a size the server does not know becomes two players")
+
+
+func _test_several_matches_at_once() -> void:
+	var harness := _make_harness([1, 2, 3, 4, 5, 6])
+	var rooms: ServerRooms = harness["rooms"]
+	var matchmaking: ServerMatchmaking = harness["matchmaking"]
+	for peer_id in [1, 2, 3, 4]:
+		matchmaking.handle_queue_message(peer_id)
+	matchmaking.handle_queue_message(5, "ranked")
+	matchmaking.handle_queue_message(6, "ranked")
+	_expect(rooms._rooms.size() == 3, "two casual matches and a ranked one run side by side")
+	_expect([1, 2, 3, 4, 5, 6].all(func(id: int) -> bool: return rooms.is_in_room(id)), "nobody is turned away")
 
 
 func _test_ranked_setup_and_rematch_stay_ranked() -> void:

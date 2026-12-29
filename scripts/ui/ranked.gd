@@ -5,12 +5,16 @@ signal back_requested
 signal navigate_requested(screen_id: String)
 signal solo_table_requested
 
-const IDLE_HINT := "Win to climb. A loss costs a few points."
+const Ratings := preload("res://scripts/server/server_ranked_ratings.gd")
+
+# Kept while the app runs, so "New opponent" looks for the same kind of table
+static var _table_size: int = 2
 
 # Set before the screen opens to go straight back into the queue after a match
 var auto_queue: bool = false
 
 var _searching: bool = false
+var _size_buttons: Array[Button] = []
 var _queue_btn: Button
 var _queue_hint: Label
 var _net: Node
@@ -86,13 +90,26 @@ func _build_ui() -> void:
 	hcol.add_child(bar)
 	hcol.add_child(UrbanTheme.make_label("%d points to the next rank" % maxi(0, int(tier["max_rp"]) + 1 - rp), 24, UrbanTheme.IVORY_MUTED, "body"))
 
+	var size_lbl := UrbanTheme.make_label("Players at the table", 25, UrbanTheme.SURFACE_IVORY, "ui")
+	hero["vbox"].add_child(size_lbl)
+	var size_row := HBoxContainer.new()
+	size_row.add_theme_constant_override("separation", 12)
+	hero["vbox"].add_child(size_row)
+	for size in [2, 3, 4]:
+		var size_btn := UrbanTheme.make_button(str(size), "secondary", 72, 32, 22)
+		size_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_btn.pressed.connect(_on_size_picked.bind(size))
+		size_row.add_child(size_btn)
+		_size_buttons.append(size_btn)
+
 	_queue_btn = UrbanTheme.make_button("Find a ranked match", "gold", 92, 32, 28)
 	_queue_btn.pressed.connect(_on_toggle_queue)
 	hero["vbox"].add_child(_queue_btn)
-	_queue_hint = UrbanTheme.make_label(IDLE_HINT, 24, UrbanTheme.IVORY_MUTED, "body")
+	_queue_hint = UrbanTheme.make_label("", 24, UrbanTheme.IVORY_MUTED, "body")
 	_queue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_queue_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hero["vbox"].add_child(_queue_hint)
+	_on_size_picked(_table_size)
 
 	body.add_child(UrbanTheme.make_label("Ranks", 30, UrbanTheme.INK_ESPRESSO, "display"))
 	var tgrid := GridContainer.new()
@@ -144,22 +161,39 @@ func _build_ui() -> void:
 	main_vbox.add_child(UrbanTheme.make_bottom_nav("ranked", func(id: String) -> void: navigate_requested.emit(id)))
 
 
+func _on_size_picked(size: int) -> void:
+	_table_size = size
+	for i in _size_buttons.size():
+		UrbanTheme.apply_button_variant(_size_buttons[i], "terracotta" if i + 2 == size else "secondary", 22)
+	_queue_hint.text = _idle_hint()
+
+
+func _idle_hint() -> String:
+	return "Win: +%d points. Lose: %d." % [Ratings.win_delta(_table_size), Ratings.LOSS_DELTA]
+
+
+func _set_searching(searching: bool) -> void:
+	_searching = searching
+	for btn in _size_buttons:
+		btn.disabled = searching
+
+
 func _on_toggle_queue() -> void:
 	if _searching:
-		_searching = false
+		_set_searching(false)
 		_net.disconnect_all()
-		_stop_search(IDLE_HINT)
+		_stop_search(_idle_hint())
 		return
 
-	_searching = true
+	_set_searching(true)
 	_queue_btn.text = "Stop searching"
 	UrbanTheme.apply_button_variant(_queue_btn, "secondary", 28)
 	_queue_hint.text = "Connecting..."
-	_net.connect_online("ranked")
+	_net.connect_online("ranked", _table_size)
 
 
 func _stop_search(hint: String) -> void:
-	_searching = false
+	_set_searching(false)
 	_queue_btn.text = "Find a ranked match"
 	UrbanTheme.apply_button_variant(_queue_btn, "gold", 28)
 	_queue_hint.text = hint
@@ -169,7 +203,7 @@ func _on_connection_status_changed(status_text: String, is_connected: bool) -> v
 	if not _searching:
 		return
 	if is_connected:
-		_queue_hint.text = "Looking for a ranked opponent..."
+		_queue_hint.text = "Looking for ranked players..."
 
 
 func _on_waiting_for_opponent(message: String) -> void:

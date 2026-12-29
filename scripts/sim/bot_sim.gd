@@ -4,6 +4,7 @@ extends SceneTree
 # both seats, so a win rate says which one is better rather than which one moved first.
 # `godot --headless --path . --script res://scripts/sim/bot_sim.gd -- 2000`
 # The optional argument is the number of games per matchup (default 20000).
+# Add `search` to measure the hard bot against SmartBot instead (slow: use a few hundred games).
 
 const GAMES := 20000
 const MAX_STEPS := 3000
@@ -26,15 +27,21 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var games: int = int(args[0]) if args.size() > 0 else GAMES
 
-	_matchup("Smart(0) vs Simple(1)", true, false, games)
-	_matchup("Simple(0) vs Smart(1)", false, true, games)
-	_matchup("Smart vs Smart (balance)", true, true, games)
-	_matchup("Simple vs Simple (baseline)", false, false, games)
+	if args.size() > 1 and args[1] == "search":
+		_matchup("Search(0) vs Smart(1)", SearchBot.new(), SmartBot.new(), games)
+		_matchup("Smart(0) vs Search(1)", SmartBot.new(), SearchBot.new(), games)
+		quit()
+		return
+
+	_matchup("Smart(0) vs Simple(1)", SmartBot.new(), SimpleBot.new(), games)
+	_matchup("Simple(0) vs Smart(1)", SimpleBot.new(), SmartBot.new(), games)
+	_matchup("Smart vs Smart (balance)", SmartBot.new(), SmartBot.new(), games)
+	_matchup("Simple vs Simple (baseline)", SimpleBot.new(), SimpleBot.new(), games)
 	quit()
 
 
-func _matchup(title: String, smart0: bool, smart1: bool, games: int) -> void:
-	var bots: Array = [_bot(smart0), _bot(smart1)]
+func _matchup(title: String, bot0: SimpleBot, bot1: SimpleBot, games: int) -> void:
+	var bots: Array = [bot0, bot1]
 	var wins := [0, 0]
 	var over_limit := [0, 0]
 	var total_steps := 0
@@ -75,12 +82,6 @@ func _matchup(title: String, smart0: bool, smart1: bool, games: int) -> void:
 		lost_limit, 100.0 * lost_limit / games, over_limit[0], over_limit[1]])
 	print("  Average steps: %d | Longest: %d" % [total_steps / games, longest])
 	print("  Rule events: ", events)
-
-
-func _bot(smart: bool) -> SimpleBot:
-	if smart:
-		return SmartBot.new()
-	return SimpleBot.new()
 
 
 func _check(game: GameState, expected_cards: int, g: int) -> void:

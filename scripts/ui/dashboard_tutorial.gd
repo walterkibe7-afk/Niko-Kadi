@@ -57,12 +57,12 @@ func _apply_cream_style() -> void:
 
 	_skip_button.custom_minimum_size = Vector2(150, 76)
 	_skip_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	_skip_button.add_theme_font_size_override("font_size", 26)
+	_skip_button.add_theme_font_size_override("font_size", UrbanTheme.ui_px(26))
 	UrbanTheme.apply_button_variant(_skip_button, "secondary", 20)
 
 	_next_button.custom_minimum_size = Vector2(200, 76)
 	_next_button.add_theme_font_override("font", UrbanTheme.font_ui())
-	_next_button.add_theme_font_size_override("font_size", 28)
+	_next_button.add_theme_font_size_override("font_size", UrbanTheme.ui_px(28))
 	UrbanTheme.apply_button_variant(_next_button, "terracotta", 20)
 
 

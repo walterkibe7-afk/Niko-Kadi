@@ -182,10 +182,15 @@ static func get_avatar_glyph(avatar_id: String) -> String:
 	return "A"
 
 
+# Rajdhani draws smaller than other fonts at the same size, so its text is set larger
+static func ui_px(size_px: int) -> int:
+	return roundi(size_px * 1.14)
+
+
 static func make_label(text_val: String, size_px: int = 21, col: Color = INK_ESPRESSO, kind: String = "body") -> Label:
 	var lbl := Label.new()
 	lbl.text = text_val
-	lbl.add_theme_font_size_override("font_size", maxi(size_px, MIN_FONT_PX))
+	lbl.add_theme_font_size_override("font_size", ui_px(maxi(size_px, MIN_FONT_PX)) if kind == "ui" else maxi(size_px, MIN_FONT_PX))
 	lbl.add_theme_color_override("font_color", col)
 	match kind:
 		"display":
@@ -307,7 +312,7 @@ static func make_button(text_val: String, variant: String = "secondary", height:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0, maxi(height, 60))
 	btn.add_theme_font_override("font", font_ui())
-	btn.add_theme_font_size_override("font_size", maxi(font_px, 23))
+	btn.add_theme_font_size_override("font_size", ui_px(maxi(font_px, 23)))
 	apply_button_variant(btn, variant, radius)
 	if not sfx_cue.is_empty():
 		btn.pressed.connect(func() -> void: play_ui_sfx(btn, sfx_cue))
