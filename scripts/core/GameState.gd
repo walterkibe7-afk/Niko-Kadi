@@ -141,6 +141,12 @@ func can_play(card: Card) -> bool:
 	return card.suit == current_suit or card.rank == top_card().rank
 
 
+# How many Aces of a play are left to choose with, once one has blocked a call or a
+# penalty: 0 ends the turn, 1 chooses a suit, 2 or more call an exact card.
+func aces_left_to_choose(count: int) -> int:
+	return count - (1 if call_rank != 0 or pending_penalty > 0 else 0)
+
+
 func has_legal_move(player: int) -> bool:
 	if player != current_player:
 		return false

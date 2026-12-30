@@ -113,6 +113,14 @@ var _call_confirm_button: Button = null
 var _call_selected_rank: int = 0
 var _call_selected_suit: int = -1
 var is_call_picker_niko: bool = false
+var _suit_cancel_button: Button = null
+var _call_cancel_button: Button = null
+# Aces still in my hand while I choose a suit or card for them. They are only played
+# once I confirm, so cancelling needs no undo and nobody else sees them.
+var _held_aces: Array[Card] = []
+var _held_declare: bool = false
+# Online the choice can only follow the Aces, so it waits for the table to accept them
+var _queued_ace_choice: Dictionary = {}
 var _direction_label: Label = null
 var _late_declare_open: bool = false
 var _answer_timer_token: int = 0
@@ -599,10 +607,17 @@ func _close_stale_pickers() -> void:
 		suit_picker_overlay.visible = false
 		call_picker_overlay.visible = false
 		is_call_picker_niko = false
+		_held_aces.clear()
+		_queued_ace_choice = {}
 
 
 func _open_needed_picker() -> void:
 	if game.current_player != 0 or _is_over():
+		return
+	if not _queued_ace_choice.is_empty() and (game.awaiting_suit_choice or game.awaiting_call):
+		var choice := _queued_ace_choice
+		_queued_ace_choice = {}
+		_send_remote_action(choice["action"], choice["payload"])
 		return
 	if game.awaiting_suit_choice:
 		_show_suit_picker()
@@ -899,7 +914,7 @@ func _apply_cream_layout() -> void:
 	suit_picker_overlay.size = get_viewport_rect().size
 
 func _apply_suit_picker_layout() -> void:
-	var panel_size := Vector2(620.0, 660.0)
+	var panel_size := Vector2(620.0, 760.0)
 	var origin := Vector2((SCREEN_SIZE.x - panel_size.x) * 0.5, (SCREEN_SIZE.y + _extra_height - panel_size.y) * 0.5)
 	suit_picker_bg.position = origin
 	suit_picker_bg.size = panel_size
@@ -915,6 +930,10 @@ func _apply_suit_picker_layout() -> void:
 	suit_picker_niko_button.position = origin + Vector2(30.0, 546.0)
 	suit_picker_niko_button.size = Vector2(560.0, 84.0)
 	suit_picker_niko_button.add_theme_font_size_override("font_size", 28)
+	_suit_cancel_button = _make_call_button("Cancel", Vector2(560.0, 84.0))
+	_suit_cancel_button.position = origin + Vector2(30.0, 646.0)
+	UrbanTheme.apply_button_variant(_suit_cancel_button, "secondary", 16)
+	suit_picker_overlay.add_child(_suit_cancel_button)
 
 func _build_framed_arena() -> void:
 	if _arena_board != null:
@@ -1410,6 +1429,7 @@ func _check_clock_flag() -> void:
 	_answer_timer_token += 1
 	_cancel_jump_flow()
 	game.resolve_timeout(flagged)
+	_close_stale_pickers()
 	_show_deal()
 	_update_suit_indicator()
 	_update_ui_state()
@@ -1513,7 +1533,7 @@ func _on_niko_kadi_toggled() -> void:
 	_update_niko_kadi_button_style()
 
 func _on_suit_picker_niko_toggled() -> void:
-	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or game.hands[0].size() != 1:
+	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or not _picker_can_declare():
 		return
 	if is_suit_picker_niko:
 		return
@@ -1533,14 +1553,59 @@ func _update_suit_indicator() -> void:
 	if _direction_label != null:
 		_direction_label.visible = false
 
+# Keep the Aces in hand and ask what they are for
+func _hold_aces(aces: Array[Card], declare: bool) -> void:
+	_held_aces = aces
+	_held_declare = declare
+	_answer_timer_token += 1
+	if game.aces_left_to_choose(aces.size()) == 1:
+		_show_suit_picker()
+	else:
+		_show_call_picker()
+
+func _cancel_held_aces() -> void:
+	if _held_aces.is_empty():
+		return
+	_held_aces.clear()
+	is_suit_picker_niko = false
+	is_call_picker_niko = false
+	suit_picker_overlay.visible = false
+	call_picker_overlay.visible = false
+	_play_sfx("ui_back", 0.02)
+	_update_ui_state()
+	if game.awaiting_answer:
+		_start_answer_countdown()
+
+func _play_held_aces() -> void:
+	if _held_aces.is_empty():
+		return
+	var aces := _held_aces
+	_held_aces = []
+	var ok := game.play_cards(0, aces, _held_declare)
+	assert(ok, "Held Aces were rejected")
+	_after_own_play(aces)
+
+func _send_ace_choice(action: String, payload: Dictionary) -> void:
+	if _held_aces.is_empty():
+		_send_remote_action(action, payload)
+		return
+	var aces := _held_aces
+	_held_aces = []
+	_queued_ace_choice = {"action": action, "payload": payload}
+	_send_remote_play(aces, _held_declare)
+
+# Will the hand be down to one plain card that has not been declared yet?
+func _picker_can_declare() -> bool:
+	var held: Array = _held_aces.map(_card_key)
+	var left: Array = game.hands[0].filter(func(c: Card) -> bool: return not _card_key(c) in held)
+	var declared: bool = game.declared[0] if held.is_empty() else _held_declare
+	return left.size() == 1 and left[0].is_plain() and not declared
+
 func _show_suit_picker() -> void:
 	is_suit_picker_niko = false
 	_update_suit_picker_niko_style()
-	suit_picker_niko_button.visible = (
-		game.hands[0].size() == 1
-		and game.hands[0][0].is_plain()
-		and not game.declared[0]
-	)
+	suit_picker_niko_button.visible = _picker_can_declare()
+	_suit_cancel_button.visible = not _held_aces.is_empty()
 	suit_picker_overlay.visible = true
 
 	var tween := create_tween()
@@ -1554,14 +1619,15 @@ func _on_suit_chosen(suit: int) -> void:
 		return
 	var declare: bool = is_suit_picker_niko
 	if declare:
-		assert(game.hands[0].size() == 1, "Suit-picker declaration requires exactly one card")
+		assert(_picker_can_declare(), "Suit-picker declaration requires exactly one card")
 	if _remote_mode:
 		_play_sfx("suit_pick", 0.03)
-		_send_remote_action("choose_suit", {"suit": suit, "declare": declare})
 		is_suit_picker_niko = false
 		suit_picker_overlay.visible = false
+		_send_ace_choice("choose_suit", {"suit": suit, "declare": declare})
 		return
 	_stop_turn_clock(0)
+	_play_held_aces()
 	if not game.choose_suit(0, suit, declare):
 		return
 	_play_sfx("suit_pick", 0.03)
@@ -1598,8 +1664,8 @@ func _build_call_picker() -> void:
 
 	var panel := Panel.new()
 	panel.name = "CallPickerBG"
-	panel.position = Vector2(60.0, (SCREEN_SIZE.y + _extra_height - 580.0) * 0.5)
-	panel.size = Vector2(600.0, 580.0)
+	panel.position = Vector2(60.0, (SCREEN_SIZE.y + _extra_height - 652.0) * 0.5)
+	panel.size = Vector2(600.0, 652.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_style_panel(panel, UrbanTheme.SURFACE_IVORY, UrbanTheme.INK_ESPRESSO, 2, 22)
 	call_picker_overlay.add_child(panel)
@@ -1639,6 +1705,11 @@ func _build_call_picker() -> void:
 	_call_confirm_button = _make_call_button("Call it", Vector2(528.0, 60.0))
 	_call_confirm_button.position = Vector2(36.0, 500.0)
 	panel.add_child(_call_confirm_button)
+
+	_call_cancel_button = _make_call_button("Cancel", Vector2(528.0, 60.0))
+	_call_cancel_button.position = Vector2(36.0, 572.0)
+	UrbanTheme.apply_button_variant(_call_cancel_button, "secondary", 22)
+	panel.add_child(_call_cancel_button)
 
 func _make_call_button(text: String, btn_size: Vector2) -> Button:
 	var btn := Button.new()
@@ -1773,11 +1844,8 @@ func _refresh_call_picker() -> void:
 		var red := s == 0 or s == 1
 		_call_suit_buttons[s].add_theme_color_override("font_color", UrbanTheme.ACCENT_OXBLOOD if (red and not selected) else (UrbanTheme.SURFACE_IVORY if selected else UrbanTheme.INK_ESPRESSO))
 
-	_call_niko_button.visible = (
-		game.hands[0].size() == 1
-		and game.hands[0][0].is_plain()
-		and not game.declared[0]
-	)
+	_call_niko_button.visible = _picker_can_declare()
+	_call_cancel_button.visible = not _held_aces.is_empty()
 	_call_niko_button.text = "Niko Kadi: ON" if is_call_picker_niko else "Niko Kadi: OFF"
 	UrbanTheme.apply_button_variant(_call_niko_button, "oxblood" if is_call_picker_niko else "secondary", 18)
 
@@ -1807,6 +1875,9 @@ func _handle_call_picker_click(click_pos: Vector2) -> void:
 		return
 	if not _call_confirm_button.disabled and _call_confirm_button.get_global_rect().has_point(click_pos):
 		_on_call_confirmed()
+		return
+	if _call_cancel_button.visible and _call_cancel_button.get_global_rect().has_point(click_pos):
+		_cancel_held_aces()
 
 func _on_call_confirmed() -> void:
 	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied):
@@ -1815,14 +1886,16 @@ func _on_call_confirmed() -> void:
 	assert(_call_selected_suit >= 0 and _call_selected_suit <= 3, "No suit selected")
 	if _remote_mode:
 		_play_sfx("suit_pick", 0.03)
-		_send_remote_action("choose_call", {
+		var payload := {
 			"rank": _call_selected_rank,
 			"suit": _call_selected_suit,
 			"declare": is_call_picker_niko,
-		})
+		}
 		call_picker_overlay.visible = false
 		is_call_picker_niko = false
+		_send_ace_choice("choose_call", payload)
 		return
+	_play_held_aces()
 	var ok := game.choose_call(0, _call_selected_rank, _call_selected_suit, is_call_picker_niko)
 	assert(ok, "choose_call was rejected")
 	_play_sfx("suit_pick", 0.03)
@@ -1906,6 +1979,8 @@ func _input(event: InputEvent) -> void:
 			if suit_buttons[s].get_global_rect().has_point(click_pos):
 				_on_suit_chosen(s)
 				return
+		if _suit_cancel_button.visible and _suit_cancel_button.get_global_rect().has_point(click_pos):
+			_cancel_held_aces()
 		return
 
 	if call_picker_overlay.visible:
@@ -2377,50 +2452,29 @@ func _commit_cards(cards: Array[Card]) -> bool:
 	typed_cards.assign(cards)
 
 	var declare_flag := is_niko_kadi_declared and game.can_declare_on_play(0, typed_cards)
+	_queued_ace_choice = {}
+	# The host only gives 3 seconds to answer a question, so there the Ace is played at once
+	var can_hold := not (_remote_mode and game.awaiting_answer)
+	if can_hold and _is_valid_play(typed_cards) and typed_cards[0].rank == 14 \
+			and game.aces_left_to_choose(typed_cards.size()) > 0:
+		_hold_aces(typed_cards, declare_flag)
+		return true
 	if _remote_mode:
-		if not _is_valid_remote_play(typed_cards):
+		if not _is_valid_play(typed_cards):
 			_show_action_feedback("That card play is not legal.")
 			if not typed_cards.is_empty():
 				_shake_card(typed_cards[0])
 			return false
-		var remote_cards: Array[Dictionary] = []
-		for card in typed_cards:
-			remote_cards.append({"rank": card.rank, "suit": card.suit})
-		_cancel_jump_flow()
-		_answer_timer_token += 1
-		is_niko_kadi_declared = false
-		staged_chain.clear()
-		_refresh_staged_visuals()
-		_play_sfx("card_play", 0.05)
-		_send_remote_action("play_cards", {"cards": remote_cards, "declare": declare_flag})
+		_send_remote_play(typed_cards, declare_flag)
 		return true
 
 	if game.play_cards(0, typed_cards, declare_flag):
-		_play_sfx("card_play", 0.05)
-		_cancel_jump_flow()
-		_answer_timer_token += 1
-		is_niko_kadi_declared = false
-
-		for c in typed_cards:
-			_record_move_card(c)
-		_last_recorded_top_card = game.top_card()
-
-		_update_niko_kadi_button_style()
-		_show_deal()
+		_after_own_play(typed_cards)
 		_update_suit_indicator()
 		_update_ui_state()
 		_check_game_over()
 
-		var lead_card := typed_cards[0]
-		if game.awaiting_call and game.current_player == 0:
-			_show_call_picker()
-		elif lead_card.rank == 14 and not game.awaiting_suit_choice:
-			if game.current_player != 0:
-				_stop_turn_clock(0)
-				_maybe_start_bot()
-		elif game.awaiting_suit_choice and game.current_player == 0:
-			_show_suit_picker()
-		elif game.awaiting_answer and game.current_player == 0:
+		if game.awaiting_answer and game.current_player == 0:
 			_start_answer_countdown()
 		elif game.current_player != 0:
 			_stop_turn_clock(0)
@@ -2432,6 +2486,29 @@ func _commit_cards(cards: Array[Card]) -> bool:
 		_show_deal()
 		_shake_card(cards[0])
 		return false
+
+func _send_remote_play(cards: Array[Card], declare: bool) -> void:
+	var remote_cards: Array[Dictionary] = []
+	for card in cards:
+		remote_cards.append({"rank": card.rank, "suit": card.suit})
+	_cancel_jump_flow()
+	_answer_timer_token += 1
+	is_niko_kadi_declared = false
+	staged_chain.clear()
+	_refresh_staged_visuals()
+	_play_sfx("card_play", 0.05)
+	_send_remote_action("play_cards", {"cards": remote_cards, "declare": declare})
+
+func _after_own_play(cards: Array[Card]) -> void:
+	_play_sfx("card_play", 0.05)
+	_cancel_jump_flow()
+	_answer_timer_token += 1
+	is_niko_kadi_declared = false
+	for c in cards:
+		_record_move_card(c)
+	_last_recorded_top_card = game.top_card()
+	_update_niko_kadi_button_style()
+	_show_deal()
 
 func _on_draw_pile_clicked() -> void:
 	if not input_enabled or _awaiting_server or (_remote_mode and not _remote_snapshot_applied) or game.current_player != 0 or _is_over() or game.awaiting_suit_choice or game.awaiting_call or game.pending_jump_rank != 0:
@@ -2650,7 +2727,7 @@ func _can_extend_chain(card: Card) -> bool:
 		return card.rank == staged_chain[0].rank
 
 
-func _is_valid_remote_play(cards: Array[Card]) -> bool:
+func _is_valid_play(cards: Array[Card]) -> bool:
 	if cards.is_empty() or game.current_player != 0 or game.awaiting_suit_choice or game.awaiting_call:
 		return false
 	var first_card := cards[0]

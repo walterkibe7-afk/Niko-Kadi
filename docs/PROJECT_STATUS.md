@@ -217,6 +217,15 @@ follows the turn from bot to bot, also after a player runs out of time.
 copy of the project, against 1, 2 and 3 easy and hard bots. Not yet checked on
 a phone.
 
+**Cancelling an Ace (2026-12-30):** the dialogs for choosing a suit and calling
+a card have a Cancel button. The Aces stay in the hand until the choice is
+confirmed. Exception: in Wi-Fi and online matches, an Ace that answers a Q or 8
+is played at once and has no Cancel, because the host allows only 3 seconds for
+an answer. `tests/test_ace_cancel.gd` passed on a development PC, in a copy of
+the project, for bot games, a Wi-Fi host and a joined player. The rules, LAN,
+remote table, Niko Kadi and declaration tests also passed. Not yet checked on a
+phone or against a running server.
+
 ## Updating this document
 
 When a project task is complete:
