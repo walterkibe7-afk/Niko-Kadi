@@ -210,6 +210,13 @@ counted. The phone was signed out, so these launches opened the sign-up page.
 Not tested: other phone models, a launch after Android closes the game to free
 memory, scrolling, and Niko Kadi over Wi-Fi between phones.
 
+**Bot clocks (2026-12-30):** in games with two or more bots, only the first bot
+to play in a run was timed, and it was charged for the others. The clock now
+follows the turn from bot to bot, also after a player runs out of time.
+`scripts/tests/table_clock_display_test.gd` passed on a development PC, in a
+copy of the project, against 1, 2 and 3 easy and hard bots. Not yet checked on
+a phone.
+
 ## Updating this document
 
 When a project task is complete:

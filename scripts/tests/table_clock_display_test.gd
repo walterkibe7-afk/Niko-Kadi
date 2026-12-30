@@ -87,4 +87,46 @@ func _run() -> void:
 	ui_table.free()
 	await process_frame
 
+	for bots in [1, 2, 3]:
+		for difficulty in ["easy", "hard"]:
+			await _check_every_bot_clock_runs(table_scene, bots, difficulty)
+
 	quit(1 if failed else 0)
+
+
+# Every bot must spend its own time, and only on its own turn.
+func _check_every_bot_clock_runs(table_scene: PackedScene, bots: int, difficulty: String) -> void:
+	var ids: Array[String] = ["human"]
+	var names: Array[String] = ["You"]
+	var is_bot: Array[bool] = [false]
+	var spent: Array[bool] = [true]
+	for i in bots:
+		ids.append("b%d" % (i + 1))
+		names.append("Bot %d" % (i + 1))
+		is_bot.append(true)
+		spent.append(false)
+	RoomSession.setup = MatchSetup.new("classic", ids, names, is_bot, difficulty)
+	var table := table_scene.instantiate() as Table
+	root.add_child(table)
+	var start_ms: int = table.game.mode.rules.clock_ms
+	var clock_follows_turn := true
+	var deadline := Time.get_ticks_msec() + 60_000
+	while spent.has(false) and not table._is_over() and Time.get_ticks_msec() < deadline:
+		await process_frame
+		if table._is_over():
+			break
+		if table.game.current_player == 0:
+			table._on_draw_pile_clicked()
+		elif table.clock.running_player != table.game.current_player:
+			clock_follows_turn = false
+		for p in range(1, bots + 1):
+			if table.clock.time_left(p, Time.get_ticks_msec()) <= start_ms - 500:
+				spent[p] = true
+	var left: Array[int] = []
+	for p in range(1, bots + 1):
+		left.append(table.clock.time_left(p, Time.get_ticks_msec()))
+	var label := "%d %s bot(s), ms left %s" % [bots, difficulty, left]
+	_check(clock_follows_turn, "the running clock belongs to the bot whose turn it is: " + label)
+	_check(not spent.has(false), "every bot's clock counts down: " + label)
+	table.free()
+	await process_frame

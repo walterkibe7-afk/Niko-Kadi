@@ -1414,11 +1414,8 @@ func _check_clock_flag() -> void:
 	_update_suit_indicator()
 	_update_ui_state()
 	_check_game_over()
-	if not _is_over():
-		if game.current_player == 0:
-			_start_turn_clock(0)
-		else:
-			_maybe_start_bot()
+	_hand_over_turn_clock()
+	_maybe_start_bot()
 
 func _send_ping() -> void:
 	if _remote_mode:
@@ -1436,6 +1433,15 @@ func _start_turn_clock(player: int) -> void:
 func _stop_turn_clock(_player: int) -> void:
 	if clock and clock.running_player != -1:
 		clock.stop(Time.get_ticks_msec(), 0)
+
+# Bots play back to back in one loop, so the clock has to follow the turn from
+# one to the next; otherwise the first bot is charged for all of them.
+func _hand_over_turn_clock() -> void:
+	if not _is_over() and clock.running_player == game.current_player:
+		return
+	_stop_turn_clock(clock.running_player)
+	if not _is_over():
+		_start_turn_clock(game.current_player)
 
 func _check_jump_state() -> void:
 	if _remote_mode:
@@ -2226,7 +2232,11 @@ func _take_late_declaration() -> void:
 	_late_declare_open = false
 
 func _maybe_start_bot() -> void:
-	if _remote_mode or _bot_loop_running:
+	if _remote_mode:
+		return
+	if _bot_loop_running:
+		# After a bot times out, the player can move before the loop wakes up
+		_hand_over_turn_clock()
 		return
 	if game.current_player == 0 or not input_enabled or _is_over():
 		return
@@ -2252,6 +2262,7 @@ func _create_bot() -> SimpleBot:
 	return SEARCH_BOT.new()
 
 func _on_bot_step() -> void:
+	_hand_over_turn_clock()
 	var current_top: Card = game.top_card()
 	if current_top != null and current_top != _last_recorded_top_card:
 		_play_sfx("card_play", 0.05)
