@@ -193,6 +193,23 @@ Not tested: ranked matches through the packaged server, building the image from
 `Containerfile`, a server on the hosting computer, and online play from real
 phones. The rebuilt server has not been deployed.
 
+**Loading freeze, checked on a phone (2026-12-30):** on a TECNO SPARK 20 the
+game sometimes stayed on the loading screen at 90%, because the single
+background load of the main scene never finished. Commit `b30190b` loads the
+screens one at a time instead. Exported release builds were closed and reopened
+over USB, and each launch had 30 seconds to reach the first screen:
+
+- Before the fix: 18 of 20 launches worked and 2 froze at 90%.
+- With the fix: 56 of 56 launches worked, most in about 4 seconds. The last run
+  was stopped after 36 of 40 planned launches.
+- `tests/test_first_launch.gd` — passed on a development PC, in a copy of the
+  project. It also passed before the fix, so it does not detect this freeze.
+
+The installed app was checked to contain the fix before its launches were
+counted. The phone was signed out, so these launches opened the sign-up page.
+Not tested: other phone models, a launch after Android closes the game to free
+memory, scrolling, and Niko Kadi over Wi-Fi between phones.
+
 ## Updating this document
 
 When a project task is complete:
